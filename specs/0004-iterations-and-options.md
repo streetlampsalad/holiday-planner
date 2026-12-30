@@ -13,7 +13,7 @@ compared fairly.
 
 Changing a saved version starts a draft. The draft is kept automatically, even if the browser closes,
 until it is saved or discarded. The saved version is untouched meanwhile. A new trip starts as a
-draft of option A.
+draft of option A, and its first save makes version 1.
 
 - **Accept:** edit, reload the page: the draft is still there and the saved version is unchanged.
 - **Accept:** discard: the draft is gone and nothing else changed.
