@@ -1,0 +1,126 @@
+{
+ "A1": {
+  "nights_in_places": 29,
+  "nights_away": 31,
+  "travel_minutes": 4515,
+  "cost": {
+   "transport": "3500.00",
+   "tickets": "11000.00",
+   "stays": "10500.00",
+   "daily_spend": "8700.00",
+   "cost_items": "833.31",
+   "total": "34533.31"
+  },
+  "shares": [
+   "17266.66",
+   "17266.65"
+  ],
+  "missing_prices": 0,
+  "missing_durations": 0,
+  "stops": [
+   {
+    "place": "amsterdam",
+    "arrive": "2026-05-15",
+    "depart": "2026-05-15"
+   },
+   {
+    "place": "krakow",
+    "arrive": "2026-05-15",
+    "depart": "2026-05-18"
+   },
+   {
+    "place": "salzburg",
+    "arrive": "2026-05-18",
+    "depart": "2026-05-24"
+   },
+   {
+    "place": "florence",
+    "arrive": "2026-05-24",
+    "depart": "2026-05-30"
+   },
+   {
+    "place": "cinque-terre",
+    "arrive": "2026-05-30",
+    "depart": "2026-06-02"
+   },
+   {
+    "place": "athens",
+    "arrive": "2026-06-02",
+    "depart": "2026-06-04"
+   },
+   {
+    "place": "rhodes",
+    "arrive": "2026-06-04",
+    "depart": "2026-06-09"
+   },
+   {
+    "place": "amsterdam",
+    "arrive": "2026-06-09",
+    "depart": "2026-06-13"
+   }
+  ],
+  "home_arrive": "2026-06-14"
+ },
+ "A2": {
+  "nights_in_places": 29,
+  "nights_away": 31,
+  "travel_minutes": 4265,
+  "cost": {
+   "transport": "3500.00",
+   "tickets": "11000.00",
+   "stays": "10500.00",
+   "daily_spend": "8700.00",
+   "cost_items": "833.31",
+   "total": "34533.31"
+  },
+  "shares": [
+   "17266.66",
+   "17266.65"
+  ],
+  "missing_prices": 0,
+  "missing_durations": 0,
+  "stops": [
+   {
+    "place": "amsterdam",
+    "arrive": "2026-05-15",
+    "depart": "2026-05-15"
+   },
+   {
+    "place": "krakow",
+    "arrive": "2026-05-15",
+    "depart": "2026-05-18"
+   },
+   {
+    "place": "salzburg",
+    "arrive": "2026-05-18",
+    "depart": "2026-05-24"
+   },
+   {
+    "place": "cinque-terre",
+    "arrive": "2026-05-24",
+    "depart": "2026-05-27"
+   },
+   {
+    "place": "florence",
+    "arrive": "2026-05-27",
+    "depart": "2026-06-02"
+   },
+   {
+    "place": "athens",
+    "arrive": "2026-06-02",
+    "depart": "2026-06-04"
+   },
+   {
+    "place": "rhodes",
+    "arrive": "2026-06-04",
+    "depart": "2026-06-09"
+   },
+   {
+    "place": "amsterdam",
+    "arrive": "2026-06-09",
+    "depart": "2026-06-13"
+   }
+  ],
+  "home_arrive": "2026-06-14"
+ }
+}

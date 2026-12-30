@@ -1,0 +1,121 @@
+# 0002 Data and calculations
+
+Status: Draft
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| **Trip** | One holiday idea: home, travellers, currency, optional start date and length limit |
+| **Option** | One alternative for a trip still being weighed, labelled A, B, C |
+| **Version** | A saved, unchangeable plan. An option is a line of versions; the newest is current |
+| **Stop** | A place in a version, with a number of nights. 0 nights means passing through |
+| **Leg** | Getting from one stop (or home) to the next |
+| **Transport option** | One way to travel a leg, with duration and price. A leg chooses one |
+| **Segment** | One vehicle within a transport option: mode, from, to |
+| **Ticket** | One price that covers several legs, such as a return flight |
+| **Cost item** | Any other cost in a version, such as activities |
+
+Transport modes: `flight`, `train`, `bus`, `car`, `ferry`.
+
+The exact shape is shown by [fixtures/europe-2026.json](fixtures/europe-2026.json). That format is
+also the import and export format (DATA-9).
+
+## Requirements
+
+### DATA-1 A version is a chain [Proposed]
+
+A version lists stops in visiting order. Legs join home to the first stop, each stop to the next, and
+the last stop to home, so there is always one more leg than stops. The first and last places may
+differ (open jaw).
+
+- **Accept:** reordering, adding or removing a stop leaves exactly `stops + 1` legs.
+
+### DATA-2 Dates follow from nights [Proposed]
+
+Each leg has `transit_nights` (default 0; 1 for an overnight flight or train). Starting from the
+trip's start date, each leg adds its transit nights and each stop adds its nights. Without a start
+date, no dates are shown.
+
+- **Accept:** Europe version 2 gives the arrival and departure dates in
+  [europe-2026.expected.json](fixtures/europe-2026.expected.json), leaving 2026-05-14 and getting home
+  2026-06-14.
+
+### DATA-3 Nights [Proposed]
+
+`nights_in_places` is the sum of stop nights. `nights_away` adds all transit nights. The length limit
+applies to `nights_away`.
+
+- **Accept:** Europe version 2 has 29 nights in places and 31 nights away.
+
+### DATA-4 Travel time [Decided]
+
+A version's travel time is the sum of the door-to-door minutes of each leg's chosen transport option.
+Waiting between legs is not counted.
+
+- **Accept:** Europe version 1 is 4515 minutes and version 2 is 4265 minutes.
+
+### DATA-5 Total cost [Decided]
+
+The trip total for a version, for all travellers, is the sum of:
+
+| Part | Calculation |
+| --- | --- |
+| Transport | chosen option price per person × travellers, for legs not covered by a ticket |
+| Tickets | ticket price per person × travellers, counted once |
+| Stays | nightly rate (for the whole party) × stop nights |
+| Daily spend | rate per person per night × travellers × nights in places |
+| Cost items | amount, × travellers if the item is per person |
+
+A price in another currency carries an exchange rate typed with it. Each line (price × quantity, then
+converted) is calculated with exact decimals and rounded half-up to cents. Parts and the total are
+sums of those rounded lines.
+
+- **Accept:** Europe version 2 gives transport 3500.00, tickets 11000.00, stays 10500.00, daily spend
+  8700.00, cost items 833.31, total 34533.31.
+
+### DATA-6 Split per person [Decided]
+
+A trip has a default split in percentages that add to 100. A ticket, transport option, stay or cost
+item may have its own split. Each traveller's share is the sum of their percentage of every line,
+rounded half-up to cents once, at the end. The last traveller gets the total minus the others, so shares always add to the total.
+No budget limit is enforced.
+
+- **Accept:** Europe version 2 at 50/50 gives 17266.66 and 17266.65.
+- **Accept:** setting the long-haul ticket to 100/0 gives 22766.66 and 11766.65.
+- **Accept:** a split that does not add to 100 is rejected.
+
+### DATA-7 Missing values are visible [Proposed]
+
+A missing price (a chosen transport option without a price or ticket, or a stop with 1 or more nights
+and no nightly rate) or a missing duration never counts as zero silently. The affected total is marked
+incomplete with the number of missing values.
+
+- **Accept:** the US and Canada fixture reports 19 missing prices and 9 missing durations, and every
+  total it shows is marked incomplete.
+
+### DATA-8 Saved versions never change [Proposed]
+
+A version keeps its own copy of everything it uses, including prices. Editing a shortlisted transport
+option later does not alter any saved version.
+
+- **Accept:** change a price in the Europe shortlist: the totals of versions 1 and 2 are unchanged.
+
+### DATA-9 Import and export [Proposed]
+
+A trip with all its options and versions can be exported to one JSON file and imported again. This is
+the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
+versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
+when empty. Drafts are not exported.
+
+- **Accept:** importing each fixture and exporting it gives the same data.
+- **Accept:** an invalid file is rejected with a message naming the first problem, and nothing is
+  saved.
+
+### DATA-10 Where a price came from [Proposed]
+
+Every price and duration may record a `source` (free text or link) and a `checked_on` date. In the
+first iteration all values are typed in by hand.
+
+- **Accept:** a source and date entered on a transport option are shown with it and survive
+  export and import.
