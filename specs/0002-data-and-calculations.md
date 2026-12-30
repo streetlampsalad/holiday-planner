@@ -16,7 +16,7 @@ Status: Draft
 | **Ticket** | One price that covers several legs, such as a return flight |
 | **Cost item** | Any other cost in a version, such as activities |
 
-Transport modes: `flight`, `train`, `bus`, `car`, `ferry`.
+Transport modes: `flight`, `train`, `bus`, `car`, `boat`.
 
 The exact shape is shown by [fixtures/europe-2026.json](fixtures/europe-2026.json). That format is
 also the import and export format (DATA-9).

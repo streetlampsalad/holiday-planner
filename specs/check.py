@@ -9,7 +9,7 @@ from pathlib import Path
 
 SPECS = Path(__file__).resolve().parent
 FIXTURES = SPECS / "fixtures"
-MODES = {"flight", "train", "bus", "car", "ferry"}
+MODES = {"flight", "train", "bus", "car", "boat"}
 failures = []
 
 
