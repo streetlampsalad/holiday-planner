@@ -60,6 +60,12 @@ services:
       service: cast
     command: ["node", "--no-deprecation", "src/cast/main.ts", "4k"]
 
+  # Moving between 4K screens from the phone (SHOW-17), on the same terms.
+  cast4k-switch:
+    extends:
+      service: cast
+    command: ["node", "--no-deprecation", "src/cast/main.ts", "switch"]
+
   # Every check, on a new empty database, with no network (specs/0001, PLAT-3).
   verify:
     build:

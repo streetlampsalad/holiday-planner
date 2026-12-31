@@ -2,7 +2,7 @@
 // there, and say which size is playing. A cast web page is drawn at 1080p at most; video need not be.
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { CastDevice, CastError, MEDIA_RECEIVER, type ReceiverApp } from './device.ts';
 import { CAST_PORT } from './find.ts';
 import { chooseDevice, explain, minutes, pause, type CastTest } from './run.ts';
@@ -23,29 +23,36 @@ interface MediaMessage {
   status?: { playerState?: string; idleReason?: string; media?: { contentId?: string }; videoInfo?: { width?: number; height?: number } }[];
 }
 
+/** Answers with a video, or with the piece of it that was asked for. */
+export function sendVideo(req: IncomingMessage, res: ServerResponse, file: Buffer) {
+  const headers = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  let [start, end] = [0, file.length - 1];
+  if (range && (range[1] || range[2])) {
+    if (!range[1]) start = Math.max(0, file.length - Number(range[2]));
+    else {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(end, Number(range[2]));
+    }
+    if (start > end) return res.writeHead(416, { 'content-range': `bytes */${file.length}` }).end();
+    res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${file.length}`, 'content-length': end - start + 1 });
+  } else {
+    res.writeHead(200, { ...headers, 'content-length': file.length });
+  }
+  res.end(req.method === 'HEAD' ? undefined : file.subarray(start, end + 1));
+}
+
+export const readVideo = (name: string) => readFileSync(new URL(`./video/${name}.mp4`, import.meta.url));
+
 /** Serves the two videos, in whatever pieces the device asks for. */
 export function videoServer(code: string, onAsk: (name: string) => void) {
-  const files = new Map<string, Buffer>(VIDEOS.map(({ name }) => [`/t/${code}/${name}.mp4`, readFileSync(new URL(`./video/test-${name}.mp4`, import.meta.url))]));
+  const files = new Map<string, Buffer>(VIDEOS.map(({ name }) => [`/t/${code}/${name}.mp4`, readVideo(`test-${name}`)]));
   return createServer((req, res) => {
     const path = (req.url ?? '').split('?')[0];
     const file = files.get(path);
     if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) return res.writeHead(404).end();
     onAsk(path.slice(path.lastIndexOf('/') + 1, -4));
-    const headers = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
-    let [start, end] = [0, file.length - 1];
-    if (range && (range[1] || range[2])) {
-      if (!range[1]) start = Math.max(0, file.length - Number(range[2]));
-      else {
-        start = Number(range[1]);
-        if (range[2]) end = Math.min(end, Number(range[2]));
-      }
-      if (start > end) return res.writeHead(416, { 'content-range': `bytes */${file.length}` }).end();
-      res.writeHead(206, { ...headers, 'content-range': `bytes ${start}-${end}/${file.length}`, 'content-length': end - start + 1 });
-    } else {
-      res.writeHead(200, { ...headers, 'content-length': file.length });
-    }
-    res.end(req.method === 'HEAD' ? undefined : file.subarray(start, end + 1));
+    sendVideo(req, res, file);
   });
 }
 

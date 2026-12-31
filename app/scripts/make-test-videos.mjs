@@ -1,5 +1,5 @@
-// Makes the pictures and videos of the 4K cast test (specs/0009, SHOW-16). The videos are committed,
-// so this only needs running when the picture changes: node scripts/make-test-videos.mjs (needs ffmpeg).
+// Makes the pictures and videos of the 4K cast tests (specs/0009, SHOW-16 and SHOW-17). The videos are
+// committed, so this only needs running when a picture changes: node scripts/make-test-videos.mjs (needs ffmpeg).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,6 +39,29 @@ for (const [file, label, size, level] of [['4k', 'This is the 4K video', '3840:2
     '-vf', `scale=${size}`, '-c:v', 'libx264', '-profile:v', 'high', '-level:v', level, '-pix_fmt', 'yuv420p',
     '-preset', 'veryslow', '-tune', 'stillimage', '-crf', '18', '-g', '100', '-movflags', '+faststart', '-an',
     join(out, `test-${file}.mp4`)]);
+}
+// The screens of the switching test (SHOW-17): told apart at a glance, with sizes to judge (SHOW-18).
+const screen = (n, colour) => `<!doctype html><meta charset="utf-8"><style>
+  body { margin: 0; width: 3840px; height: 2160px; background: ${colour}; color: white; font-family: sans-serif; }
+  div { position: absolute; white-space: nowrap; left: 200px; }
+</style>
+<div style="top:140px;font-size:240px;font-weight:bold">Screen ${n} of 4</div>
+<div style="top:620px;font-size:144px">144 pixels: Salzburg, 6 nights</div>
+<div style="top:880px;font-size:96px">96 pixels: 18 May to 24 May, by train from Krakow</div>
+<div style="top:1090px;font-size:72px">72 pixels: 8 h 30 min getting there, with 2 days free</div>
+<div style="top:1270px;font-size:60px">60 pixels: the smallest text planned for a presentation</div>
+<div style="top:1500px;width:420px;height:420px;background:repeating-linear-gradient(90deg,white 0 1px,black 1px 2px)"></div>
+<div style="top:1500px;left:700px;width:420px;height:420px;background:rgb(50% 50% 50%)"></div>
+<div style="top:1960px;font-size:60px">Stripes, then flat grey</div>`;
+
+for (const [i, colour] of ['midnightblue', 'darkgreen', 'maroon', 'black'].entries()) {
+  const png = join(work, `screen-${i + 1}.png`);
+  await page.setContent(screen(i + 1, colour));
+  await page.screenshot({ path: png });
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '10', '-loop', '1', '-i', png, '-t', '20',
+    '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '5.1', '-pix_fmt', 'yuv420p',
+    '-preset', 'veryslow', '-tune', 'stillimage', '-crf', '18', '-g', '50', '-movflags', '+faststart', '-an',
+    join(out, `screen-${i + 1}.mp4`)]);
 }
 await browser.close();
 rmSync(work, { recursive: true });
