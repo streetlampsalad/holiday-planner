@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: SHOW-23, SHOW-24
+
 ## Goal
 
 Show a trip on the TV in a way that is good to look at, and keep what the second traveller thinks
@@ -30,8 +32,8 @@ other saved versions can be chosen to compare with.
 
 1. **Cover:** trip name, dates when there is a start date, nights away, number of places.
 2. **Route:** the whole route on the map (SHOW-3).
-3. **One screen per stop with 1 or more nights**, in visiting order (SHOW-4), with a screen for each
-   highlight around it (SHOW-21).
+3. **One screen per stop with 1 or more nights**, in visiting order (SHOW-4), ending in a collage of
+   what is there (SHOW-24), with a screen for each highlight around it (SHOW-21).
 4. **All highlights**, when there are two or more (SHOW-22).
 5. **Comparison**, only when other versions were chosen: the figures of
    [VER-7](0004-iterations-and-options.md), with each option's name and the reason saved with it.
@@ -57,11 +59,11 @@ reduced motion shows the finished route.
 
 ### SHOW-4 A screen for each stop [Decided]
 
-A large photo (SHOW-5), the place name, nights and dates, and how you get there: every segment since
-the previous stop with nights, or since home, with its mode and the total travel time. When the stop
-has activities they are listed, highlights first and marked with a star, with its free days
-([LIST-2](0008-activities.md)). A highlight's photo is kept for its own screen (SHOW-21). Notes are
-not shown.
+The map around the place, the place name, nights and dates, and how you get there: every segment
+since the previous stop with nights, or since home, with its mode and the total travel time. When the
+stop has activities they are listed, highlights first and marked with a star, with its free days
+([LIST-2](0008-activities.md)). Its photos then fill the screen together (SHOW-24). Notes are not
+shown.
 
 - **Accept:** on Europe version 2 the Salzburg screen shows 6 nights, 2026-05-18 to 2026-05-24, by
   train from Krakow, 8 h 30 min.
@@ -73,12 +75,13 @@ A place can have one photo, used by every version. It is added from a file, or f
 Commons file page link, which the app downloads once and keeps with the author and licence. The user
 or the assistant can add it. It is stored in the data volume and included in export
 ([DATA-9](0002-data-and-calculations.md)). Without a photo the screen shows the map around the place.
-A credit, where there is one, is shown with the photo.
+A credit is kept with the photo and is not shown: the app is for the two travellers at home and is not
+published.
 
 - **Accept:** a photo added from a file is shown on that place's screen with the network disabled, and
   survives export and import.
-- **Accept:** a photo added from a saved, made-up Commons page keeps its author and licence, and both
-  are shown.
+- **Accept:** a photo added from a saved, made-up Commons page keeps its author and licence, and neither
+  is shown, in the presentation or in the plan.
 - **Accept:** a place without a photo gives a screen with the map.
 
 ### SHOW-6 Easy to run on a TV [Decided]
@@ -268,7 +271,7 @@ and 60 pixel text could be read from the couch.
 
 ### SHOW-18 Read from the couch [Decided]
 
-No text on a presentation screen, map labels and photo credits included, is smaller than 1/36 of the
+No text on a presentation screen, map labels and names on photos included, is smaller than 1/36 of the
 screen's height: 60 pixels on a 3840×2160 picture, 30 on 1920×1080, 20 on 1280×720. Body text and
 headings are larger. A screen holds fewer words rather than smaller ones: a list too long for it
 shows what fits and says how many more there are.
@@ -279,16 +282,19 @@ shows what fits and says how many more there are.
 
 ### SHOW-19 Movement, and screens in steps [Decided]
 
-The presentation moves. A screen is built up in steps, one for each press of next: its title, then how
-you get there, with that leg drawing on the map, then each of its photos in turn. After the last step,
+The presentation moves. A screen is built up in steps, one for each press of next. A stop shows its
+title, then how you get there, with that leg drawing on the map, then its collage (SHOW-24), whose
+photos come in one after another on that one press. After the last step,
 next goes to the following screen, and the change between the two is animated. Back goes to the step
 before, as it ended. A movement lasts no more than 2 seconds, and next during one goes to its end. A
 device that asks for reduced motion shows each step complete at once. Every step meets SHOW-6 and
 SHOW-18.
 
-- **Accept:** on Europe version 2, the Salzburg screen shows its title, then how to get there, then
-  each photo it has, one press each, and back returns to the step before.
+- **Accept:** on Europe version 2, the Salzburg screen shows its title, then how to get there, then its
+  collage, one press each, and back returns to the step before.
 - **Accept:** with reduced motion, each press shows its step complete at once.
+- **Accept:** a page drawn live keeps the screen before in view until the new screen's photos have
+  loaded, or 2 seconds have passed, and then fades the new one in over it.
 - **Accept (person):** the owner steps through a presentation on their TV and finds the movement
   smooth and worth watching.
 
@@ -299,8 +305,11 @@ screen (SHOW-19) is a 3840×2160 video of that step being built, which stays on 
 computer makes the videos from the same page a browser shows, when a version is saved or first asked
 for, and keeps them until what they show changes. The TV plays them in a page of the app's own
 (SHOW-17), with no player's controls, and the phone stays the remote, with the same reactions
-(SHOW-8). While a step's video is not ready, or the screen will not play it, the TV shows that step as
-the live page, drawn at up to 1080p, and the remote says so. So that nothing still sits on an OLED
+(SHOW-8). A screen that cannot play the 4K video is given a 1920×1080 copy of it, made at the same
+time. While a step's video is not ready, or the screen will play neither, the TV shows that step as
+the live page, drawn at up to 1080p, and the remote says so, with how many of the videos are ready.
+Under a video the page is drawn without movement, so that it takes nothing from the video. A page asks
+for no larger copy of a photo than it draws, since large ones make a small device stall. So that nothing still sits on an OLED
 screen for long, the TV page, playing video or live, goes black after 5 minutes without a press, and
 the next press brings the step back.
 
@@ -310,7 +319,12 @@ the next press brings the step back.
 - **Accept:** a change to a trip that changes what one screen says makes that screen's videos again,
   and leaves the others.
 - **Accept:** with a browser window as the TV, next on the remote plays the next step's video. With
-  that video not ready, the TV shows the step as the live page and the remote says so.
+  that video not ready, the TV shows the step as the live page and the remote says so, with how many
+  videos are ready.
+- **Accept:** the recorder makes each step at 3840×2160 and at 1920×1080. A TV that fails to play the
+  4K one plays the 1080p one, then and for the steps after.
+- **Accept:** a TV page at 1280×720 asks for no copy of a photo wider than 1920 pixels, when a smaller
+  one covers what it draws.
 - **Accept:** with nothing pressed for the idle time, which a test can shorten, the TV page is black,
   and next brings the step back.
 - **Accept (person):** the owner steps through a presentation on their TV, sees it sharp and waits for
@@ -324,7 +338,7 @@ Each highlight ([LIST-10](0008-activities.md)) has a screen of its own that look
 not a list entry: its photo ([PIC-1](0014-photos.md)) fills the screen, with a solid card on it that
 says it is a highlight, its name large, and where it is. A journey's card says where it goes from and
 to and how. With a start date and a day, the date is shown. Without a photo the card is in the middle
-of a tinted screen.
+of a tinted screen. Over a photo the card is small and low in one corner, so that the photo is what is seen.
 
 The screens are in travel order:
 
@@ -340,6 +354,8 @@ A highlight screen is one step: the photo and card move in together.
 - **Accept:** a trip without highlights is presented as before.
 - **Accept:** at 1920×1080, 1280×720 and 844×390 a highlight screen's photo covers the screen above
   the progress strip, and SHOW-6 and SHOW-18 hold.
+- **Accept:** at 1920×1080 and 1280×720, with a name of 60 characters, the card covers no more than a
+  quarter of the screen.
 - **Accept:** with a browser window as the TV, a highlight screen gets its 4K video like any other
   step (SHOW-20).
 - **Accept:** Traveller B marks a highlight "Love it" from the presenting port; reading the trip
@@ -348,13 +364,38 @@ A highlight screen is one step: the photo and card move in together.
 
 ### SHOW-22 All the highlights together [Proposed]
 
-After the last stop, one screen shows every highlight's photo and name together, as the case for the
-trip. It has up to 8; with more, it shows the first 8 and says how many more there are. It is left out
+After the last stop, one screen shows every highlight's photo together, as the case for the trip: a
+collage that fills the screen under its title, with each name on its photo. It has up to 8; with more, it shows the first 8 and says how many more there are. It is left out
 when there are fewer than two highlights.
 
 - **Accept:** the fixture steps give this screen with the highlights in travel order; with one
   highlight there is no such screen.
-- **Accept:** at 1920×1080 and 1280×720 it has no scrolling and no clipped text with 9 highlights.
+- **Accept:** at 1920×1080 and 1280×720 it has no scrolling and no clipped text with 9 highlights, and
+  the photos cover at least 70% of the screen.
+
+### SHOW-23 The phone takes over after casting [Decided]
+
+Once the computer is the remote, after a screen is picked under "Cast to TV" or otherwise, it shows a
+QR code. Scanning it with a phone opens that phone as the remote for what is on the TV, with nothing
+else to press. The code can be put away.
+
+- **Accept:** after casting from the app to a stand-in device, the remote shows a QR code of a link, and
+  opening that link shows the remote at the screen the TV is on.
+- **Accept (person):** the owner casts from their computer, scans the code and steps through on their
+  phone.
+
+### SHOW-24 A collage for each place [Decided]
+
+Why go there, at a glance. After how you get there, one press fills the screen with the place's name
+and a collage of its photos: the place's own, larger than the rest, then one for each activity there
+that has a photo, highlights first, each with its name. It holds up to 9 photos; with more it shows the
+first 9 and says how many more there are. A stop without photos has no such step. The highlights'
+own screens (SHOW-21) follow.
+
+- **Accept:** on a stop with a place photo and two activity photos, one of them a highlight, the second
+  press shows all three, the place's the largest and the highlight next, and the third leaves the stop.
+- **Accept:** at 1920×1080, 1280×720 and 844×390, with 12 photos, 9 are shown with "and 3 more", and
+  SHOW-6 and SHOW-18 hold.
 
 ## Screens
 
