@@ -1,0 +1,7 @@
+{
+ "add": {"activities": "1129.58", "shares": ["609.79", "519.79"]},
+ "fewer nights": {"activities": "1129.58", "shares": ["609.79", "519.79"]},
+ "stop removed": {"activities": "521.00", "shares": ["260.50", "260.50"]},
+ "price cleared": {"activities": "71.00", "shares": ["35.50", "35.50"]},
+ "compare": {"activities": ["1129.58", "1239.28"], "cost_differs": ["Disneyland"]}
+}
