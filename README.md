@@ -26,6 +26,24 @@ page brings it back.
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
 outline map, and everything else works.
 
+## Test casting to the TV
+
+This puts a test page with a clock on your TV, to prove that casting works before presenting is built
+on it. Turn the TV on. In PowerShell, find this computer's home network address with `ipconfig` (the
+"IPv4 Address" line), then run these with your own address:
+
+```powershell
+$env:PRESENT_BIND = "192.168.x.x"
+docker compose run --rm --build --service-ports cast
+```
+
+The page should appear on the TV and stay for 10 minutes. The command says what happened, so copy
+what it prints if you report a problem. Press Ctrl+C to stop sooner. If Windows asks whether Docker
+may accept connections, allow it on private networks. If the command cannot find the TV, look up the
+TV's address in its network settings and set `$env:TV_ADDRESS = "192.168.x.y"` first.
+
+The page is on your home network only while the command runs.
+
 ## How changes are checked
 
 Run `bash ci/run.sh` before opening a pull request. It needs git, bash, Python 3 and Docker.
