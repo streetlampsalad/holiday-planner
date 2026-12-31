@@ -26,6 +26,10 @@ page brings it back.
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
 outline map, and everything else works.
 
+Where you haven't typed a price, the app puts in a rough estimate marked with `~`, and says what it is
+based on. Open a stop to turn its daily spend up or down, or to say how you'll live there. A price you
+type is never replaced by an estimate. Activities stay blank until you or Claude price them.
+
 Prices stay in the currency you enter them in, and the app converts them to the trip's currency. It
 gets exchange rates from [Frankfurter](https://frankfurter.dev), a free service with central bank
 rates, and sends it only the currency it wants rates for. Without a connection it uses the last rates it got.

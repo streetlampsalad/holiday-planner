@@ -18,6 +18,8 @@ export function splitOf(value: Value): number[] | null {
   const text = String(value).trim();
   return text ? text.split('/').map((p) => numberOf(p, 'The split') ?? 0) : null;
 }
+/** A source the person or the assistant gave. The app's own explanation is not one to edit. */
+const given = (figure?: { source?: string; made_by?: string }) => (figure?.made_by ? '' : figure?.source ?? '');
 const COMMON = ['AUD', 'USD', 'NZD', 'CAD', 'EUR', 'GBP', 'JPY'];
 const currencyNames = new Intl.DisplayNames(['en-AU'], { type: 'currency', fallback: 'none' });
 
@@ -70,7 +72,7 @@ export function transportForm(trip: TripView, ends: { from: string; to: string; 
       { key: 'price', label: 'Price per person', type: 'number', value: option?.price_per_person?.toString() ?? '' },
       ...currencyFields(trip, option),
       { key: 'transit', label: 'Nights spent on the way', type: 'number', value: String(option?.transit_nights ?? 0) },
-      { key: 'source', label: 'Where the figures came from (link or words)', value: option?.provenance?.price_per_person?.source ?? '' },
+      { key: 'source', label: 'Where the figures came from (link or words)', value: given(option?.provenance?.price_per_person) },
       { key: 'checked', label: 'Date checked', type: 'date', value: option?.provenance?.price_per_person?.checked_on ?? '' },
     ],
     run: async (v: Values, changed) => {
@@ -126,7 +128,7 @@ export function stopForm(trip: TripView, stop: Stop, edit: Edit): FormSpec {
       { key: 'rate', label: 'Stay, per night for everyone', type: 'number', value: stop.nightly_rate?.toString() ?? '' },
       ...currencyFields(trip, stop),
       paidField(trip, stop),
-      { key: 'source', label: 'Where the rate came from', value: stop.provenance?.nightly_rate?.source ?? '' },
+      { key: 'source', label: 'Where the rate came from', value: given(stop.provenance?.nightly_rate) },
       splitField(trip, stop.split_percent),
     ],
     run: (v, changed) => edit('stop.update', {
@@ -208,6 +210,22 @@ export function dailySpendForm(trip: TripView, plan: PlanView, edit: Edit): Form
     run: (v, changed) => {
       const amount = numberOf(v.amount, 'Daily spend');
       return edit('plan.set_daily_spend', { amount, ...(amount === null ? {} : currencyOf(trip, v, changed)) });
+    },
+  };
+}
+
+export function stopSpendForm(trip: TripView, stop: Stop, edit: Edit): FormSpec {
+  const { daily_spend: spend } = stop;
+  return {
+    title: `Daily spend in ${stop.name}`, submit: 'Save',
+    message: 'Food, local transport, shopping and small extras. Not stays, or activities with a price.',
+    fields: [
+      { key: 'amount', label: 'Per person, per night (empty for the plan\'s daily spend)', type: 'number', value: spend.own ? spend.amount?.toString() ?? '' : '' },
+      ...currencyFields(trip, spend.own ? spend : null),
+    ],
+    run: (v, changed) => {
+      const amount = numberOf(v.amount, 'Daily spend');
+      return edit('stop.set_daily_spend', { stop: stop.position, amount, ...(amount === null ? {} : currencyOf(trip, v, changed)) });
     },
   };
 }

@@ -131,7 +131,7 @@ test('ACT-1: every action in the spec is listed with its input shape', async () 
   // These alone may be served while the spec still names them as not built yet (0006). Once a spec
   // change moves them to the table, this allows nothing.
   const unbuilt = spec.match(/^Actions not built yet[\s\S]*?\n\n/m)?.[0] ?? '';
-  const coming = ['plan.set_times', 'activity.set_photo', 'activity.remove_photo'].filter((name) => unbuilt.includes(`\`${name}\``));
+  const coming = ['stop.set_daily_spend', 'plan.fill_estimates', 'plan.set_times', 'activity.set_photo', 'activity.remove_photo'].filter((name) => unbuilt.includes(`\`${name}\``));
   expect(served).toEqual([...listed, ...coming].sort());
   expect(actions.every((a: any) => a.input.type === 'object')).toBe(true);
 });
