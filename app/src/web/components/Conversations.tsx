@@ -1,5 +1,5 @@
 // The chats and research reports kept with a trip (specs/0007, AI-6 and AI-9).
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TripView } from '../../server/views.ts';
 import { SHARE_LINK } from '../../core/share.ts';
 import type { Conversation } from '../../core/types.ts';
@@ -9,9 +9,14 @@ import { FormDialog, type FormSpec } from './Form.tsx';
 import { linked } from './PlanGrid.tsx';
 import { Icon, IconButton, Message } from './ui.tsx';
 
+/** What the app said about a chat brought in before this trip's page was open. */
+const said = new Map<string, string>();
+export const sayOnTrip = (trip: string, note: string) => said.set(trip, note);
+
 export function Conversations({ trip, onChange }: { trip: TripView; onChange(): void }) {
   const [form, setForm] = useState<FormSpec | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(() => said.get(trip.id) ?? '');
+  useEffect(() => void said.delete(trip.id), [trip.id]);
   const [problem, setProblem] = useState('');
   const [open, setOpen] = useState<Conversation | null>(null);
   const file = useRef<HTMLInputElement>(null);

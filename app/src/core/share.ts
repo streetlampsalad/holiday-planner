@@ -7,6 +7,8 @@ export interface Share {
   turns: { asked: string; answered: string }[];
   /** Cited links, when they could be read. */
   links: string[];
+  /** Titles of reports that would not open, so are not in the turns. */
+  missing?: string[];
 }
 
 /** The chat as the text kept with the trip. */

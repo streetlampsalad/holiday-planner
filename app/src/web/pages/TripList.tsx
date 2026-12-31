@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { TripSummary } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
+import { sayOnTrip } from '../components/Conversations.tsx';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
 import { Removed } from '../components/Removed.tsx';
 import { Badge, Icon, Menu, Message } from '../components/ui.tsx';
@@ -41,7 +42,8 @@ export function TripList() {
     run: async (v) => {
       const { trip } = await act('trip.create', { name: v.name });
       try {
-        await act('conversation.add', { trip, ...(v.from === 'link' ? { share_link: (v.link as string).trim() } : { text: v.text }) });
+        const added = await act<{ note?: string }>('conversation.add', { trip, ...(v.from === 'link' ? { share_link: (v.link as string).trim() } : { text: v.text }) });
+        if (added.note) sayOnTrip(trip, added.note);
       } catch (error) {
         await act('trip.delete', { trip });
         throw error;

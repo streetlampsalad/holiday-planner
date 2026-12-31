@@ -1,4 +1,5 @@
 // Bringing a conversation in by hand (specs/0007).
+import { createServer } from 'node:http';
 import { expect, test } from './fixtures.ts';
 
 test('AI-6: an uploaded file is kept with the trip and can be read', async ({ page, app }) => {
@@ -46,4 +47,26 @@ test('AI-9: a new trip from a link that cannot be read leaves no empty trip behi
   await form.getByRole('button', { name: 'Create the trip' }).click();
   await expect(form.getByRole('alert')).toContainText('not a Gemini share link');
   expect(await app.get('/api/trips')).toEqual([]);
+});
+
+test.describe('with a stand-in for the link reader', () => {
+  const share = { turns: [{ asked: 'Plan Japan', answered: 'Tokyo first.' }], links: [], missing: ['Japan in a week'] };
+  const stand = createServer((_req, res) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(share)));
+  const port = 8290 + Number(process.env.TEST_PARALLEL_INDEX ?? 0);
+  test.use({ reader: `http://127.0.0.1:${port}` });
+  test.beforeAll(() => new Promise<void>((done) => stand.listen(port, '127.0.0.1', done)));
+  test.afterAll(() => void stand.close());
+
+  test('AI-9: a new trip from a link says what was left out and that the link can be read by anyone', async ({ page, app }) => {
+    await page.goto(app.url);
+    await page.getByRole('button', { name: 'New trip from a conversation' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Trip name').fill('Japan');
+    await form.getByLabel('Gemini share link').fill('https://gemini.google.com/share/made-up');
+    await form.getByRole('button', { name: 'Create the trip' }).click();
+    const research = page.getByRole('region', { name: 'Conversations and research' });
+    await page.getByRole('tab', { name: 'Conversations and research' }).click();
+    await expect(research).toContainText('could not be opened and are not included: Japan in a week.');
+    await expect(research).toContainText('Anyone with the link can read this chat.');
+  });
 });
