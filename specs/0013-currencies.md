@@ -31,7 +31,7 @@ on a cost item, which always has it. `rate_to_trip_currency` is present only for
 | Price | Currency and fixed rate |
 | --- | --- |
 | `price_per_person` of a leg, a shortlisted transport option and a ticket; `nightly_rate` of a stop; `amount` of a cost item; `price` of an activity | `currency`, `rate_to_trip_currency` on the same item |
-| `daily_spend_per_person` of a version | `daily_spend_currency`, `daily_spend_rate_to_trip_currency` |
+| `daily_spend_per_person` of a version, and of a stop ([EST-1](0012-estimates.md)) | `daily_spend_currency`, `daily_spend_rate_to_trip_currency` |
 
 A leg, ticket, stop, cost item or activity may also have `paid_total` (FX-9). A saved version may have `saved_rates` (FX-6): `{"date": "2026-12-30", "rates": {"USD": 1.53986}}`.
 

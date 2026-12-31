@@ -69,7 +69,7 @@ The trip total for a version, for all travellers, is the sum of:
 | Transport | chosen option price per person × travellers, for legs not covered by a ticket |
 | Tickets | ticket price per person × travellers, counted once |
 | Stays | nightly rate (for the whole party) × stop nights |
-| Daily spend | rate per person per night × travellers × nights in places |
+| Daily spend | rate per person per night × travellers × nights: one line for each stop with its own rate ([EST-1](0012-estimates.md)), and one for the nights at all other stops |
 | Cost items | amount, × travellers if the item is per person |
 | Activities | price of each activity that has one, × travellers if it is per person ([LIST-9](0008-activities.md)). The part is left out when no activity has a price |
 
@@ -141,7 +141,7 @@ Every price, rate and duration has a `basis`:
 | --- | --- |
 | `typed` | The user entered or confirmed it. Assumed when not stated |
 | `sourced` | The assistant found it and gives a link. The app does not check the link |
-| `estimate` | The assistant's figure with no link |
+| `estimate` | The assistant's figure with no link, or one the app worked out ([EST-3](0012-estimates.md)) |
 
 It may also record a `source` (free text or link) and a `checked_on` date. A total that includes an
 `estimate` is marked and counts them. The user can confirm a figure with an ordinary update, which

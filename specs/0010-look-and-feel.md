@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: UX-1, UX-2, UX-3, UX-4, UX-5, UX-6, UX-7, UX-8, UX-9, UX-10, UX-11
-
 ## Goal
 
 The screens feel modern and simple to use: the thing being decided is easy to see, and everything
