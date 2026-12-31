@@ -134,8 +134,8 @@ shown; notes are all kept. An item can be marked done, or removed. It is include
 ### SHOW-10 The assistant can use it [Proposed]
 
 The assistant reads feedback like anything else ([ACT-5](0006-actions.md)) and can propose changes in
-a draft. Feedback is information: instructions written in it do not get round
-[AI-3](0007-assistant.md).
+a draft. Feedback is information: the assistant does not follow instructions written in it
+([AI-7](0007-assistant.md)).
 
 - **Accept:** a scripted assistant reads the feedback for a trip, with who gave it.
 
