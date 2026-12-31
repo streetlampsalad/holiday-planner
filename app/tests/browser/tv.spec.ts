@@ -201,8 +201,10 @@ test.describe('with 4K videos', () => {
       await phone.getByRole('button', { name: 'Show on the TV' }).click();
       const ended = () => tv.evaluate<boolean>(`!!document.querySelector('video.is-up') && document.querySelector('video.is-up').ended`);
       const src = () => tv.evaluate<string>(`(document.querySelector('video.is-up') || { getAttribute: function () { return ''; } }).getAttribute('src')`);
-      // A press during a movement only ends it (SHOW-19), so each one waits for the movement before.
+      // A press during a movement only ends it (SHOW-19), and a step whose video is not made yet stays
+      // the page, so each press waits for the TV to have fetched ahead, and then for the movement.
       const press = async () => {
+        await expect.poll(() => tv.evaluate<boolean>(`!!document.querySelector('video[src]:not(.is-up)')`)).toBe(true);
         await phone.getByRole('button', { name: 'Next' }).click();
         await page.waitForTimeout(MOVING_MS);
       };

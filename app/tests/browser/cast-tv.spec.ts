@@ -82,8 +82,10 @@ test('SHOW-20: next on the remote plays the video of the next step on the TV', a
   const up = tv.locator('video.is-up');
   const at = () => up.evaluate((v: HTMLVideoElement) => ({ src: v.getAttribute('src'), time: v.currentTime, ended: v.ended, width: v.videoWidth }));
   const next = phone.getByRole('button', { name: 'Next' });
-  // A press during a movement only ends it (SHOW-19), so each one here waits for the movement before.
+  // A press during a movement only ends it (SHOW-19), and a step whose video is not made yet stays the
+  // page, so each press waits for the TV to have fetched ahead, and then for the movement.
   const press = async () => {
+    await expect(tv.locator('video[src]:not(.is-up)')).not.toHaveCount(0);
     await next.click();
     await page.waitForTimeout(MOVING_MS);
   };

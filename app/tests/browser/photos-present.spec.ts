@@ -1,6 +1,7 @@
 // Photos while presenting (specs/0009, SHOW-5). In a file of their own, because the browser is started
 // per file and these need it without the software graphics the plan's map needs.
 import type { Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { JPEG } from '../fixtures.ts';
 import { expect, photoStandIn, test } from './fixtures.ts';
 
@@ -39,4 +40,30 @@ test('SHOW-5: a photo from a Commons page is shown with its author and licence, 
   await page.goto('about:blank');
   await app.post('place.set_photo', { trip: id, place: 'salzburg', link: 'https://commons.wikimedia.org/wiki/File:Castle_1.jpg' });
   await expect((await presentSalzburg(page, app.url, id)).locator('.hp-photo figcaption')).toHaveText('Photo: Ann Example, CC BY 4.0, Wikimedia Commons');
+});
+
+test.describe('on a 4K screen', () => {
+  // 1920 by 1080 with two pixels each way for every one.
+  test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
+
+  test('SHOW-15: the map is a vector drawing, and a photo has a source pixel for every pixel it covers', async ({ page, app }) => {
+    const id = await app.load('europe-2026.json');
+    const large = execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=teal:s=3840x2560', '-frames:v', '1', '-f', 'mjpeg', '-']);
+    await app.post('place.set_photo', { trip: id, place: 'salzburg', mime: 'image/jpeg', data_base64: large.toString('base64') });
+    const salzburg = await presentSalzburg(page, app.url, id);
+    const map = salzburg.locator('.hp-story__visual > svg');
+    await expect(map).toBeVisible();
+    await expect(salzburg.locator('canvas, svg image')).toHaveCount(0);
+
+    const image = salzburg.locator('.hp-photo img');
+    for (let i = 0; i < 4 && !(await image.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    const drawn = await image.evaluate((i: HTMLImageElement) => ({ ratio: window.devicePixelRatio, width: i.getBoundingClientRect().width, height: i.getBoundingClientRect().height, sourceWidth: i.naturalWidth, sourceHeight: i.naturalHeight }));
+    expect(drawn.ratio).toBe(2);
+    // A photo that fills most of the screen's half, so that the check means something.
+    expect(drawn.width).toBeGreaterThan(700);
+    expect(drawn.sourceWidth).toBeGreaterThanOrEqual(drawn.width * drawn.ratio);
+    expect(drawn.sourceHeight).toBeGreaterThanOrEqual(drawn.height * drawn.ratio);
+  });
 });
