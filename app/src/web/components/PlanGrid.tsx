@@ -1,5 +1,5 @@
 // The plan: stops in order with nights and dates, and the leg between each pair (PLAN-4).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
@@ -20,6 +20,8 @@ interface Props {
   edit?: Edit;
   openForm?(form: FormSpec): void;
   run?(work: () => Promise<unknown>): void;
+  /** Shown between the route and its other costs. */
+  afterRoute?: ReactNode;
 }
 
 function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: string; checked_on?: string }; onConfirm?(): void }) {
@@ -38,15 +40,25 @@ function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: str
   );
 }
 
+/** The leg's stretch of the route's line, drawn in the style of each way of travelling. */
+function Rail({ segments }: { segments: { mode: string }[] }) {
+  const n = Math.max(segments.length, 1);
+  return (
+    <span className="hp-leg__rail" aria-hidden="true">
+      <svg>
+        {segments.map((s, i) => <g key={i} className={`hp-mode--${s.mode}`}><line className="hp-line" x1="50%" x2="50%" y1={`${(i / n) * 100}%`} y2={`${((i + 1) / n) * 100}%`} /></g>)}
+        {!segments.length && <line className="hp-line hp-line--none" x1="50%" x2="50%" y1="0" y2="100%" />}
+      </svg>
+    </span>
+  );
+}
+
 function ModeChips({ leg }: { leg: Leg }) {
   if (!leg.segments.length) return <span className="hp-muted">No transport chosen</span>;
   return (
     <>
       {leg.segments.map((s, i) => (
-        <span key={i} className={`row hp-mode--${s.mode}`}>
-          <svg className="hp-swatch" viewBox="0 0 32 16" aria-hidden="true"><path className="hp-line" d="M2 8H30" /></svg>
-          <span className="hp-leg__mode"><Icon name={MODE_ICONS[s.mode]} />{MODE_NAMES[s.mode]}</span>
-        </span>
+        <span key={i} className={`hp-leg__mode hp-mode--${s.mode}`}><Icon name={MODE_ICONS[s.mode]} />{MODE_NAMES[s.mode]}</span>
       ))}
     </>
   );
@@ -60,15 +72,16 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
   return (
     <li aria-label={`Leg ${leg.number}, ${name}`}>
       <div className="hp-leg" aria-current={open} data-testid={`leg-${leg.number}`}>
-        <button type="button" className="row-button" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'leg', n: leg.number })}>
+        <Rail segments={leg.segments} />
+        <button type="button" className="row-button row-button--leg" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'leg', n: leg.number })}>
           <span className="visually-hidden">{name}: </span>
-          <span className="row grow"><ModeChips leg={leg} /></span>
+          <ModeChips leg={leg} />
           <span className="hp-leg__meta">{duration(leg.duration_minutes, leg.provenance?.duration_minutes?.basis === 'estimate')} · {price}</span>
         </button>
       </div>
       {open && (
         <div className="details">
-          <h3>{name}</h3>
+          <h2>{name}</h2>
           {leg.segments.length > 0 && (
             <ol className="plain stack stack--tight" aria-label="Segments">
               {leg.segments.map((s, i) => <li key={i}>{MODE_NAMES[s.mode]} from {s.from_name} to {s.to_name}</li>)}
@@ -149,6 +162,10 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
             <li key={a.position} className="hp-activity">
               <span className="hp-activity__name">
                 {a.name}
+                {a.price !== undefined && (
+                  <span className="hp-caption">{ownPrice(a.price, a.currency!, trip.currency)}{a.per_person === false ? '' : ' each'}</span>
+                )}
+                {a.price !== undefined && <Origin figure={a.provenance?.price} onConfirm={edit && run && (() => run(() => edit('activity.update', { ...at, price: a.price })))} />}
                 {tooFull ? <Badge kind="warning">Day {tooFull} is too full</Badge> : null}
                 {!a.fits && <Badge kind="warning" icon="triangle-alert">No longer fits</Badge>}
                 {a.provenance?.days?.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
@@ -157,23 +174,27 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
               </span>
               {edit && openForm && run ? (
                 <>
-                  <select className="hp-select" aria-label={`Day for ${a.name}`} value={a.day ?? ''}
-                    onChange={(e) => run(() => edit('activity.update', { ...at, day: e.target.value ? Number(e.target.value) : null }))}>
-                    <option value="">No day</option>
-                    {dayOptions.map((d) => <option key={d} value={d}>{date(d)}</option>)}
-                    {a.day && a.day > stop.nights + 1 ? <option value={a.day}>Day {a.day}</option> : null}
-                  </select>
-                  <span className="hp-stepper">
-                    <IconButton icon="minus" label={`Half a day less for ${a.name}`} disabled={a.days <= 0}
-                      onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: Math.max(0, activityAt(p, at).days - 0.5) })))} />
-                    <output aria-label={`Time needed for ${a.name}`}>{plural(a.days, 'day')}</output>
-                    <IconButton icon="plus" label={`Half a day more for ${a.name}`} onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: activityAt(p, at).days + 0.5 })))} />
+                  <span className="hp-activity__actions">
+                    <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
+                    <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
                   </span>
-                  <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
-                  <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
+                  <span className="hp-activity__controls">
+                    <select className="hp-select" aria-label={`Day for ${a.name}`} value={a.day ?? ''}
+                      onChange={(e) => run(() => edit('activity.update', { ...at, day: e.target.value ? Number(e.target.value) : null }))}>
+                      <option value="">No day</option>
+                      {dayOptions.map((d) => <option key={d} value={d}>{date(d)}</option>)}
+                      {a.day && a.day > stop.nights + 1 ? <option value={a.day}>Day {a.day}</option> : null}
+                    </select>
+                    <span className="hp-stepper">
+                      <IconButton icon="minus" label={`Half a day less for ${a.name}`} disabled={a.days <= 0}
+                        onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: Math.max(0, activityAt(p, at).days - 0.5) })))} />
+                      <output aria-label={`Time needed for ${a.name}`}>{plural(a.days, 'day')}</output>
+                      <IconButton icon="plus" label={`Half a day more for ${a.name}`} onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: activityAt(p, at).days + 0.5 })))} />
+                    </span>
+                  </span>
                 </>
               ) : (
-                <span>{a.day ? `${date(a.day)} · ` : ''}{plural(a.days, 'day')}</span>
+                <span className="hp-activity__controls">{a.day ? `${date(a.day)} · ` : ''}{plural(a.days, 'day')}</span>
               )}
             </li>
           );
@@ -189,6 +210,11 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
   );
 }
 
+/** A price as typed. A dollar that is not the trip's says which dollar it is. */
+const ownPrice = (price: number, currency: string, trip: string) => {
+  const text = money(price, currency);
+  return currency !== trip && text.includes('$') ? `${text} ${currency}` : text;
+};
 const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const activityAt = (plan: PlanView, at: { stop: number; activity: number }) => plan.stops[at.stop - 1].days!.list.find((a) => a.position === at.activity)!;
 
@@ -200,7 +226,7 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
   return (
     <li aria-label={`Stop ${stop.position}, ${stop.name}`}>
       <div className="hp-stop" aria-current={open} data-testid={`stop-${stop.position}`}>
-        {number ? <span className="hp-pin">{number}</span> : <span className="hp-pin hp-pin--pass" />}
+        <span className="hp-stop__marker">{number ? <span className="hp-pin">{number}</span> : <span className="hp-pin hp-pin--pass" />}</span>
         <button type="button" className="row-button" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'stop', n: stop.position })}>
           <span className="hp-stop__name">
             {stop.name}
@@ -262,11 +288,11 @@ export function PlanGrid(props: Props) {
     return stop.nights ? n + 1 : n;
   }, 0);
   const homeRow = (
-    <li className="hp-stop"><Icon name="map-pin" /><span className="hp-stop__name">{home ?? 'Home not set'}<span>Home</span></span></li>
+    <li><div className="hp-stop hp-stop--home"><span className="hp-stop__marker"><Icon name="map-pin" small={false} /></span><span className="hp-stop__name">{home ?? 'Home not set'}<span>Home</span></span></div></li>
   );
   return (
     <>
-      <ol className="plain stack stack--tight" aria-label="Route">
+      <ol className="hp-route" aria-label="Route">
         {homeRow}
         {plan.stops.map((stop, i) => [
           <LegRow key={`l${i}`} {...props} leg={plan.legs[i]} />,
@@ -275,8 +301,9 @@ export function PlanGrid(props: Props) {
         {plan.stops.length > 0 && <LegRow {...props} leg={plan.legs[plan.legs.length - 1]} />}
         {plan.stops.length > 0 && homeRow}
       </ol>
+      {props.afterRoute}
       <section className="section" aria-label="Other costs">
-        <h3>Tickets and other costs</h3>
+        <h2>Tickets and other costs</h2>
         {plan.tickets.map((t) => (
           <div key={t.id} className="stack stack--tight">
             <div className="row">

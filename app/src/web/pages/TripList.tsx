@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { TripSummary } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
-import { Badge, Icon, Message } from '../components/ui.tsx';
+import { Badge, Icon, Menu, Message } from '../components/ui.tsx';
 import { money, nights, plural } from '../format.ts';
 
 export function TripList() {
@@ -64,28 +64,40 @@ export function TripList() {
   });
 
   const card = (trip: TripSummary) => (
-    <article key={trip.id} className="hp-card" aria-label={trip.name}>
-      <h2><a href={`#/trip/${trip.id}`}>{trip.name}</a></h2>
-      {trip.waiting > 0 && <div className="row"><Badge kind="info">{trip.waiting} waiting for you</Badge></div>}
-      <ul className="plain stack">
+    <article key={trip.id} className="hp-card trip-card" aria-label={trip.name}>
+      <div className="row row--between">
+        <h2><a className="trip-card__link" href={`#/trip/${trip.id}`}>{trip.name}</a></h2>
+        <div className="row">
+          {trip.waiting > 0 && <Badge kind="info">{trip.waiting} waiting for you</Badge>}
+          <Menu label={`More for ${trip.name}`}>
+            {trip.archived
+              ? <button type="button" className="hp-button hp-button--quiet" onClick={() => void run('trip.restore', { trip: trip.id })}>Restore</button>
+              : <button type="button" className="hp-button hp-button--quiet" onClick={() => void run('trip.archive', { trip: trip.id })}>Archive</button>}
+            <button type="button" className="hp-button hp-button--quiet hp-button--danger" onClick={() => remove(trip)}>Delete</button>
+          </Menu>
+        </div>
+      </div>
+      <ul className="plain trip-card__options">
         {trip.options.map((o) => (
           <li key={o.label} className="stack stack--tight">
-            <div className="row"><Badge kind="option">Option {o.label}</Badge><a href={`#/plan/${trip.id}/${o.label}`}>{o.name}</a>{o.has_draft && <Badge kind="info">Draft</Badge>}</div>
+            {(trip.options.length > 1 || o.has_draft) && (
+              <div className="row">
+                <Badge kind="option">Option {o.label}</Badge><a className="trip-card__option" href={`#/plan/${trip.id}/${o.label}`}>{o.name}</a>
+                {o.has_draft && <Badge kind="info">Draft</Badge>}
+              </div>
+            )}
+            {o.places.length > 0
+              ? <p className="trip-card__route">{o.places.join(' › ')}</p>
+              : <p className="hp-muted">No stops yet.</p>}
             <div className="row">
-              <span>{nights(o.nights_away)} away</span>
-              <strong>{money(o.total, trip.currency, o.estimates > 0)}</strong>
+              <strong className="trip-card__total">{money(o.total, trip.currency, o.estimates > 0)}</strong>
+              <span className="hp-caption">{nights(o.nights_away)} away</span>
               {o.estimates > 0 && <Badge kind="estimate">~ {plural(o.estimates, 'estimate')}</Badge>}
               {o.missing_prices > 0 && <Badge kind="warning" icon="triangle-alert">Incomplete: {plural(o.missing_prices, 'price')} missing</Badge>}
             </div>
           </li>
         ))}
       </ul>
-      <div className="row">
-        {trip.archived
-          ? <button type="button" className="hp-button hp-button--compact" onClick={() => void run('trip.restore', { trip: trip.id })}>Restore</button>
-          : <button type="button" className="hp-button hp-button--compact" onClick={() => void run('trip.archive', { trip: trip.id })}>Archive</button>}
-        <button type="button" className="hp-button hp-button--compact hp-button--danger" onClick={() => remove(trip)}>Delete</button>
-      </div>
     </article>
   );
 
@@ -96,10 +108,10 @@ export function TripList() {
       <div className="row row--between">
         <h1>Trips</h1>
         <div className="row">
-          <button type="button" className="hp-button" onClick={() => file.current!.click()}>Import a file</button>
+          <button type="button" className="hp-button hp-button--quiet" onClick={() => file.current!.click()}>Import a file</button>
           <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Trip file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
-          <button type="button" className="hp-button" onClick={fromConversation}><Icon name="plus" />New trip from a conversation</button>
+          <button type="button" className="hp-button" onClick={fromConversation}>New trip from a conversation</button>
           <button type="button" className="hp-button hp-button--primary" onClick={create}><Icon name="plus" />New trip</button>
         </div>
       </div>

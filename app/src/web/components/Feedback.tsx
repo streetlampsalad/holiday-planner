@@ -54,9 +54,8 @@ export function FeedbackList({ trip, openForm, send, run }: Props) {
 
   return (
     <section className="hp-card" aria-label="Feedback">
-      <h2>Feedback</h2>
       {!items.length && <p className="hp-muted">None yet. It can be given here or while presenting.</p>}
-      <ul className="plain stack">
+      <ul className="plain rows">
         {items.map((f) => (
           <li key={f.id} className="row">
             <span className={`grow${f.done ? ' hp-muted' : ''}`}>
