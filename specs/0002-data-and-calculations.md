@@ -16,6 +16,7 @@ Status: Approved
 | **Ticket** | One price that covers several legs, such as a return flight |
 | **Cost item** | Any other cost in a version, such as insurance |
 | **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). Its price is optional |
+| **Highlight** | An activity, or a journey, the travellers are most looking forward to ([LIST-10](0008-activities.md)) |
 | **Note** | Text, with any links, on a trip or a stop |
 | **Photo** | One picture for a place or an activity, with its credit ([0014](0014-photos.md)) |
 | **Feedback** | A traveller's reaction or idea ([SHOW-8](0009-presenting.md)) |

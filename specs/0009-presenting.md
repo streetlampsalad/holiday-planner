@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: SHOW-21, SHOW-22
+
 ## Goal
 
 Show a trip on the TV in a way that is good to look at, and keep what the second traveller thinks
@@ -12,8 +14,8 @@ about it where the planning happens. Nothing is exported, so what is shown is ne
 | Term | Meaning |
 | --- | --- |
 | **Presentation** | A full-screen run of screens made from one saved version of a trip |
-| **Screen** | One idea: cover, route, stop, comparison, numbers or wrap-up |
-| **Feedback** | A reaction, a note or both, from a traveller, about a stop's place, an option or the trip |
+| **Screen** | One idea: cover, route, stop, highlight, all highlights, comparison, numbers or wrap-up |
+| **Feedback** | A reaction, a note or both, from a traveller, about a stop's place, a highlight, an option or the trip |
 | **Presenting port** | A second address, for other devices at home, that can only present and take feedback |
 
 ## Requirements
@@ -30,12 +32,14 @@ other saved versions can be chosen to compare with.
 
 1. **Cover:** trip name, dates when there is a start date, nights away, number of places.
 2. **Route:** the whole route on the map (SHOW-3).
-3. **One screen per stop with 1 or more nights**, in visiting order (SHOW-4).
-4. **Comparison**, only when other versions were chosen: the figures of
+3. **One screen per stop with 1 or more nights**, in visiting order (SHOW-4), with a screen for each
+   highlight around it (SHOW-21).
+4. **All highlights**, when there are two or more (SHOW-22).
+5. **Comparison**, only when other versions were chosen: the figures of
    [VER-7](0004-iterations-and-options.md), with each option's name and the reason saved with it.
-5. **Numbers:** nights away, travel time, total cost and each traveller's share. Costs can be switched
+6. **Numbers:** nights away, travel time, total cost and each traveller's share. Costs can be switched
    off before starting. Incomplete and estimated figures are marked as they are elsewhere.
-6. **Wrap-up:** the feedback given so far, and room to add an idea about the whole trip.
+7. **Wrap-up:** the feedback given so far, and room to add an idea about the whole trip.
 
 The server produces this as data (`GET /api/versions/{id}/story`), and the screens draw only this.
 Tests check the data rather than pixels.
@@ -57,8 +61,9 @@ reduced motion shows the finished route.
 
 A large photo (SHOW-5), the place name, nights and dates, and how you get there: every segment since
 the previous stop with nights, or since home, with its mode and the total travel time. When the stop
-has activities they are listed, with its free days ([LIST-2](0008-activities.md)). Notes are not
-shown.
+has activities they are listed, highlights first and marked with a star, with its free days
+([LIST-2](0008-activities.md)). A highlight's photo is kept for its own screen (SHOW-21). Notes are
+not shown.
 
 - **Accept:** on Europe version 2 the Salzburg screen shows 6 nights, 2026-05-18 to 2026-05-24, by
   train from Krakow, 8 h 30 min.
@@ -108,10 +113,10 @@ port never leaves the computer ([PLAT-2](0001-platform.md)).
 
 ### SHOW-8 React and add ideas [Decided]
 
-Stop, comparison and wrap-up screens offer **Love it**, **Not sure** and **Change it**, with an
+Stop, highlight, comparison and wrap-up screens offer **Love it**, **Not sure** and **Change it**, with an
 optional note. A note alone is also accepted, so an idea such as "what about Siena?" has somewhere to
 go. The person picks which traveller they are; there are no logins. Feedback is about the place on a
-stop screen, the preferred option on a comparison screen, and the trip on the wrap-up screen. It can
+stop screen, the highlight on a highlight screen, the preferred option on a comparison screen, and the trip on the wrap-up screen. It can
 be given during the presentation or later from the same link on another phone.
 
 - **Accept:** Traveller B marks Salzburg "Not sure" with a note from the presenting port; reading the
@@ -314,6 +319,44 @@ the next press brings the step back.
   nothing they mind.
 
 As a guide, 2 seconds of video took about 10 seconds to make on the machine it was tried on.
+
+### SHOW-21 A screen for each highlight [Decided]
+
+Each highlight ([LIST-10](0008-activities.md)) has a screen of its own that looks like an occasion,
+not a list entry: its photo ([PIC-1](0014-photos.md)) fills the screen, with a solid card on it that
+says it is a highlight, its name large, and where it is. A journey's card says where it goes from and
+to and how. With a start date and a day, the date is shown. Without a photo the card is in the middle
+of a tinted screen.
+
+The screens are in travel order:
+
+- A stop's activity highlights follow its stop screen, in the order the list shows them.
+- A journey comes before the first stop screen it reaches.
+- A highlight at a stop with no nights comes where it falls on the way, before the next stop screen.
+  One after the last stop with nights follows that stop's highlights.
+
+A highlight screen is one step: the photo and card move in together.
+
+- **Accept:** the steps in [us-canada.highlights.json](fixtures/us-canada.highlights.json) give the
+  screens, in the order, in [us-canada.highlights.expected.json](fixtures/us-canada.highlights.expected.json).
+- **Accept:** a trip without highlights is presented as before.
+- **Accept:** at 1920×1080, 1280×720 and 844×390 a highlight screen's photo covers the screen above
+  the progress strip, and SHOW-6 and SHOW-18 hold.
+- **Accept:** with a browser window as the TV, a highlight screen gets its 4K video like any other
+  step (SHOW-20).
+- **Accept:** Traveller B marks a highlight "Love it" from the presenting port; reading the trip
+  returns it against that highlight, and the stop's own reaction is unchanged.
+- **Accept (person):** the owner finds the highlight screens something to get excited about.
+
+### SHOW-22 All the highlights together [Proposed]
+
+After the last stop, one screen shows every highlight's photo and name together, as the case for the
+trip. It has up to 8; with more, it shows the first 8 and says how many more there are. It is left out
+when there are fewer than two highlights.
+
+- **Accept:** the fixture steps give this screen with the highlights in travel order; with one
+  highlight there is no such screen.
+- **Accept:** at 1920×1080 and 1280×720 it has no scrolling and no clipped text with 9 highlights.
 
 ## Screens
 

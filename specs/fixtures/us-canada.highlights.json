@@ -1,0 +1,26 @@
+[
+ {"step": "mark", "actions": [
+  {"action": "activity.add", "stop": 1, "name": "Venice Beach", "days": 0.5},
+  {"action": "activity.add", "stop": 2, "name": "California Adventure"},
+  {"action": "activity.add", "stop": 2, "name": "Disneyland", "highlight": true},
+  {"action": "activity.add", "stop": 4, "name": "Niagara Falls", "highlight": true},
+  {"action": "activity.add", "stop": 5, "name": "Lake Louise"},
+  {"action": "activity.add", "stop": 9, "name": "Waikiki Beach", "days": 0.5},
+  {"action": "activity.update", "stop": 9, "activity": 1, "highlight": true},
+  {"action": "leg.update", "leg": 6, "highlight": "Rocky Mountaineer"},
+  {"action": "leg.update", "leg": 7, "highlight": "Rocky Mountaineer"}
+ ]},
+ {"step": "passing through", "actions": [
+  {"action": "activity.add", "stop": 6, "name": "Secwepemc Museum", "days": 0, "highlight": true},
+  {"action": "stop.update", "stop": 6, "nights": 0}
+ ]},
+ {"step": "a different way", "actions": [
+  {"action": "leg.choose_transport", "leg": 6, "transport": null}
+ ]},
+ {"step": "unmarked", "actions": [
+  {"action": "leg.update", "leg": 7, "highlight": null},
+  {"action": "activity.update", "stop": 2, "activity": 2, "highlight": false},
+  {"action": "activity.update", "stop": 4, "activity": 1, "highlight": false},
+  {"action": "activity.remove", "stop": 6, "activity": 1}
+ ]}
+]
