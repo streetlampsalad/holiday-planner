@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-12, SHOW-14, SHOW-15, SHOW-17, SHOW-18
+Not built yet: SHOW-12, SHOW-15, SHOW-19
 
 ## Goal
 
@@ -208,7 +208,7 @@ an address. What the test found is written into this spec before more is built.
 - **Accept:** with two stand-in devices and `TV_NAME` naming one of them, only that one is asked.
 - **Accept:** on a screen that is black where a page sets nothing, the test page's words can be seen.
 - **Accept (person):** the owner runs it against the Shield, and the test page appears on their TV and
-  stays for 10 minutes.
+  stays until they stop it.
 
 ### SHOW-15 The sharpest picture the screen can show [Decided]
 
@@ -225,7 +225,7 @@ its original is that large. Pictures for a TV are kept up to 3840 pixels wide.
 ### SHOW-16 4K video test [Proposed]
 
 Before a 4K route is built, one Docker command casts a short 4K video to one Cast device, picked as in
-SHOW-14, and keeps it playing for 10 minutes. It uses Google's free built-in media receiver. The video
+SHOW-14, and keeps it playing for 2 minutes, or until stopped. It uses Google's free built-in media receiver. The video
 is a still test picture: stripes one 4K pixel wide beside flat grey, and small text. Seen up close,
 the stripes show only when the screen draws every 4K pixel. A device that cannot play 4K gets a
 1080p copy. The command says which one is playing and the size the device reports, where it reports
@@ -240,14 +240,16 @@ presentation is cast as a page, at up to 1080p.
 
 **Found** (31 December 2026): on the Shield both sets of stripes showed and the grey box was flat, so
 video reaches the TV at full 4K. From the couch, text 40 pixels high on the 4K picture could just be
-read, and smaller text could not.
+read, and smaller text could not. That a picture stays up for 10 minutes is taken as read and not
+tested: the owner will not leave a still picture that long on an OLED screen, which can burn in.
 
 ### SHOW-17 Test moving between 4K screens [Proposed]
 
 Before the 4K presentation is built, one Docker command casts a few still 4K screens, and the owner
 moves between them from the phone, two ways: with the built-in media receiver, and in a page of the
 app's own on the free receiver, playing the same videos. The command prints the phone's link with a
-QR code, and how long each move took. The screens show text of 60 pixels and more, so the owner can
+QR code, and how long each move took. It takes the picture off the TV after 5 minutes without a
+press. The screens show text of 60 pixels and more, so the owner can
 check SHOW-18 from the couch. The 4K presentation is built on a way that keeps the stripes, moves
 without a wait that the owner minds, and leaves no player's controls on screen. What the test found is
 written into this spec first.
@@ -256,6 +258,11 @@ written into this spec first.
   both ways, and the command says how long each took.
 - **Accept (person):** the owner moves between the screens both ways from their phone, and says
   which looks and feels right.
+
+**Found** (31 December 2026): on the Shield both ways moved on next and back. The built-in player
+drew its timeline bar over the picture at every move, which looked poor. The app's own page showed
+nothing over it and was the owner's choice. Seen close up its stripes were drawn, so it keeps full 4K,
+and 60 pixel text could be read from the couch.
 
 ### SHOW-18 Read from the couch [Decided]
 
@@ -268,13 +275,32 @@ shows what fits and says how many more there are.
   that high, and SHOW-6 still holds.
 - **Accept (person):** the owner reads every screen from the couch.
 
+### SHOW-19 Movement, and screens in steps [Decided]
+
+The presentation moves. A screen is built up in steps, one for each press of next: its title, then how
+you get there, with that leg drawing on the map, then each of its photos in turn. After the last step,
+next goes to the following screen, and the change between the two is animated. Back goes to the step
+before, as it ended. A movement lasts no more than 2 seconds, and next during one goes to its end. A
+device that asks for reduced motion shows each step complete at once. Every step meets SHOW-6 and
+SHOW-18.
+
+- **Accept:** on Europe version 2, the Salzburg screen shows its title, then how to get there, then
+  each photo it has, one press each, and back returns to the step before.
+- **Accept:** with reduced motion, each press shows its step complete at once.
+- **Accept (person):** the owner steps through a presentation on their TV and finds the movement
+  smooth and worth watching.
+
 ## The 4K presentation (plan)
 
-This is the plan for after SHOW-17, not yet a requirement. The computer draws each screen of the saved
-version at 3840×2160 when presenting starts and makes it a short still video. The TV shows them in
-whichever way the test picks, and the phone stays the remote, with the same reactions. The route shows
-as a step for each leg. "Cast to TV" lists the screens by name (SHOW-12). Casting the TV page at up to
-1080p remains if a 4K video will not play.
+This is the plan, not yet a requirement. The TV shows a page of the app's own that plays video
+(SHOW-17), and the phone stays the remote, with the same reactions. Each step of a screen (SHOW-19)
+is a short 3840×2160 video that ends on its last picture. The computer records them from the same
+page a browser shows, when a version is saved, and keeps them, so presenting rarely waits. As a
+guide, 2 seconds of video took about 10 seconds to record on the machine it was tried on. "Cast to
+TV" lists the screens by name (SHOW-12). Casting the TV page, which moves live and is drawn at up to
+1080p, remains if the videos will not play or are not ready. So that nothing still sits on an OLED
+screen for long, a step left untouched for 5 minutes gives way to black, and the next press brings it
+back.
 
 ## Screens
 
@@ -323,7 +349,8 @@ computer plugged into the TV. Neither has been tried here.
 - On a spare Chromecast (Chrome 140, 1280×720), the third-party receiver loaded the test page and the
   page reported back, but the screen looked black. The page set no colours. A test reproduces this and
   the page now sets them. It has not been seen working on a device yet.
-- The Shield has not been tried.
+- On the Shield, video plays at full 4K (SHOW-16), and the app's own page on the third-party receiver
+  moves between 4K screens (SHOW-17).
 
 ## Open questions
 
