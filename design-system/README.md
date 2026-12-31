@@ -72,6 +72,8 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | day-meter | `hp-days` (`--over`): one `hp-days__block` per day (`is-full`, `is-half`, `is-over`), always with words |
 | time-bar | `hp-time` (`__bar`, `__text`): one `hp-time__part` each for `--travel`, `--awake` and `--asleep`, sized with `flex-grow`, always with words |
 | activity-list | `hp-activities`, `hp-activity` (`__name`, `__actions`, `__controls`); time needed uses `hp-stepper`, day uses `hp-select` |
+| photo-thumb | `hp-thumb`, `--row` on a stop's row. An `img`, or an icon when there is no photo: `image` for an activity, `map-pin` for a place |
+| photo-banner, photo-choices | `hp-banner` (`--large` in a dialog) with `hp-credit` under it; `hp-photo-choices` of `hp-photo-choice` buttons, in `hp-dialog--wide` |
 | map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label` (`--icon` on a map), `hp-legend` (`--row`) |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
 | story-screen, story-progress, story-photo | `hp-story` (`__screen`, `__title`, `__split`, `__list`, `__stats`, `__table`, `__map`), `hp-progress`, `hp-photo`. In `story.css`, for TV screens |

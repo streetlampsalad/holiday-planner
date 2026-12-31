@@ -376,17 +376,61 @@ textarea.hp-input { padding: var(--space-2) var(--space-3); resize: vertical; }
 /* The name and its actions on one line, the day and time needed under them. */
 .hp-activity {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-2) 0;
   border-bottom: var(--size-border) solid var(--color-border-subtle);
 }
 .hp-activity__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hp-activity > .hp-thumb { grid-row: 1 / span 2; align-self: start; }
 .hp-activity__actions { display: flex; }
-.hp-activity__controls { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.hp-activity__controls { display: flex; grid-column: 2 / -1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .hp-activity .hp-select { width: auto; min-height: var(--size-control-compact); font: var(--text-small); }
 .hp-activity-add { display: flex; gap: var(--space-2); }
+
+/* ---------- photo-thumb, photo-banner, photo-choices ---------- */
+/* One look for every picture: cropped to fill, softly cornered, a hairline edge so that a pale sky
+   does not bleed into the page. Without a picture it is a quiet tile with an icon, the same size. */
+.hp-thumb {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-photo-item);
+  height: var(--size-photo-item);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+}
+.hp-thumb--row { width: var(--size-photo-row); height: var(--size-control); border-radius: var(--radius-sm); }
+.hp-thumb img, .hp-banner img, .hp-photo-choice img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+.hp-thumb::after, .hp-banner::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border: var(--size-border) solid var(--color-border-subtle);
+  border-radius: inherit;
+  pointer-events: none;
+}
+button.hp-thumb { cursor: pointer; }
+button.hp-thumb:hover::after, .hp-banner:hover::after { border-color: var(--color-border-strong); }
+.hp-banner { position: relative; margin: 0; height: var(--size-photo-banner); overflow: hidden; border-radius: var(--radius-md); background: var(--color-surface-subtle); }
+.hp-banner--large { height: auto; }
+.hp-banner--large img { height: auto; max-height: calc(var(--size-photo-banner) * 2); object-fit: contain; }
+.hp-banner .hp-button { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; }
+.hp-credit { overflow-wrap: anywhere; color: var(--color-text-muted); font: var(--text-caption); }
+.hp-photo-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.hp-photo-choice { display: block; width: 100%; height: calc(var(--size-photo-item) * 1.25); padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-md); background: var(--color-surface-subtle); cursor: pointer; }
+.hp-photo-choice:hover { box-shadow: var(--shadow-overlay); }
+.hp-dialog--wide { width: var(--size-dialog-wide); }
 
 /* ---------- version-list ---------- */
 .hp-versions { display: grid; margin: 0; padding: 0; list-style: none; }

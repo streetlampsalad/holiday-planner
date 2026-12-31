@@ -2,9 +2,10 @@
 import { z } from 'zod';
 import { splitProblem } from '../../core/calc.ts';
 import { chain, relink } from '../../core/chain.ts';
-import { emptyLeg, emptyPlan, type Leg, type Plan, type Priced, type TransportOption, type Trip } from '../../core/types.ts';
+import { emptyLeg, emptyPlan, type Leg, type Photo, type Plan, type Priced, type TransportOption, type Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
 import { extraProblem, nextId, transportValues } from '../exchange.ts';
+import { setActivityPhoto } from '../../core/photos.ts';
 import * as s from '../schemas.ts';
 import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setPrice, type Ctx } from './context.ts';
 
@@ -23,7 +24,7 @@ export function newTrip(id: string, name: string): Trip {
     id, name, archived: false, home: null, currency: 'AUD', start_date: null, length_limit_nights: null,
     travellers: ['Traveller A', 'Traveller B'], split_percent: [50, 50], places: [], notes: [], shortlist: [],
     options: [{ label: 'A', name: 'Main plan', revision: 0, versions: [], draft: { base: null, plan: emptyPlan(), changes: [] } }],
-    chosen: null, conversations: [], feedback: [],
+    chosen: null, conversations: [], feedback: [], activity_photos: [],
   };
 }
 
@@ -161,6 +162,20 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
   if (extra) fail(extra);
 }
 
+const photoShape = {
+  search: z.string().trim().min(1).max(200).optional().describe('Words that name what the picture should show, such as "Toronto Raptors"'),
+  link: z.string().max(2000).optional().describe('A Wikimedia Commons file page, instead of words'),
+  mime: s.mime.optional(),
+  data_base64: s.base64.optional().describe('The picture itself, instead of words or a link'),
+  credit: z.string().max(500).optional(),
+};
+function chosen(input: z.infer<z.ZodObject<typeof photoShape>>): Photo {
+  const { mime, data_base64, credit, link } = input;
+  if (!mime || !data_base64) fail('Give words to search for, a Wikimedia Commons link or a picture');
+  if (!s.isPicture(mime!, data_base64!)) fail('That is not a JPEG, PNG or WebP picture');
+  return { mime: mime!, data_base64, ...(credit ? { credit } : {}), ...(link ? { link } : {}) };
+}
+
 export const tripActions: Record<string, TripAction> = {
   'trip.update': action({
     name: s.name.optional(),
@@ -195,7 +210,11 @@ export const tripActions: Record<string, TripAction> = {
   'place.add': action({ id: s.name.optional(), name: s.name, lat: s.lat, lon: s.lon }, (_ctx, trip, input) => ({ place: addPlace(trip, input) })),
   'place.update': action({ place: s.name, name: s.name.optional(), lat: s.lat.optional(), lon: s.lon.optional() }, (_ctx, trip, input) => {
     const place = getPlace(trip, input.place);
-    if (input.name) place.name = input.name;
+    if (input.name && input.name !== place.name) {
+      place.name = input.name;
+      // One the app picked was for the old name, so it looks again (PIC-2).
+      if (place.photo?.found) delete place.photo;
+    }
     if (input.lat !== undefined) place.lat = input.lat;
     if (input.lon !== undefined) place.lon = input.lon;
   }),
@@ -208,12 +227,19 @@ export const tripActions: Record<string, TripAction> = {
       || trip.feedback.some((f) => f.on.kind === 'place' && f.on.id === place.id);
     if (used) fail(`${place.name} is still used by this trip, so it cannot be removed`);
     trip.places = trip.places.filter((p) => p.id !== place.id);
+    trip.activity_photos = trip.activity_photos.filter((a) => a.place !== place.id);
   }),
-  'place.set_photo': action({ place: s.name, ...s.photo.shape }, (_ctx, trip, input) => {
-    const { place, ...photo } = input;
-    getPlace(trip, place).photo = photo;
+  // Words and links are turned into the picture before these run (see photos/choose.ts).
+  'place.set_photo': action({ place: s.name, ...photoShape }, (_ctx, trip, input) => { getPlace(trip, input.place).photo = chosen(input); }),
+  'place.remove_photo': action({ place: s.name }, (_ctx, trip, input) => { getPlace(trip, input.place).photo = null; }),
+  'activity.set_photo': action({ place: s.name, activity: s.name.describe('The name of the activity at that place'), ...photoShape }, (_ctx, trip, input) => {
+    getPlace(trip, input.place);
+    setActivityPhoto(trip, input.place, input.activity, chosen(input));
   }),
-  'place.remove_photo': action({ place: s.name }, (_ctx, trip, input) => { delete getPlace(trip, input.place).photo; }),
+  'activity.remove_photo': action({ place: s.name, activity: s.name }, (_ctx, trip, input) => {
+    getPlace(trip, input.place);
+    setActivityPhoto(trip, input.place, input.activity, null);
+  }),
 
   'transport.add': action({ id: s.name.optional(), ...transportShape, segments: z.array(s.segment).min(1) }, (ctx, trip, input) => {
     if (input.id && trip.shortlist.some((o) => o.id === input.id)) fail(`There is already a transport option ${input.id}`);

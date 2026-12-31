@@ -93,6 +93,7 @@ function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data)
   const words = Object.hasOwn(tripActions, action) ? describe(trip, action, data) : undefined;
   const before = clone(trip);
   const result = apply(ctx, trip, action, data);
+  store.keepImages(trip);
   const changed = JSON.stringify(trip) !== JSON.stringify(before);
   if (changed && assistant) {
     const kept = removal(before, trip, action, data, ctx.now);

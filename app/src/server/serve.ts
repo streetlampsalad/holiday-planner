@@ -73,6 +73,14 @@ export function serveStory(res: ServerResponse, store: Store, version: string, u
 export function servePhoto(res: ServerResponse, store: Store, trip: string, place: string) {
   const photo = pricedTrip(store, trip).places.find((p) => p.id === place)?.photo;
   if (!photo) throw new ActionError('There is no photo for that place', 404);
-  res.writeHead(200, { 'content-type': photo.mime, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-  res.end(Buffer.from(photo.data_base64, 'base64'));
+  sendPicture(res, store, photo.image!, 'no-store');
+}
+
+/** A picture by its own id, which always means the same picture. */
+export function sendPicture(res: ServerResponse, store: Store, id: string, cache = 'private, max-age=31536000, immutable') {
+  const bytes = store.image(id);
+  if (!bytes) throw new ActionError('There is no such picture', 404);
+  const type = bytes[0] === 0xff ? 'image/jpeg' : bytes[0] === 0x89 ? 'image/png' : 'image/webp';
+  res.writeHead(200, { 'content-type': type, 'cache-control': cache, 'x-content-type-options': 'nosniff' });
+  res.end(bytes);
 }

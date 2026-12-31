@@ -14,6 +14,8 @@ services:
     environment:
       BASEMAP_STYLE_URL: ${BASEMAP_STYLE_URL:-}
       READER_URL: http://reader:8090
+      PHOTO_LOOKUP: ${PHOTO_LOOKUP:-}
+      PHOTO_CONTACT: ${PHOTO_CONTACT:-}
       PRESENT_BIND: ${PRESENT_BIND:-}
       PRESENT_PORT: ${PRESENT_PORT:-8081}
     volumes:

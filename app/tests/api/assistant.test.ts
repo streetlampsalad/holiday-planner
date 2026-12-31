@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { europeV1, fixture } from '../fixtures.ts';
+import { europeV1, fixture, picture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
 
 let app: App;
@@ -137,7 +137,8 @@ test('AI-11: every action outside a draft that removes or replaces something can
   const id = await europe();
   await app.act('note.add', { trip: id, text: 'Book early' });
   await app.act('place.add', { trip: id, name: 'Siena', lat: 43.32, lon: 11.33 });
-  await app.act('place.set_photo', { trip: id, place: 'siena', mime: 'image/png', data_base64: 'aGVsbG8=' });
+  await app.act('place.set_photo', { trip: id, place: 'siena', mime: 'image/jpeg', data_base64: picture('one') });
+  await app.act('activity.set_photo', { trip: id, place: 'florence', activity: 'Uffizi', mime: 'image/jpeg', data_base64: picture('three') });
   await app.act('conversation.add', { trip: id, title: 'Chat', text: 'Hello' });
   await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'trip' }, note: 'More time in Italy?' });
   await app.act('option.choose', { trip: id, option: 'A' });
@@ -150,9 +151,11 @@ test('AI-11: every action outside a draft that removes or replaces something can
     'trip.archive': {},
     'trip.restore': {},
     'place.update': { place: 'siena', name: 'Sienna' },
-    'place.set_photo': { place: 'siena', mime: 'image/png', data_base64: 'd29ybGQ=' },
+    'place.set_photo': { place: 'siena', mime: 'image/jpeg', data_base64: picture('two') },
     'place.remove_photo': { place: 'siena' },
     'place.remove': { place: 'siena' },
+    'activity.set_photo': { place: 'florence', activity: 'Uffizi', mime: 'image/jpeg', data_base64: picture('four') },
+    'activity.remove_photo': { place: 'florence', activity: 'Uffizi' },
     'transport.update': { transport: way, split_percent: [60, 40] },
     'transport.remove': { transport: way },
     'note.update': { note: 1, text: 'Book later' },
