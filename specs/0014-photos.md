@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: PIC-13
+
 ## Goal
 
 A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
@@ -197,12 +199,31 @@ owner saw this as an error, and as photos that never came.
 
 The photo dialog of an item starts with words that fit it, not its whole name, and shows pictures for them
 at once when the item has no photo yet. When its name holds several things, each is a button that
-searches for it. A single word gets the place's name too, as in "Poutine Montréal". The user can
-always type other words.
+searches for it. A single word gets the place's name too, as in "Poutine Montréal" (PIC-13 says which
+name when the place is part of a city). The user can always type other words.
 
 - **Accept:** opening the photo of "CN Tower, downtown and waterfront" at Toronto searches for "CN
   Tower" and offers "waterfront Toronto" as a button; pressing it searches for that.
 - **Accept:** opening an item that has a photo searches for nothing until asked.
+
+### PIC-13 Things elsewhere in the city [Decided]
+
+A stop can be one part of a city, such as "Venice Beach, Los Angeles", with items all over the city. On
+31 December 2026 the owner was offered "Universal Studios Hollywood Venice Beach, Los Angeles" as the
+words to search for, which finds nothing, and Universal Studios is not in Venice Beach.
+
+- When a place's name has a comma, the words offered for a search never hold the part before it, unless
+  the item's own name does. A single word gets the part after it: "Disneyland Los Angeles". An item that names nothing to see, such as "Rest day",
+  is still offered the part of the city itself.
+- When looking for a photo by itself finds nothing with the place's whole name, it looks once more with
+  only the part after the comma. How near something must be does not change (PIC-3).
+
+- **Accept:** at the stop "Venice Beach, Los Angeles", the words offered for "Universal Studios Hollywood"
+  are exactly those, and for "Disneyland" they are "Disneyland Los Angeles".
+- **Accept:** with a source that has a picture named for an item and Los Angeles, and none that also
+  names Venice Beach, the item gets that picture.
+- **Accept:** searching by hand for "Universal Studios Hollywood Venice Beach, Los Angeles" offers the
+  pictures in the article "Universal Studios Hollywood".
 
 ## Not included
 
