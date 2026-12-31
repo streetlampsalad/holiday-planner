@@ -119,9 +119,14 @@ be exported to one JSON file and imported again. Photos and feedback are left ou
 versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
 when empty. Drafts are not exported.
 
+The trip list calls such a file a backup, never a "trip file", and makes clear that none is needed to
+start.
+
 - **Accept:** importing each fixture and exporting it gives the same data.
 - **Accept:** an invalid file is rejected with a message naming the first problem, and nothing is
   saved.
+- **Accept:** with no trips, the trip list says to choose New trip, and that a backup is only for a
+  trip saved earlier with Export. The button that loads one is named Import a backup.
 
 ### DATA-10 Where a figure came from [Proposed]
 
