@@ -1,0 +1,89 @@
+# Holiday Planner design system
+
+The one reference for how the app looks and feels. Open `reference.html` in a browser to see it.
+
+**Status: a proposal, awaiting review.** The requirements and their checks are in [SPEC.md](SPEC.md).
+
+## Direction
+
+- **Colour means something.** Warm neutrals and near-black ink. Saturated colour is for transport modes, status and keyboard focus.
+- **The map is the centre.** A side panel sits beside it and shares the basemap's neutrals.
+- **Never colour alone.** Modes use colour, line pattern and icon. Status uses colour, icon and words.
+- **Numbers are easy to compare.** Tabular figures. Estimates start with `~` and carry a badge. A total with missing prices says so.
+
+## Rules for building screens
+
+1. Use token variables for every colour, size, space, radius, shadow and font. Do not write values.
+2. Use the elements below before making a new one. To add one, change SPEC.md first.
+3. Use role tokens such as `--color-surface-raised`, never the raw palette.
+4. One primary button per view.
+5. Write "1 night", "2 nights". Keep labels short and in sentence case.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `tokens/tokens.json` | Source of truth for all values ([DTCG 2025.10](https://www.designtokens.org/tr/2025.10/)) |
+| `tokens.css`, `tokens.js`, `icons.css` | Generated: `node scripts/build.mjs` |
+| `fonts.css`, `fonts/` | Inter, bundled so nothing is fetched from the internet (SIL Open Font License) |
+| `icons/` | [Lucide](https://lucide.dev) icons (ISC and MIT, see `icons/LICENSE`) |
+| `components.css` | The elements, as plain CSS classes. No framework needed |
+| `reference.html`, `reference.css`, `example/` | The visual reference. Its trip and prices are made up |
+
+Load order: `fonts.css`, `tokens.css`, `icons.css`, `components.css`.
+
+## Transport modes
+
+| Mode | Token | Line | Icon |
+| --- | --- | --- | --- |
+| Flight | `color.mode.flight` | long dashes, thinner, drawn as a curve | `plane` |
+| Train | `color.mode.train` | solid | `train-front` |
+| Car | `color.mode.car` | dash and dot | `car` |
+| Bus | `color.mode.bus` | same line as car | `bus` |
+| Boat | `color.mode.boat` | round dots | `ship` |
+| Day trip | `color.mode.daytrip` | fine dots out from the stop | `footprints` |
+
+Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casing first
+(`map.casing`, `line.casing` on each side), then the line. In SVG, use
+`<g class="hp-mode--train">` with `.hp-line-casing` and `.hp-line` paths. MapLibre's
+`line-dasharray` counts in line widths, so divide each dash length by the line width.
+
+## Elements
+
+`reference.html` shows each one, marked `data-element`. The class names are in `components.css`.
+
+| Element | Class |
+| --- | --- |
+| app-layout | `hp-app`, `hp-app__panel`, `hp-app__map` |
+| button, icon-button | `hp-button` (`--primary`, `--quiet`, `--danger`, `--compact`), `hp-icon-button` |
+| field, select, checkbox | `hp-field`, `hp-input`, `hp-money`, `hp-select`, `hp-checkbox` |
+| segmented-control, tabs | `hp-segmented`, `hp-tabs` |
+| nights-stepper | `hp-stepper` |
+| card, badge | `hp-card`, `hp-badge` (`--option`, `--estimate`, `--success`, `--warning`, `--danger`, `--info`) |
+| message, empty-state, dialog | `hp-message`, `hp-empty`, `hp-dialog` |
+| table, money-total | `hp-table` (`is-changed`, `hp-delta`), `hp-total` |
+| stop-row, leg-row, version-list | `hp-stop`, `hp-leg`, `hp-versions` |
+| map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label`, `hp-legend` |
+| route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
+
+Icons: `<span class="hp-icon hp-icon--plane" aria-hidden="true"></span>`. They take the text colour.
+
+## Checking your work
+
+Everything, in Docker (from the repository root):
+
+```sh
+docker build -t holiday-planner-design design-system && docker run --rm holiday-planner-design
+```
+
+For the app's own source, with Node 22 and nothing to install, this fails on any colour
+value written outside the token files (CSS, HTML, JS, TS, SVG):
+
+```sh
+node design-system/checks/static.mjs --scan <app source folder>
+```
+
+Without Docker: `cd design-system/checks && npm ci && npx playwright install chromium && npm test`.
+`node page.mjs --screenshots` saves pictures to `checks/screenshots/` to compare by eye.
+
+The checks do not judge whether it looks right. A person does that.

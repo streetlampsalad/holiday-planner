@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Planner design system</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="reference.css">
+</head>
+<body>
+<main class="ref">
+
+<header>
+  <h1>Holiday Planner design system</h1>
+  <p>A proposal: warm neutrals and near-black ink, so that colour is left for how you travel, what needs attention and where the keyboard is. Trips and prices here are made up.</p>
+  <div class="ref-row">
+    <span id="accent-label">Button and selection colour</span>
+    <div class="hp-segmented" role="group" aria-labelledby="accent-label" data-element="segmented-control">
+      <button type="button" data-accent-choice="" aria-pressed="true">Ink (proposed)</button>
+      <button type="button" data-accent-choice="ocean" aria-pressed="false">Ocean</button>
+      <button type="button" data-accent-choice="pine" aria-pressed="false">Pine</button>
+    </div>
+  </div>
+</header>
+
+<section aria-labelledby="h-example">
+  <h2 id="h-example">How a trip could look</h2>
+  <div class="hp-app" data-element="app-layout">
+    <div class="hp-app__panel">
+      <div class="ref-row">
+        <h3>Example trip</h3>
+        <span class="hp-badge hp-badge--option" data-element="badge">Option A</span>
+        <span class="hp-badge">Iteration 3</span>
+      </div>
+      <div class="hp-total" data-element="money-total">
+        <span class="hp-total__amount">~$14,200</span>
+        <dl class="hp-total__split">
+          <dt>Person 1</dt><dd>~$8,200</dd>
+          <dt>Person 2</dt><dd>~$6,000</dd>
+        </dl>
+        <div class="ref-row">
+          <span class="hp-badge hp-badge--estimate">~ Estimate</span>
+          <span class="hp-badge hp-badge--warning"><span class="hp-icon hp-icon--small hp-icon--triangle-alert" aria-hidden="true"></span>2 prices missing</span>
+        </div>
+      </div>
+      <div class="hp-tabs" role="tablist" aria-label="Trip views" data-element="tabs">
+        <button type="button" role="tab" id="tab-route" aria-selected="true" aria-controls="view">Route</button>
+      </div>
+      <div id="view" role="tabpanel" aria-labelledby="tab-route"></div>
+    </div>
+    <div class="hp-app__map">
+      <div class="ref-map" id="map" role="img" aria-label="Example map: seven numbered stops joined by flight, train, car, bus and boat legs, with one day trip."></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-modes">
+  <h2 id="h-modes">Ways of travelling</h2>
+  <p class="hp-muted">Each has a colour, a line pattern and an icon, so none relies on colour alone. Car and bus share a line and differ by icon.</p>
+  <div class="ref-modes" id="modes" data-element="route-line"></div>
+</section>
+
+<section aria-labelledby="h-colour">
+  <h2 id="h-colour">Colour</h2>
+  <div class="ref-grid" id="colours"></div>
+</section>
+
+<section aria-labelledby="h-type">
+  <h2 id="h-type">Type, space and shape</h2>
+  <div class="ref-two">
+    <div class="hp-card" id="type"></div>
+    <div class="hp-card">
+      <h3>Space</h3>
+      <div id="space"></div>
+      <h3>Corners and shadows</h3>
+      <div class="ref-row" id="shape"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-controls">
+  <h2 id="h-controls">Buttons and inputs</h2>
+  <div class="ref-row" data-element="button">
+    <button type="button" class="hp-button hp-button--primary"><span class="hp-icon hp-icon--plus" aria-hidden="true"></span>New trip</button>
+    <button type="button" class="hp-button"><span class="hp-icon hp-icon--copy" aria-hidden="true"></span>Make an option</button>
+    <button type="button" class="hp-button hp-button--quiet">Cancel</button>
+    <button type="button" class="hp-button hp-button--danger"><span class="hp-icon hp-icon--trash-2" aria-hidden="true"></span>Delete</button>
+    <button type="button" class="hp-button hp-button--compact">Compact</button>
+    <button type="button" class="hp-button" disabled>Unavailable</button>
+    <button type="button" class="hp-icon-button" aria-label="Edit" data-element="icon-button"><span class="hp-icon hp-icon--pencil" aria-hidden="true"></span></button>
+  </div>
+  <div class="ref-row ref-row--top">
+    <label class="hp-field" data-element="field"><span class="hp-field__label">Trip name</span><input class="hp-input" value="Example trip"></label>
+    <label class="hp-field"><span class="hp-field__label">Price per person</span><span class="hp-money"><span class="hp-money__currency">AUD</span><input class="hp-input" inputmode="decimal" value="1,250"></span></label>
+    <label class="hp-field" data-element="select"><span class="hp-field__label">Travel by</span><select class="hp-select"><option>Train</option><option>Flight</option><option>Bus</option><option>Car</option><option>Boat</option></select></label>
+    <label class="hp-field"><span class="hp-field__label">Nights</span><input class="hp-input" inputmode="numeric" value="-1" aria-invalid="true" aria-describedby="nights-error"><span class="hp-field__error" id="nights-error"><span class="hp-icon hp-icon--small hp-icon--circle-alert" aria-hidden="true"></span>Enter 0 or more.</span></label>
+  </div>
+  <div class="ref-row">
+    <label class="hp-checkbox" data-element="checkbox"><input type="checkbox" checked>Booked</label>
+    <label class="hp-checkbox"><input type="checkbox">Price is an estimate</label>
+  </div>
+  <div class="ref-row">
+    <span class="hp-badge">Iteration 3</span>
+    <span class="hp-badge hp-badge--option">Option B</span>
+    <span class="hp-badge hp-badge--estimate">~ Estimate</span>
+    <span class="hp-badge hp-badge--success"><span class="hp-icon hp-icon--small hp-icon--check" aria-hidden="true"></span>Chosen</span>
+    <span class="hp-badge hp-badge--info"><span class="hp-icon hp-icon--small hp-icon--info" aria-hidden="true"></span>Not checked</span>
+    <span class="hp-badge hp-badge--warning"><span class="hp-icon hp-icon--small hp-icon--triangle-alert" aria-hidden="true"></span>Price missing</span>
+    <span class="hp-badge hp-badge--danger"><span class="hp-icon hp-icon--small hp-icon--circle-alert" aria-hidden="true"></span>Dates clash</span>
+  </div>
+</section>
+
+<section aria-labelledby="h-compare">
+  <h2 id="h-compare">Comparing options</h2>
+  <table class="hp-table" data-element="table">
+    <thead><tr><th scope="col">What differs</th><th scope="col">Option A</th><th scope="col">Option B</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Florence, nights</th><td>6</td><td class="is-changed">5<span class="hp-delta">1 night less</span></td></tr>
+      <tr><th scope="row">Athens, nights</th><td>2</td><td class="is-changed">3<span class="hp-delta">1 night more</span></td></tr>
+      <tr><th scope="row">Florence to Athens</th><td>Flight, 6 h</td><td class="is-changed">Train and boat, 19 h<span class="hp-delta hp-delta--worse"><span class="hp-icon hp-icon--small hp-icon--arrow-up" aria-hidden="true"></span> 13 h longer</span></td></tr>
+      <tr><th scope="row">Total</th><td>~$14,200</td><td class="is-changed">~$13,900<span class="hp-delta hp-delta--better"><span class="hp-icon hp-icon--small hp-icon--arrow-down" aria-hidden="true"></span> $300 cheaper</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section aria-labelledby="h-more">
+  <h2 id="h-more">Versions, messages and dialogs</h2>
+  <div class="ref-two">
+    <div class="hp-card" data-element="card">
+      <h3>History</h3>
+      <ul class="hp-versions" data-element="version-list">
+        <li aria-current="true"><span class="hp-versions__title">Iteration 3 <span class="hp-badge hp-badge--option">Option A</span></span><span class="hp-muted">Swapped Florence and Cinque Terre to save travel time.</span></li>
+        <li><span class="hp-versions__title">Iteration 3 <span class="hp-badge hp-badge--option">Option B</span></span><span class="hp-muted">One more night in Athens.</span></li>
+        <li><span class="hp-versions__title">Iteration 2</span><span class="hp-muted">Replaced by iteration 3.</span></li>
+      </ul>
+    </div>
+    <div class="ref-two" style="grid-template-columns: minmax(0, 1fr)">
+      <div class="hp-message" data-element="message"><span class="hp-icon hp-icon--info" aria-hidden="true"></span><p>Prices are the ones you typed in.</p></div>
+      <div class="hp-message hp-message--warning"><span class="hp-icon hp-icon--triangle-alert" aria-hidden="true"></span><p>Reordering moves a booked boat to a different day.</p></div>
+      <div class="hp-message hp-message--danger"><span class="hp-icon hp-icon--circle-alert" aria-hidden="true"></span><p>Could not save. Your last change is still here.</p></div>
+      <div class="hp-message hp-message--success"><span class="hp-icon hp-icon--circle-check" aria-hidden="true"></span><p>Option B is now the plan.</p></div>
+      <div class="hp-empty" data-element="empty-state"><span class="hp-icon hp-icon--map-pin" aria-hidden="true"></span><p>No stops yet.</p><button type="button" class="hp-button">Add a stop</button></div>
+      <dialog class="hp-dialog" open aria-labelledby="dialog-title" data-element="dialog">
+        <h3 id="dialog-title">Replace iteration 3?</h3>
+        <p>The new iteration takes its place. You can still go back to it from History.</p>
+        <div class="hp-dialog__actions"><button type="button" class="hp-button hp-button--quiet">Cancel</button><button type="button" class="hp-button hp-button--primary">Replace</button></div>
+      </dialog>
+    </div>
+  </div>
+</section>
+
+</main>
+<script src="tokens.js"></script>
+<script src="example/land.js"></script>
+<script src="example/reference.js"></script>
+</body>
+</html>

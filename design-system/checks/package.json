@@ -1,0 +1,13 @@
+{
+  "name": "design-system-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test rules.test.mjs && node static.mjs && node page.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.63.0",
+    "playwright-core": "1.63.0"
+  }
+}

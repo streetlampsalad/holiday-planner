@@ -1,0 +1,28 @@
+{
+  "comment": "Token names without the 'color.' prefix. 'accents' pairs are checked for every accent option.",
+  "text": {
+    "text.primary": ["surface.page", "surface.raised", "surface.subtle", "surface.selected", "status.success-surface", "status.warning-surface", "status.danger-surface", "status.info-surface"],
+    "text.muted": ["surface.page", "surface.raised", "surface.subtle", "surface.selected", "map.land"],
+    "text.inverse": ["text.primary"],
+    "text.link": ["surface.page", "surface.raised"],
+    "status.success": ["status.success-surface", "surface.raised", "surface.selected"],
+    "status.warning": ["status.warning-surface", "surface.raised"],
+    "status.danger": ["status.danger-surface", "surface.raised", "surface.page", "surface.selected"],
+    "status.info": ["status.info-surface", "surface.raised"]
+  },
+  "accents": {
+    "accent.on": ["accent.default", "accent.hover"]
+  },
+  "graphics": {
+    "border.strong": ["surface.page", "surface.raised", "surface.selected"],
+    "focus": ["surface.page", "surface.raised", "surface.subtle", "surface.selected", "map.land", "map.water"],
+    "text.primary": ["map.land", "map.water", "map.casing"],
+    "mode.flight": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "mode.train": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "mode.bus": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "mode.car": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "mode.boat": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "mode.daytrip": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],
+    "map.removed": ["map.land", "map.water", "map.casing"]
+  }
+}
