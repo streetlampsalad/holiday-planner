@@ -3,7 +3,7 @@ import { stopActivities } from '../core/activities.ts';
 import { summarise } from '../core/calc.ts';
 import { compare } from '../core/compare.ts';
 import { mapData } from '../core/mapdata.ts';
-import type { Feedback, Segment, Trip } from '../core/types.ts';
+import type { Feedback, Mode, Segment, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { planByKey, versionId } from './views.ts';
 
@@ -21,6 +21,55 @@ function saved(trip: Trip, id: string): Version {
   return { label, number: Number(which) };
 }
 
+export interface CoverScreen {
+  screen: 'cover';
+  name: string;
+  start?: string;
+  home_arrive?: string;
+  nights_away: number;
+  places: number;
+}
+export interface RouteScreen {
+  screen: 'route';
+  legs: Mode[][];
+}
+export interface StopScreen {
+  screen: 'stop';
+  number: number;
+  place: string;
+  nights: number;
+  arrive?: string;
+  depart?: string;
+  travel_minutes: number | null;
+  estimated?: boolean;
+  segments: { mode: Mode; from: string; to: string }[];
+  activities?: { name: string; days: number }[];
+  free_days?: number;
+}
+export interface Figures {
+  nights_away: number;
+  travel_minutes: number;
+  missing_durations: number;
+  total?: string;
+  shares?: string[];
+  missing_prices?: number;
+}
+export interface NumbersScreen extends Figures {
+  screen: 'numbers';
+  estimated_durations?: number;
+  estimates?: number;
+}
+export interface ComparisonScreen {
+  screen: 'comparison';
+  columns: (Figures & { title: string; name: string; reason: string | null })[];
+  places: { place: string; differs: { nights: boolean; travel: boolean; activities: boolean }; cells: { nights: number | null; arrive: { from: string; modes: string[]; duration_minutes: number | null }[] }[] }[];
+}
+export interface WrapUpScreen {
+  screen: 'wrap_up';
+  feedback?: { traveller: string; about: string; reaction?: Feedback['reaction']; note?: string }[];
+}
+export type Screen = CoverScreen | RouteScreen | StopScreen | ComparisonScreen | NumbersScreen | WrapUpScreen;
+
 export interface StoryChoices {
   /** Ids of other saved versions to compare with. */
   others?: string[];
@@ -37,7 +86,7 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
   const nameOf = (place: string) => places.get(place)?.name ?? (place || 'Home');
 
   const stops: { place: string; lat: number; lon: number; photo?: { credit?: string } }[] = [];
-  const stopScreens: object[] = [];
+  const stopScreens: StopScreen[] = [];
   let segments: Segment[] = [];
   let minutes: number | null = 0;
   let estimated = false;
@@ -66,15 +115,15 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
     [segments, minutes, estimated] = [[], 0, false];
   });
 
-  const cover = {
+  const cover: CoverScreen = {
     screen: 'cover',
     name: trip.name,
     ...(trip.start_date ? { start: trip.start_date, home_arrive: summary.home_arrive } : {}),
     nights_away: summary.nights_away,
     places: stopScreens.length,
   };
-  const route = { screen: 'route', legs: plan.legs.map((leg) => leg.segments.map((g) => g.mode)) };
-  const numbers = {
+  const route: RouteScreen = { screen: 'route', legs: plan.legs.map((leg) => leg.segments.map((g) => g.mode)) };
+  const numbers: NumbersScreen = {
     screen: 'numbers',
     nights_away: summary.nights_away,
     travel_minutes: summary.travel_minutes,
@@ -92,7 +141,7 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
   const open = trip.feedback.filter((f) => !f.done);
   const about = (on: Feedback['on']) =>
     on.kind === 'place' ? nameOf(on.id!) : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? trip.name) : trip.name;
-  const wrapUp = {
+  const wrapUp: WrapUpScreen = {
     screen: 'wrap_up',
     ...(open.length ? { feedback: open.map((f) => ({ traveller: f.traveller, about: about(f.on), reaction: f.reaction, note: f.note })) } : {}),
   };
@@ -106,13 +155,13 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
     has_draft: option.draft !== null,
     stops,
     map: mapData(trip, plan),
-    screens: [cover, route, ...stopScreens, ...(others.length ? [comparisonScreen(trip, chosen, costs)] : []), numbers, wrapUp],
+    screens: [cover, route, ...stopScreens, ...(others.length ? [comparisonScreen(trip, chosen, costs)] : []), numbers, wrapUp] as Screen[],
   };
 }
 export type Story = ReturnType<typeof story>;
 
 /** The figures of VER-7, leaving out every money amount when costs are off. */
-function comparisonScreen(trip: Trip, chosen: Version[], costs: boolean) {
+function comparisonScreen(trip: Trip, chosen: Version[], costs: boolean): ComparisonScreen {
   const columns = chosen.map(({ label, number }) => {
     const key = `${label}.${number}`;
     return { key, ...planByKey(trip, key) };

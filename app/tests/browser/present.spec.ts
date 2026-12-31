@@ -1,0 +1,137 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Page } from '@playwright/test';
+import { expect, fixture, test, type TestApp } from './fixtures.ts';
+
+async function start(page: Page, app: TestApp, id: string) {
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  await expect(screen(page, 'cover')).toBeVisible();
+}
+const screen = (page: Page, name: string) => page.locator(`.hp-story [data-screen="${name}"]`);
+const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
+const next = (page: Page) => page.keyboard.press('ArrowRight');
+
+/** Goes to the first screen of a kind, by the keyboard. */
+async function goTo(page: Page, ready: () => Promise<boolean>) {
+  for (let i = 0; i < 60 && !(await ready()); i += 1) await next(page);
+}
+
+test('SHOW-1: the app says unsaved changes are left out, and shows the saved figures', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  const trip = await app.get(`/api/trips/${id}`);
+  const salzburg = trip.options[0].plan.stops.find((s: any) => s.name === 'Salzburg').position;
+  await app.post('stop.update', { trip: id, option: 'A', revision: trip.options[0].revision, stop: salzburg, nights: 1 });
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await expect(page.getByText('Unsaved changes in option A are not shown')).toBeVisible();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  await goTo(page, () => page.getByRole('heading', { name: 'In numbers' }).isVisible());
+  await expect(screen(page, 'numbers')).toContainText('$34,533.31');
+});
+
+test('SHOW-3: the route draws one leg at a time, in the mode styles', async ({ page, app }) => {
+  await start(page, app, await app.load('europe-2026.json'));
+  await next(page);
+  await expect(screen(page, 'route')).toBeVisible();
+  expect(await legsDrawn(page)).toEqual([]);
+  await next(page);
+  await next(page);
+  expect(await legsDrawn(page)).toEqual(['1', '2']);
+  await expect(screen(page, 'route').locator('g[data-leg="1"]').first()).toHaveClass('hp-mode--flight');
+  await page.getByRole('button', { name: 'Play the route' }).click();
+  await expect.poll(async () => (await legsDrawn(page)).length, { timeout: 20_000 }).toBe(9);
+});
+
+test('SHOW-3: with reduced motion, every leg is shown at once', async ({ page, app }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page, app, await app.load('europe-2026.json'));
+  await next(page);
+  expect(await legsDrawn(page)).toHaveLength(9);
+});
+
+test('SHOW-4: the Salzburg screen says how long, when and how to get there, without the stop notes', async ({ page, app }) => {
+  const trip = fixture('europe-2026.json');
+  trip.options[0].versions[1].stops.find((s: any) => s.place === 'salzburg').notes = [{ text: 'Surprise dinner booking', author: 'user' }];
+  await start(page, app, await app.load(trip));
+  await goTo(page, () => page.getByRole('heading', { name: 'Salzburg' }).isVisible());
+  const stop = screen(page, 'stop');
+  await expect(stop).toContainText('6 nights, 18 May to 24 May');
+  await expect(stop).toContainText('Train from Krakow to Salzburg');
+  await expect(stop).toContainText('8 h 30 min getting there');
+  await expect(stop.locator('svg')).toBeVisible();
+  let seen = '';
+  for (let i = 0; i < 20; i += 1) {
+    seen += await page.locator('.present').innerText();
+    await next(page);
+  }
+  expect(seen).not.toContain('Surprise');
+});
+
+test('SHOW-6: a presentation runs from cover to wrap-up and back with only the keyboard', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Start presenting' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(screen(page, 'cover')).toBeVisible();
+  await goTo(page, () => screen(page, 'wrap_up').isVisible());
+  await expect(screen(page, 'wrap_up')).toBeVisible();
+  for (let i = 0; i < 60 && !(await screen(page, 'cover').isVisible()); i += 1) await page.keyboard.press('ArrowLeft');
+  await expect(screen(page, 'cover')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.present')).toHaveCount(0);
+});
+
+/** What runs past its box or the window on the screen now showing. */
+const overflowing = (page: Page) => page.evaluate(() => {
+  const problems: string[] = [];
+  const root = document.documentElement;
+  if (root.scrollWidth > root.clientWidth) problems.push('the page scrolls sideways');
+  for (const box of document.querySelectorAll('.hp-story, .hp-story__screen, .hp-story__words')) {
+    if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) problems.push(`${box.className} does not fit`);
+  }
+  const stage = document.querySelector('.present__stage')!.getBoundingClientRect();
+  for (const text of document.querySelectorAll('.hp-story h1, .hp-story p, .hp-story li, .hp-story th, .hp-story td, .hp-story strong')) {
+    const r = text.getBoundingClientRect();
+    if (r.width && (r.right > stage.right + 1 || r.bottom > stage.bottom + 1 || r.left < stage.left - 1)) problems.push(`cut off: ${text.textContent}`);
+  }
+  return problems;
+});
+
+for (const file of ['europe-2026.json', 'us-canada.json']) {
+  test(`SHOW-6: every screen of ${file} fits a TV and a phone held sideways`, async ({ page, app }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // A full-screen window cannot be resized, and SHOW-11 has its own test.
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
+    const data = fixture(file);
+    const id = await app.load(data);
+    const version = data.options[0].versions.length;
+    await page.goto(`${app.url}/#/trip/${id}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    if (version > 1) await page.getByRole('checkbox', { name: /version 1/ }).first().check();
+    await page.getByRole('button', { name: 'Start presenting' }).click();
+    await expect(screen(page, 'cover')).toBeVisible();
+    for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      for (let i = 0; i < 40; i += 1) {
+        const name = await page.locator('.hp-story__screen').getAttribute('data-screen');
+        expect(await overflowing(page), `${width}x${height}, screen ${i + 1} (${name})`).toEqual([]);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${file}-${width}-${String(i).padStart(2, '0')}.png` });
+        if (name === 'wrap_up') break;
+        await next(page);
+      }
+      for (let i = 0; i < 40 && !(await screen(page, 'cover').isVisible()); i += 1) await page.keyboard.press('ArrowLeft');
+    }
+  });
+}
+
+test('SHOW-11: presenting goes full screen, and leaving it leaves full screen', async ({ page, app }) => {
+  await start(page, app, await app.load('europe-2026.json'));
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await page.getByRole('button', { name: 'Leave the presentation' }).click();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+  await expect(page.locator('.present')).toHaveCount(0);
+});
