@@ -1,0 +1,75 @@
+{
+  "2027-05-14": {
+    "home_arrive": "2027-06-14",
+    "flight_price_per_person": 5500,
+    "stops": [
+      {"place": "amsterdam", "arrive": "2027-05-15", "depart": "2027-05-15", "weather": {}, "crowds": {}, "cost": {}},
+      {"place": "krakow", "arrive": "2027-05-15", "depart": "2027-05-18", "weather": {"fair": 3}, "crowds": {"moderate": 3}, "cost": {"mid": 3}},
+      {"place": "salzburg", "arrive": "2027-05-18", "depart": "2027-05-24", "weather": {"poor": 6}, "crowds": {"moderate": 6}, "cost": {"mid": 6}},
+      {"place": "cinque-terre", "arrive": "2027-05-24", "depart": "2027-05-27", "weather": {"ideal": 3}, "crowds": {"busy": 3}, "cost": {"high": 3}},
+      {"place": "florence", "arrive": "2027-05-27", "depart": "2027-06-02", "weather": {"ideal": 5, "fair": 1}, "crowds": {"busy": 6}, "cost": {"high": 6}},
+      {"place": "athens", "arrive": "2027-06-02", "depart": "2027-06-04", "weather": {"fair": 2}, "crowds": {"busy": 2}, "cost": {"mid": 2}},
+      {"place": "rhodes", "arrive": "2027-06-04", "depart": "2027-06-09", "weather": {"ideal": 5}, "crowds": {"moderate": 5}, "cost": {"high": 5}},
+      {"place": "amsterdam", "arrive": "2027-06-09", "depart": "2027-06-13", "weather": {"fair": 4}, "crowds": {"busy": 4}, "cost": {"high": 4}}
+    ],
+    "for": [
+      {"place": "cinque-terre", "factor": "weather", "nights": 3},
+      {"place": "florence", "factor": "weather", "nights": 5},
+      {"place": "florence", "entry": "Made-up river race"},
+      {"place": "rhodes", "factor": "weather", "nights": 5}
+    ],
+    "against": [
+      {"place": "salzburg", "factor": "weather", "nights": 6},
+      {"place": "salzburg", "entry": "Made-up public holiday"},
+      {"place": "cinque-terre", "factor": "crowds", "nights": 3},
+      {"place": "cinque-terre", "factor": "cost", "nights": 3},
+      {"place": "cinque-terre", "entry": "Made-up cruise day"},
+      {"place": "florence", "factor": "crowds", "nights": 6},
+      {"place": "florence", "factor": "cost", "nights": 6},
+      {"place": "athens", "factor": "crowds", "nights": 2},
+      {"place": "athens", "entry": "Made-up summer break"},
+      {"place": "rhodes", "factor": "cost", "nights": 5},
+      {"place": "amsterdam", "factor": "crowds", "nights": 4},
+      {"place": "amsterdam", "factor": "cost", "nights": 4}
+    ],
+    "also_on": [],
+    "unknown_nights": {"weather": 0, "crowds": 0, "cost": 0},
+    "not_checked": ["rhodes"]
+  },
+  "2027-09-10": {
+    "home_arrive": "2027-10-11",
+    "flight_price_per_person": 5100,
+    "stops": [
+      {"place": "amsterdam", "arrive": "2027-09-11", "depart": "2027-09-11", "weather": {}, "crowds": {}, "cost": {}},
+      {"place": "krakow", "arrive": "2027-09-11", "depart": "2027-09-14", "weather": {"ideal": 3}, "crowds": {"moderate": 3}, "cost": {"low": 3}},
+      {"place": "salzburg", "arrive": "2027-09-14", "depart": "2027-09-20", "weather": {"fair": 6}, "crowds": {"busy": 6}, "cost": {"high": 6}},
+      {"place": "cinque-terre", "arrive": "2027-09-20", "depart": "2027-09-23", "weather": {"ideal": 3}, "crowds": {"moderate": 3}, "cost": {"mid": 3}},
+      {"place": "florence", "arrive": "2027-09-23", "depart": "2027-09-29", "weather": {"ideal": 6}, "crowds": {"moderate": 6}, "cost": {"mid": 6}},
+      {"place": "athens", "arrive": "2027-09-29", "depart": "2027-10-01", "weather": {"fair": 2}, "crowds": {"moderate": 2}, "cost": {"mid": 2}},
+      {"place": "rhodes", "arrive": "2027-10-01", "depart": "2027-10-06", "weather": {"ideal": 5}, "crowds": {"quiet": 5}, "cost": {"low": 5}},
+      {"place": "amsterdam", "arrive": "2027-10-06", "depart": "2027-10-10", "weather": {"fair": 4}, "crowds": {"quiet": 4}, "cost": {"unknown": 4}}
+    ],
+    "for": [
+      {"place": "krakow", "factor": "weather", "nights": 3},
+      {"place": "krakow", "factor": "cost", "nights": 3},
+      {"place": "krakow", "entry": "Made-up low week"},
+      {"place": "cinque-terre", "factor": "weather", "nights": 3},
+      {"place": "florence", "factor": "weather", "nights": 6},
+      {"place": "rhodes", "factor": "weather", "nights": 5},
+      {"place": "rhodes", "factor": "crowds", "nights": 5},
+      {"place": "rhodes", "factor": "cost", "nights": 5},
+      {"place": "amsterdam", "factor": "crowds", "nights": 4}
+    ],
+    "against": [
+      {"place": "melbourne", "entry": "Made-up school break"},
+      {"place": "salzburg", "factor": "crowds", "nights": 6},
+      {"place": "salzburg", "factor": "cost", "nights": 6},
+      {"place": "rhodes", "entry": "Made-up works at the old town"},
+      {"place": "florence", "entry": "Made-up river race"}
+    ],
+    "also_on": [{"place": "amsterdam", "entry": "Made-up light show"}],
+    "unknown_nights": {"weather": 0, "crowds": 0, "cost": 4},
+    "not_checked": ["rhodes"]
+  },
+  "wanted_departures": {"Made-up river race": ["2027-05-11", "2027-05-12", "2027-05-13", "2027-05-14", "2027-05-15", "2027-05-16", "2027-05-17"]}
+}

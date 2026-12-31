@@ -15,6 +15,7 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0007-assistant.md](0007-assistant.md) | Asking AI to research and update, bringing in conversations | Approved |
 | [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Approved |
 | [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Approved |
+| [0011-when-to-go.md](0011-when-to-go.md) | Weather, crowds, holidays and events for a period, and comparing periods | Draft |
 
 ## Build order [Proposed]
 

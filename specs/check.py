@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|WHEN)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -376,6 +376,117 @@ def check_activities(trip, europe):
     check(second_day.isoformat() == "2026-05-19", "LIST-3 date example")
 
 
+def weather_level(month):
+    if "weather_level" in month:
+        return month["weather_level"]
+    high, wet = month["avg_high_c"], month["wet_days"]
+    if high < 12 or high > 32 or wet > 12:
+        return "poor"
+    return "ideal" if 18 <= high <= 28 and wet <= 6 else "fair"
+
+
+def period(trip, version, when, departure):
+    """What leaving on a date means for a plan (WHEN-6)."""
+    dated = calculate({**trip, "start_date": departure}, version)
+    good = {"weather": "ideal", "crowds": "quiet", "cost": "low"}
+    bad = {"weather": "poor", "crowds": "busy", "cost": "high"}
+    result = {"home_arrive": dated["home_arrive"], "stops": [], "for": [], "against": [], "also_on": [],
+              "unknown_nights": {f: 0 for f in good}, "not_checked": [],
+              "flight_price_per_person": next((f["price_per_person"] for f in when["fares"]
+                                               if f["month"] == int(departure[5:7])), None)}
+    seen = set()
+
+    def overlapping(place, days):
+        return sorted((e for e in when["dated"] if e["place"] == place
+                       and any(e["from"] <= d <= e["to"] for d in days)), key=lambda e: (e["from"], e["name"]))
+
+    def place_entry(entry):
+        if entry["name"] in seen:
+            return
+        seen.add(entry["name"])
+        kind = entry["kind"]
+        if kind == "quiet" or (kind == "event" and entry.get("wanted")):
+            side = "for"
+        else:
+            side = "also_on" if kind == "event" else "against"
+        result[side].append({"place": entry["place"], "entry": entry["name"]})
+
+    for entry in overlapping(trip["home"], [departure]):
+        place_entry(entry)
+    for stop in dated["stops"]:
+        place = stop["place"]
+        info = when["places"].get(place, {"holiday_years": [], "months": {}})
+        first, last = date.fromisoformat(stop["arrive"]), date.fromisoformat(stop["depart"])
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+        levels = {f: {} for f in good}
+        for night in days[:-1]:
+            month = info["months"].get(str(night.month), {})
+            found = {"weather": weather_level(month) if month else "unknown",
+                     "crowds": month.get("crowds", "unknown"), "cost": month.get("cost", "unknown")}
+            for factor, level in found.items():
+                levels[factor][level] = levels[factor].get(level, 0) + 1
+                result["unknown_nights"][factor] += level == "unknown"
+        result["stops"].append({**stop, **levels})
+        for factor in good:
+            for side, level in (("for", good[factor]), ("against", bad[factor])):
+                if levels[factor].get(level):
+                    result[side].append({"place": place, "factor": factor, "nights": levels[factor][level]})
+        for entry in overlapping(place, [d.isoformat() for d in days]):
+            place_entry(entry)
+        if any(d.year not in info["holiday_years"] for d in days) and place not in result["not_checked"]:
+            result["not_checked"].append(place)
+    for entry in overlapping(trip["home"], [dated["home_arrive"]]):
+        place_entry(entry)
+    for entry in when["dated"]:
+        if entry.get("wanted") and entry["name"] not in seen:
+            result["against"].append({"place": entry["place"], "entry": entry["name"]})
+    return result
+
+
+def check_when(europe):
+    """The worked periods, wanted event dates and weather sample in 0011."""
+    when = json.loads((FIXTURES / "europe-2026.when.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "europe-2026.when.expected.json").read_text(encoding="utf-8"))
+    version = europe["options"][0]["versions"][1]
+    for departure in when["departures"]:
+        actual = period(europe, version, when, departure)
+        for field in sorted(set(actual) | set(expected[departure])):
+            check(actual.get(field) == expected[departure].get(field),
+                  f"when {departure}: {field} is {json.dumps(actual.get(field))}")
+
+    wanted = {}
+    for entry in (e for e in when["dated"] if e.get("wanted")):
+        start = date.fromisoformat(entry["from"])
+        for back in range(-60, 61):
+            departure = (start - timedelta(days=back)).isoformat()
+            stops = calculate({**europe, "start_date": departure}, version)["stops"]
+            if any(s["place"] == entry["place"] and s["arrive"] <= entry["to"] and s["depart"] >= entry["from"]
+                   for s in stops):
+                wanted.setdefault(entry["name"], []).append(departure)
+    check({k: sorted(v) for k, v in wanted.items()} == expected["wanted_departures"],
+          f"WHEN-11 example: {wanted}")
+
+    daily = json.loads((FIXTURES / "open-meteo-sample.json").read_text(encoding="utf-8"))["daily"]
+    months = {}
+    for day, high, low, rain in zip(daily["time"], daily["temperature_2m_max"],
+                                    daily["temperature_2m_min"], daily["precipitation_sum"]):
+        months.setdefault(str(int(day[5:7])), []).append((day[:4], high, low, rain))
+    actual = {month: {"avg_high_c": round(sum(r[1] for r in rows) / len(rows), 1),
+                      "avg_low_c": round(sum(r[2] for r in rows) / len(rows), 1),
+                      "wet_days": round(sum(r[3] >= 5.0 for r in rows) / len({r[0] for r in rows}), 1)}
+              for month, rows in months.items()}
+    sample = json.loads((FIXTURES / "open-meteo-sample.expected.json").read_text(encoding="utf-8"))
+    check(actual == sample, f"WHEN-3 example: {actual}")
+
+    data = json.loads((FIXTURES / "eurostat-sample.json").read_text(encoding="utf-8"))
+    places = data["dimension"]["month"]["category"]["index"]
+    nights = [data["value"][str(places[f"M{m:02d}"])] for m in range(1, 13)]
+    levels = ["busy" if n >= 0.75 * max(nights) else "quiet" if n <= 0.40 * max(nights) else "moderate"
+              for n in nights]
+    wanted_levels = json.loads((FIXTURES / "eurostat-sample.expected.json").read_text(encoding="utf-8"))
+    check(levels == wanted_levels, f"WHEN-4 example: {levels}")
+
+
 count = check_documents()
 trips = check_fixtures()
 europe = trips["europe-2026"]
@@ -384,6 +495,7 @@ check_actions(europe)
 check_share_page()
 check_activities(trips["us-canada"], europe)
 check_story(europe)
+check_when(europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)
