@@ -169,9 +169,10 @@ function assistantFigures(version: Version) {
 
 /** Removes empty and internal fields, leaving the file format. */
 export function exportTrip(trip: Trip, image: (id: string) => Buffer | undefined): Exported {
-  /** With the picture itself, so that the file is complete. */
+  /** With the picture itself, so that the file is complete. Larger copies are fetched again (PIC-8). */
   const whole = (photo: Photo) => {
     const { image: id, ...rest } = photo;
+    delete rest.larger;
     return { ...rest, data_base64: photo.data_base64 ?? image(id!)?.toString('base64') };
   };
   const used = trip.options.flatMap((o) => o.versions.flatMap((v) => v.legs));

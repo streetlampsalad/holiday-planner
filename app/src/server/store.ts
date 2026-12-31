@@ -28,11 +28,16 @@ export class Store {
   keepImages(trip: Trip): void {
     for (const { photo } of [...trip.places, ...trip.activity_photos]) {
       if (!photo?.data_base64) continue;
-      const bytes = Buffer.from(photo.data_base64, 'base64');
-      photo.image = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+      photo.image = this.addImage(Buffer.from(photo.data_base64, 'base64'));
       delete photo.data_base64;
-      this.db.prepare('INSERT OR IGNORE INTO images (id, bytes) VALUES (?, ?)').run(photo.image, bytes);
     }
+  }
+
+  /** Keeps a picture and gives its id. */
+  addImage(bytes: Buffer): string {
+    const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+    this.db.prepare('INSERT OR IGNORE INTO images (id, bytes) VALUES (?, ?)').run(id, bytes);
+    return id;
   }
 
   image(id: string): Buffer | undefined {

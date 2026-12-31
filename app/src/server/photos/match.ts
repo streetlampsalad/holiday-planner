@@ -109,6 +109,9 @@ export interface Picture {
 export const isPhoto = (p: Picture) =>
   p.mime === 'image/jpeg' && !NOT_A_PHOTO.test(p.file.replace(/_/g, ' ')) && p.width >= 600 && p.height >= 400 && p.width / p.height < 3.2 && p.height / p.width < 1.6;
 
+/** Fills a 4K screen without being enlarged (PIC-8). */
+export const sharp = (p: Picture) => p.width >= 3840 && p.height >= 2160;
+
 /** Whether a file is named for the thing first: "Toronto Raptors Court" or "Celtics at Toronto Raptors", not "Dog in a Toronto Raptors shirt". */
 export function leads(title: string, file: string, place: string): boolean {
   const [needed, name] = [stems(plain(title)), stems(file)];
@@ -127,7 +130,7 @@ export function choosePicture<T extends Picture>(title: string, activity: string
   const scored = pictures.flatMap((p, i) => {
     const has = new Set(stems(p.file));
     if (!isPhoto(p) || !needed.every((w) => has.has(w))) return [];
-    return [{ p, score: liked.filter((w) => has.has(w)).length * 2 + (p.width > p.height ? 1 : 0) - (ASIDE.some((w) => has.has(w) && !liked.includes(w)) ? 4 : 0) - i * 0.2 }];
+    return [{ p, score: liked.filter((w) => has.has(w)).length * 2 + (p.width > p.height ? 1 : 0) + (sharp(p) ? 0.5 : 0) - (ASIDE.some((w) => has.has(w) && !liked.includes(w)) ? 4 : 0) - i * 0.2 }];
   });
   return scored.sort((a, b) => b.score - a.score)[0]?.p ?? null;
 }

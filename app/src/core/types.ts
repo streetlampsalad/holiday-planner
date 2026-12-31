@@ -48,6 +48,8 @@ export interface Photo {
   link?: string;
   /** The app picked it by itself. */
   found?: boolean;
+  /** Copies for presenting, smallest first (PIC-8). Missing until they have been looked for. Not exported. */
+  larger?: { width: number; image: string }[];
 }
 /** An activity's photo goes with its place and name, so every version shares it (PIC-5). */
 export interface ActivityPhoto {

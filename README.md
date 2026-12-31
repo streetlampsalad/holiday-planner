@@ -93,7 +93,7 @@ first build downloads a browser, so it takes longer.
 
 Each place and activity gets a photo by itself, from Wikipedia and Wikimedia Commons. It is free and
 needs no account. Click a photo to pick another, use your own file, or remove it. The app keeps a
-copy, so photos show without internet. Only the name being looked up, with its place, is sent.
+copy, so photos show without internet, and larger copies for presenting on a 4K TV. Only the name being looked up, with its place, is sent.
 
 A large new trip fills in over several minutes, because Wikimedia limits programs that do not say how
 to reach their owner. Two settings can go in a file named `.env` in this folder, followed by
