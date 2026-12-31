@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: AI-14
+
 ## Goal
 
 Move much of the admin, research and planning into a conversation: ask an assistant to research or to
@@ -15,6 +17,9 @@ Later that day the owner decided that the assistant may change, save and delete 
 first, that it should put an estimate against every price, and that a price typed by hand stays. AI-10
 to AI-13 record this. They replace the earlier requirement to confirm in the app. AI-10 and AI-11 are
 built together.
+
+The owner then found no way in the Claude desktop app to edit its settings file, and asked to add the
+connection the way that app adds things. AI-14 records this.
 
 ## Requirements
 
@@ -127,16 +132,28 @@ The app offers its actions and reads as a Model Context Protocol (MCP) server on
 The user talks in the Claude desktop app, which connects to it, and reviews in this app. This app
 holds no AI key. A chat panel inside the app may be added later on the same actions, in its own spec.
 
-The user adds one entry to the Claude desktop app's settings. It starts a small program inside the
-running app's container with `docker exec`, so nothing else is installed, no port is opened and no
-key is needed. The README gives the steps for Windows. Each action is a tool named for it, with `_`
-in place of the dot. Each action tool also takes a short label of what the person asked, and changes
+The connection starts a small program inside the running app's container with `docker exec`, so no
+port is opened and no key is needed. The user adds it to the Claude desktop app with one file
+(AI-14). Each action is a tool named for it, with `_` in place of the dot. Each action tool also takes a short label of what the person asked, and changes
 with the same label undo as one step ([ACT-4](0006-actions.md)).
 
 - **Accept:** an MCP client connected to the app lists a tool for every action and read, and none
   that puts something back (AI-11).
-- **Accept:** with the app running in Docker, the command in the README answers an MCP client.
 - **Accept (person):** the owner connects the Claude desktop app and makes one change.
+
+### AI-14 Connect by installing one file [Decided]
+
+The repository holds a desktop extension file, `holiday-planner.mcpb`, so it is on the computer
+once the code is. The user installs it from the Claude desktop app, which shows what it is before
+adding it. No settings file is edited and nothing else is installed. It runs the program of AI-8,
+finding Docker where Docker Desktop puts it. When it cannot reach the app, it says in plain words to
+start Docker and the planner. The README gives the steps for Windows.
+
+- **Accept:** the file is exactly what packing the extension's source gives, so it cannot fall behind.
+- **Accept:** an MCP client that starts the file's program, with the app running in Docker, lists the
+  trips and tools.
+- **Accept:** with no app to reach, the client is told to start Docker and the planner.
+- **Accept (person):** the owner installs the file on Windows and asks Claude about a trip.
 
 ### AI-12 Every figure has at least an estimate [Decided]
 
