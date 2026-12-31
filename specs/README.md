@@ -14,7 +14,7 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0006-actions.md](0006-actions.md) | The actions a person and an AI assistant share, and undo | Approved |
 | [0007-assistant.md](0007-assistant.md) | Asking AI to research and update, bringing in conversations | Draft |
 | [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Approved |
-| [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Draft |
+| [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Approved |
 
 ## Build order [Proposed]
 
@@ -49,7 +49,7 @@ asks for no test for them ([PLAT-5](0001-platform.md)). Once a requirement's tes
 spec pull request takes it off the line.
 
 On 31 December 2026 the owner asked for the first version of the app to be built. That approves
-0001 to 0006 and 0008, including what they mark as proposed. 0007 and 0009 are still drafts.
+0001 to 0006, 0008 and 0009, including what they mark as proposed. 0007 is still a draft.
 
 ## Requirements
 
