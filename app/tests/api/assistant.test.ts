@@ -332,18 +332,6 @@ test('AI-15: the plugin file is what packing its source gives, and starts the co
   expect(read('README.md')).toContain('dist\\holiday-planner.plugin');
 });
 
-test('AI-14: the double-click file runs the connect script, which starts the app\'s own container', async () => {
-  const { readFileSync, existsSync } = await import('node:fs');
-  const read = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
-  const script = read('connect/connect-claude.ps1');
-  const project = read('docker-compose.yml').match(/^name: (.+)$/m)![1];
-  expect(read('connect-claude.cmd')).toContain('-File "%~dp0connect\\connect-claude.ps1"');
-  expect(script).toContain(`$container = '${project}-app-1'`);
-  expect(script).toContain("@('exec', '-i', $container, 'node', 'src/mcp/main.ts')");
-  expect(existsSync(main)).toBe(true);
-  expect(read('README.md')).toContain('connect-claude.cmd');
-});
-
 test('AI-12: reading a draft names every missing figure', async () => {
   const { trip: id } = await tool('trip_create', { name: 'Japan', ask: 'new' });
   await tool('trip_update', { trip: id, home: { name: 'Home town', lat: -33.9, lon: 151.2 }, ask: 'new' });

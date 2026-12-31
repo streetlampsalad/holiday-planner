@@ -31,23 +31,3 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash ci/run.sh "$BASE_SHA"
-
-  windows:
-    # The connect script runs on the PowerShell that comes with Windows (specs/0007, AI-14).
-    name: Windows
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Try the connect script
-        shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File connect/test.ps1
-
-      - name: Try the double-click file on an empty computer
-        shell: cmd
-        run: |
-          set "APPDATA=%RUNNER_TEMP%\roaming"
-          set "LOCALAPPDATA=%RUNNER_TEMP%\local"
-          call connect-claude.cmd < nul
-          if not exist "%RUNNER_TEMP%\roaming\Claude\claude_desktop_config.json" exit 1

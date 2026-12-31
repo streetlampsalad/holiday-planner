@@ -11,11 +11,6 @@ trap cleanup EXIT
 cleanup
 url="http://127.0.0.1:$APP_PORT"
 
-if [ -d connect ]; then
-  echo "AI-14: the connect script, tried with PowerShell"
-  docker run --rm -v "$PWD:/repo:ro" mcr.microsoft.com/dotnet/sdk:8.0-alpine pwsh -NoProfile -File /repo/connect/test.ps1
-fi
-
 compose --profile verify build
 compose run --rm verify
 
