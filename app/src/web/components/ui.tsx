@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 export const Icon = ({ name, small = true }: { name: string; small?: boolean }) => (
   <span className={`hp-icon${small ? ' hp-icon--small' : ''} hp-icon--${name}`} aria-hidden="true" />
@@ -40,8 +40,59 @@ export function Dialog({ title, onClose, children }: { title: string; onClose():
   }, []);
   return (
     <dialog className="hp-dialog" ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.stopPropagation()}>
-      <h3 id={id}>{title}</h3>
+      <h2 id={id}>{title}</h2>
       {children}
     </dialog>
+  );
+}
+
+/** Actions wanted rarely, behind one button. */
+export function Menu({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!ref.current!.contains(e.target as Node)) setOpen(false); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    addEventListener('pointerdown', away);
+    addEventListener('focusin', away);
+    addEventListener('keydown', escape);
+    return () => { removeEventListener('pointerdown', away); removeEventListener('focusin', away); removeEventListener('keydown', escape); };
+  }, [open]);
+  return (
+    <div className="hp-menu" ref={ref}>
+      <IconButton icon="ellipsis" label={label} aria-expanded={open} onClick={() => setOpen(!open)} />
+      {open && <div className="hp-menu__list" onClick={() => setOpen(false)}>{children}</div>}
+    </div>
+  );
+}
+
+/** One panel at a time, chosen by its tab. The arrow keys move between tabs. */
+export function Tabs({ label, tabs, chosen, onChoose }: {
+  label: string;
+  tabs: { id: string; title: string; count?: number; panel: ReactNode }[];
+  chosen: string;
+  onChoose(id: string): void;
+}) {
+  const id = useId();
+  const current = tabs.find((t) => t.id === chosen) ?? tabs[0];
+  const move = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!by) return;
+    const next = (tabs.indexOf(current) + by + tabs.length) % tabs.length;
+    onChoose(tabs[next].id);
+    (e.currentTarget.children[next] as HTMLElement).focus();
+  };
+  return (
+    <div className="stack">
+      <div className="hp-tabs" role="tablist" aria-label={label} onKeyDown={move}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" id={`${id}-${t.id}`} aria-selected={t === current} aria-controls={`${id}-panel`} tabIndex={t === current ? 0 : -1} onClick={() => onChoose(t.id)}>
+            {t.title}{t.count ? <span className="hp-caption"> {t.count}</span> : null}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current.id}`}>{current.panel}</div>
+    </div>
   );
 }

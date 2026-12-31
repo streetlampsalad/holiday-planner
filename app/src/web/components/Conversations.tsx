@@ -46,7 +46,6 @@ export function Conversations({ trip, onChange }: { trip: TripView; onChange(): 
 
   return (
     <section className="hp-card" aria-label="Conversations and research">
-      <h2>Conversations and research</h2>
       <p className="hp-muted">Bring in a chat or a report, then ask Claude to make or change the plan from it.</p>
       {notice && <Message>{linked(notice)}</Message>}
       {problem && <Message kind="danger">{problem}</Message>}
