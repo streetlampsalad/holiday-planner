@@ -1,0 +1,7 @@
+{
+ "2": ["BA", "BY", "EG", "ET", "GM", "KG", "LA", "MK", "MM", "NA", "NP", "PK", "PY", "RW", "TN", "TZ", "UA", "XK", "ZA"],
+ "3": ["AL", "AM", "AR", "AZ", "BG", "BN", "BO", "BR", "CL", "CO", "DZ", "ER", "FJ", "GE", "HR", "BF", "ID", "IN", "KZ", "MA", "ML", "MY", "MZ", "NI", "PE", "RO", "SL", "TL", "TO", "TR", "UG", "UY", "VC", "VN", "RS"],
+ "4": ["CK", "CM", "CR", "CY", "CZ", "DO", "EC", "EE", "ES", "GI", "GR", "GT", "HU", "IQ", "JM", "KE", "KH", "LB", "LK", "LT", "LV", "MT", "MU", "MX", "NG", "NZ", "PA", "PG", "PH", "PL", "PT", "RU", "SB", "SI", "SK", "SV", "TH", "VU", "WS"],
+ "5": ["AT", "BD", "BE", "CA", "CI", "CN", "DE", "FR", "GA", "GB", "GY", "IT", "JP", "KR", "KW", "LC", "MO", "NC", "NL", "SA", "SN", "TW"],
+ "6": ["AE", "AG", "BB", "BH", "BM", "BS", "CH", "DK", "FI", "HK", "IE", "IL", "IS", "JO", "LU", "MC", "NO", "OM", "PF", "PR", "QA", "SE", "SG", "TT", "US"]
+}
