@@ -68,8 +68,10 @@ If it does not connect:
 
 ## Bring in a Gemini chat or a report
 
-Open a trip and find **Conversations and research**. Add a chat with its **Gemini link** (in Gemini,
-share the chat and copy the public link), by pasting text, or by uploading a `.md` or `.txt` file.
+To start a new trip from a chat, choose **New trip from a conversation** on the home page. To add to
+a trip you already have, open it and find **Conversations and research**. Add a chat with its
+**Gemini link** (in Gemini, share the chat and copy the public link), by pasting text, or, on the
+trip's page, by uploading a `.md` or `.txt` file.
 Anyone with a share link can read the chat, so delete the link in Gemini afterwards. Then ask Claude
 something like "Make a trip from the chat in the Japan trip". You can also give Claude the link
 itself and ask it to import it.

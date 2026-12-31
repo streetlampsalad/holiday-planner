@@ -21,3 +21,27 @@ test('AI-9: a link that is not a Gemini share link is refused on screen with not
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('not a Gemini share link');
   expect((await app.get(`/api/trips/${id}`)).conversations).toEqual([]);
 });
+
+test('AI-6: a new trip can be started from a conversation on the trips list', async ({ page, app }) => {
+  await page.goto(app.url);
+  await page.getByRole('button', { name: 'New trip from a conversation' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Trip name').fill('US and Canada');
+  await form.getByLabel('Bring in').selectOption({ label: 'Pasted text' });
+  await form.getByLabel('Conversation or report').fill('Three weeks: Vancouver, then New York.');
+  await form.getByRole('button', { name: 'Create the trip' }).click();
+  await expect(page.getByRole('heading', { name: 'US and Canada', level: 1 })).toBeVisible();
+  await expect(page.getByText('Make a plan for the trip US and Canada from its conversation')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Conversations and research' })).toContainText('Three weeks: Vancouver, then New York.');
+});
+
+test('AI-9: a new trip from a link that cannot be read leaves no empty trip behind', async ({ page, app }) => {
+  await page.goto(app.url);
+  await page.getByRole('button', { name: 'New trip from a conversation' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Trip name').fill('US and Canada');
+  await form.getByLabel('Gemini share link').fill('https://example.com/chat');
+  await form.getByRole('button', { name: 'Create the trip' }).click();
+  await expect(form.getByRole('alert')).toContainText('not a Gemini share link');
+  expect(await app.get('/api/trips')).toEqual([]);
+});

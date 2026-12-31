@@ -1,6 +1,7 @@
 // The chats and research reports kept with a trip (specs/0007, AI-6 and AI-9).
 import { useRef, useState } from 'react';
 import type { TripView } from '../../server/views.ts';
+import { SHARE_LINK } from '../../core/share.ts';
 import type { Conversation } from '../../core/types.ts';
 import { act, get } from '../api.ts';
 import { day, plural } from '../format.ts';
@@ -60,6 +61,7 @@ export function Conversations({ trip, onChange }: { trip: TripView; onChange(): 
               })} />
             </div>
             <span className="hp-caption">Added {day(c.added_at.slice(0, 10))}{c.source_link && <> · {linked(c.source_link)}</>}</span>
+            {c.source_link && SHARE_LINK.test(c.source_link) && <span className="hp-caption">Anyone with that link can read the chat. You can delete it at {linked('https://gemini.google.com/sharing')}</span>}
             {Boolean(c.changes?.length) && (
               <details>
                 <summary>{plural(c.changes!.length, 'change')} made from it</summary>
