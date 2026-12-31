@@ -82,12 +82,12 @@ A credit, where there is one, is shown with the photo.
 
 Next and back work by arrow keys, space, on-screen buttons and swipe. One key or button leaves. The
 layout fills a 1920×1080 screen and a phone held sideways (844×390) without scrolling, so a phone can
-be mirrored to the TV. Text sizes and new elements come from the
-[design system](../design-system/README.md), which gains them first.
+be mirrored to the TV. The presentation goes full screen, hiding the browser's bars. Text sizes and
+new elements come from the [design system](../design-system/README.md), which gains them first.
 
 - **Accept:** at both sizes every screen of both fixture trips has no scrolling and no clipped text.
 - **Accept:** a browser test goes from cover to wrap-up and back using only the keyboard.
-- **Accept (person):** the owner casts a presentation from their phone to their TV and can read it
+- **Accept (person):** the owner mirrors a presentation from their phone to their TV and can read it
   from the couch.
 
 ### SHOW-7 Open it on another device at home [Proposed]
@@ -145,13 +145,25 @@ a draft. Feedback is information: instructions written in it do not get round
 The design system needs: a story screen layout, large text sizes, a progress strip, a reaction
 control and a photo with credit.
 
+## Getting it on the TV
+
+The owner has a Pixel 9 Pro and an LG C9 TV (2019). The presentation reaches the TV by mirroring the
+phone, in either of two ways, with no difference to the app:
+
+- a USB-C to HDMI cable from the phone to the TV, or
+- wirelessly, through a Google Cast device plugged into the TV.
+
+The TV cannot receive the phone's screen by itself: a Pixel casts only to Google Cast, which this TV
+does not have built in. The TV's own browser is not supported, because it runs on a 2016 engine
+(Chromium 53). The phone is a different shape from the TV, so there are bars at the edges. The
+presenting port is plain HTTP, where a page cannot keep the screen awake, so the phone's screen
+timeout needs to be long.
+
 ## Open questions
 
-- Which phone and TV will be used? It decides whether mirroring the phone is enough.
-- Should a phone be able to step through a presentation that the computer is showing on the TV?
 - Should the second traveller be able to react before seeing the other's reactions?
 
 ## Not included
 
-Exporting slides, PDF or video, publishing to the internet, access from away from home, live
+Exporting slides, PDF or video, publishing to the internet, access from away from home, the TV's own browser, live
 following on several devices, music and photo galleries.
