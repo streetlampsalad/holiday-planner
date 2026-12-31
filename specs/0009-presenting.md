@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-5, SHOW-12, SHOW-14
+Not built yet: SHOW-5, SHOW-12, SHOW-14, SHOW-15
 
 ## Goal
 
@@ -205,6 +205,18 @@ found is written into this spec before more is built.
 - **Accept (person):** the owner runs it against the Shield, and the test page appears on their TV and
   stays for 10 minutes.
 
+### SHOW-15 The sharpest picture the screen can show [Decided]
+
+The presentation is meant to get the two travellers excited about the trip, so it is as sharp as the
+screen and the way of getting there allow. Text, icons, routes and the map are drawn as vectors, at
+the screen's own pixels. A picture has at least one source pixel for every pixel it covers, wherever
+its original is that large. Pictures for a TV are kept up to 3840 pixels wide.
+
+- **Accept:** drawn at 3840×2160 (1920×1080 at pixel ratio 2), the map's canvas is that many pixels,
+  and each photo's source is at least as wide as the pixels it covers, given an original that large.
+- **Accept (person):** the owner shows a presentation on their TV and sees no blur or blocky edges from
+  the couch.
+
 ## Screens
 
 1. Start presenting: version, others to compare with, costs on or off, Cast to TV, link and QR code.
@@ -237,6 +249,13 @@ is what casting targets. Whether the LG TV itself can receive a cast does not ma
   party's receiver (DashCast), which the app does not control and which could stop working.
 
 Only the owner can decide to pay the US$5, and is asked when the build reaches it.
+
+**Resolution.** A cast web page is drawn on a 720p graphics plane on a Chromecast, and at up to
+1920×1080 on an Android TV device such as the Shield
+([Google](https://developers.google.com/cast/docs/caf_receiver_features)). The 4K TV enlarges it, so
+casting a page cannot give 4K. Cast media pictures are limited to 720p
+([Google](https://developers.google.com/cast/docs/media)). A 4K route would be cast video or a
+computer plugged into the TV. Neither has been tried here.
 
 **Found so far** (31 December 2026):
 
