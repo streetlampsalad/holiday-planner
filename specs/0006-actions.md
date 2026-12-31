@@ -10,7 +10,8 @@ Anything the assistant changes can also be changed by hand.
 ## Actions
 
 A **change** to a **draft** is a change to the plan being worked on. It is unsaved and can be undone.
-Everything else belongs to the trip and takes effect at once.
+Everything else belongs to the trip and takes effect at once. Some actions wait for the person when
+the assistant asks for them ([AI-3](0007-assistant.md)).
 
 | Item | Actions | In a draft? |
 | --- | --- | --- |
@@ -63,7 +64,8 @@ that step. Until then the app serves and stores it without one.
 Checks, calculations and the draft, iteration and option rules live in the actions, not the screens.
 
 - **Accept:** running the worked script on a draft of Europe version 1, then saving as an iteration,
-  gives the expected results of version 2, whether sent as the person or as the assistant.
+  gives the expected results of version 2, whether sent as the person or as the assistant. The
+  assistant's save takes effect once the person confirms it ([AI-3](0007-assistant.md)).
 - **Accept:** invalid input, such as negative nights or a split that does not add to 100, is refused
   with the same message for both, and nothing changes.
 
