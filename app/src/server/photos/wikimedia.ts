@@ -8,10 +8,13 @@ const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const PICTURE_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org']);
 /** Wikimedia only makes pictures in set widths. */
-export const WIDTH = { place: 1920, activity: 960, choice: 330 } as const;
+export const WIDTH = { kept: 960, choice: 330 } as const;
+/** For presenting (PIC-8). */
+const LARGER = [1920, 3840];
 /** Requests a minute that looking in the background leaves for a person. */
 const SPARE = 3;
 const MAX_PICTURE = 8 * 1024 * 1024;
+const MAX_LARGER = 20 * 1024 * 1024;
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 /** The source did not answer, so looking again later is worthwhile. */
@@ -35,7 +38,9 @@ export interface PhotoSource {
   /** For words a person or the assistant chose, so it need not be near the place. */
   named(words: string, use: 'place' | 'activity'): Promise<Photo | null>;
   search(words: string): Promise<Choice[]>;
-  fromLink(link: string, use: 'place' | 'activity'): Promise<Photo>;
+  fromLink(link: string): Promise<Photo>;
+  /** The larger copies of a photo already kept, smallest first. */
+  larger(link: string): Promise<{ width: number; bytes: Buffer }[]>;
 }
 
 interface Page {
@@ -53,6 +58,17 @@ const plainText = (html: unknown) =>
     .replace(/\s+/g, ' ').trim();
 
 export const COMMONS_LINK = /^https:\/\/commons\.(?:m\.)?wikimedia\.org\/wiki\/(File:[^?#]+)/;
+
+/** The file a Commons page is about. */
+function fileOf(link: string): string {
+  const file = COMMONS_LINK.exec(link)?.[1];
+  if (!file) throw new ActionError('That is not a Wikimedia Commons file page, such as https://commons.wikimedia.org/wiki/File:…');
+  try {
+    return decodeURIComponent(file).slice('File:'.length);
+  } catch {
+    throw new ActionError('That link is not complete');
+  }
+}
 
 export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch; contact?: string } = {}): PhotoSource {
   // Wikimedia allows 10 requests a minute to a program that gives no contact, and 200 to one that does.
@@ -115,8 +131,8 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
 
   /** The article's own lead picture when it is a photo, otherwise the best one named for it. */
   async function pictureOf(article: Article, name: string, place: string, use: 'place' | 'activity', spare = 0): Promise<Photo | null> {
-    const width = WIDTH[use];
-    const lead = article.image ? await byFile(article.image, width, spare) : undefined;
+    const lead = article.image ? await byFile(article.image, WIDTH.kept, spare) : undefined;
+    // Kept even when it is small: a sharper one of the same place is often harder to recognise.
     if (lead && isPhoto(lead)) return photoOf(lead);
     // A city's lead picture is often a collage, so look for the city as a whole rather than something in it.
     // A team's is its logo, so look for what is done there: "Dallas Cowboys game".
@@ -125,7 +141,7 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
     // Taken near it, so that Florence in Italy is not shown as Florence in Alabama.
     const near = article.lat === undefined ? '' : ` nearcoord:${use === 'place' ? 15 : 3}km,${article.lat.toFixed(3)},${article.lon!.toFixed(3)}`;
     for (const text of liked ? [`${about} ${liked}${near}`, about + near] : [about + near]) {
-      const files = await searchFiles(text, width, 20, spare);
+      const files = await searchFiles(text, WIDTH.kept, 20, spare);
       // Anything taken there shows the place, but a fan in a shirt does not show the team.
       const best = choosePicture(about, liked, near ? files : files.filter((f) => leads(about, f.file, place)));
       if (best) return photoOf(best);
@@ -133,14 +149,18 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
     return null;
   }
 
-  async function picture(url: string): Promise<{ mime: 'image/jpeg' | 'image/png' | 'image/webp'; data_base64: string }> {
+  async function download(url: string, max: number): Promise<{ mime: 'image/jpeg' | 'image/png' | 'image/webp'; bytes: Buffer }> {
     const at = new URL(url);
     if (at.protocol !== 'https:' || !PICTURE_HOSTS.has(at.hostname)) throw new ActionError('That picture is not on Wikimedia', 502);
     const res = await request(url, 'image/jpeg,image/png');
     const mime = (res.headers.get('content-type') ?? '').split(';')[0];
     if (mime !== 'image/jpeg' && mime !== 'image/png' && mime !== 'image/webp') throw new ActionError('That is not a picture this app can show');
     const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.length > MAX_PICTURE) throw new ActionError('That picture is too large');
+    if (bytes.length > max) throw new ActionError('That picture is too large');
+    return { mime, bytes };
+  }
+  async function picture(url: string) {
+    const { mime, bytes } = await download(url, MAX_PICTURE);
     return { mime, data_base64: bytes.toString('base64') };
   }
   const photoOf = async (f: Found): Promise<Photo> => ({ ...(await picture(f.url)), credit: f.credit.slice(0, 500), link: f.link });
@@ -154,13 +174,13 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
       // Not everything has an article. A picture whose own name has every word, the place's too, will do.
       if (!subject.activity || new Set(meaning(subject.name)).size < 2) return null;
       const named = `${meaning(subject.name).join(' ')} ${subject.place.name}`;
-      const best = choosePicture(named, subject.name, await searchFiles(text, WIDTH.activity, 20, SPARE));
+      const best = choosePicture(named, subject.name, await searchFiles(text, WIDTH.kept, 20, SPARE));
       return best ? photoOf(best) : null;
     },
     async named(text, use) {
       const article = chooseNamed(text, await searchArticles(text));
       if (article) return pictureOf(article, text, '', use);
-      const best = choosePicture(text, '', await searchFiles(text, WIDTH[use], 20));
+      const best = choosePicture(text, '', await searchFiles(text, WIDTH.kept, 20));
       return best ? photoOf(best) : null;
     },
     async search(text) {
@@ -175,18 +195,28 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
       }));
       return choices.flat();
     },
-    async fromLink(link, use) {
-      const file = COMMONS_LINK.exec(link)?.[1];
-      if (!file) throw new ActionError('That is not a Wikimedia Commons file page, such as https://commons.wikimedia.org/wiki/File:…');
-      let name: string;
-      try {
-        name = decodeURIComponent(file).slice('File:'.length);
-      } catch {
-        throw new ActionError('That link is not complete');
-      }
-      const f = await byFile(name, WIDTH[use]);
+    async fromLink(link) {
+      const f = await byFile(fileOf(link), WIDTH.kept);
       if (!f) throw new ActionError('There is no such file on Wikimedia Commons');
       return photoOf(f);
+    },
+    async larger(link) {
+      const name = fileOf(link);
+      const copies: { width: number; bytes: Buffer }[] = [];
+      let has = WIDTH.kept as number;
+      for (const width of LARGER) {
+        const f = await byFile(name, width, SPARE);
+        // Wikimedia gives the original when it is no wider than what was asked for.
+        if (!f || f.width <= has) break;
+        has = Math.min(width, f.width);
+        try {
+          copies.push({ width: has, bytes: (await download(f.url, MAX_LARGER)).bytes });
+        } catch (error) {
+          if (error instanceof Unreachable) throw error;
+          // Too large, or not a picture a screen can show: the smaller copies will do.
+        }
+      }
+      return copies;
     },
   };
 }
