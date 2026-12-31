@@ -108,6 +108,40 @@ test('PIC-12: the words offered are the things a name holds, with the place besi
   expect(suggestions('Waikiki, Honolulu')).toEqual(['Waikiki, Honolulu', 'Waikiki']);
 });
 
+test('PIC-13: the words offered leave out the part of the city the stop is in', () => {
+  const stop = 'Venice Beach, Los Angeles';
+  expect(suggestions('Universal Studios Hollywood', stop)).toEqual(['Universal Studios Hollywood']);
+  expect(suggestions('Disneyland day trip', stop)).toEqual(['Disneyland Los Angeles']);
+  expect(suggestions('Venice Beach boardwalk', stop)).toEqual(['Venice Beach boardwalk']);
+  expect(suggestions('Rest day', stop)).toEqual(['Venice Beach']);
+});
+
+/** A source with these pictures, found only by a search of which every word is in their name, and these articles. */
+const holding = (files: string[], articles: string[] = []) => wikimedia({ contact: 'test', patience: [1, 1], fetch: async (url) => {
+  const { hostname, searchParams: q } = new URL(url);
+  if (!url.includes('/w/api.php')) return new Response('picture', { headers: { 'content-type': 'image/jpeg' } });
+  const pages = (list: string[]) => Response.json({ query: { pages: list.map((file, i) => page({ file, type: 'image/jpeg', size: [1600, 1000] }, i)) } });
+  if (q.get('generator') === 'images') return pages([`${q.get('titles')} seen.jpg`]);
+  const text = q.get('gsrsearch')?.replace(' filetype:bitmap', '').toLowerCase();
+  if (text && hostname.startsWith('commons')) return pages(files.filter((file) => text.split(/[^a-z]+/).every((word) => file.toLowerCase().includes(word))));
+  return Response.json({ query: { pages: (q.get('titles')?.split('|') ?? []).map((title) => ({ title, missing: !articles.includes(title) })) } });
+} });
+
+test('PIC-13: an item elsewhere in the city gets a picture that names only the city', async () => {
+  const at = (name: string, place: string) => ({ name, activity: true, place: { name: place, lat: 33.985, lon: -118.4695 } });
+  const from = holding(['Paramount Backlot in Los Angeles.jpg', 'Tacos in Los Angeles.jpg']);
+  expect(fileOf(await from.find(at('Paramount Backlot', 'Venice Beach, Los Angeles')))).toBe('Paramount Backlot in Los Angeles.jpg');
+  expect(fileOf(await from.find(at('Tacos quest', 'Venice Beach, Los Angeles')))).toBe('Tacos in Los Angeles.jpg');
+  expect(await from.find(at('Paramount Backlot', 'Venice Beach'))).toBeNull();
+  // The part of the city still comes first.
+  expect(fileOf(await holding(['Tacos in Los Angeles.jpg', 'Tacos in Venice Beach, Los Angeles.jpg']).find(at('Tacos quest', 'Venice Beach, Los Angeles')))).toBe('Tacos in Venice Beach, Los Angeles.jpg');
+});
+
+test('PIC-13: searching by hand with the part of the city still offers the pictures of the thing itself', async () => {
+  const found = await holding([], ['Los Angeles', 'Universal Studios Hollywood']).search('Universal Studios Hollywood Venice Beach, Los Angeles');
+  expect(found.map((c) => c.title)).toEqual(['Universal Studios Hollywood seen']);
+});
+
 test('PIC-3: a name typed without its special letters still finds its article', () => {
   for (const [name, title, lat, lon] of [['Kauai', 'Kauaʻi', 22.05, -159.5], ['Krakow', 'Kraków', 50.06, 19.94], ['Oahu', 'Oʻahu', 21.47, -157.98]] as const) {
     expect(choose({ name, activity: false, place: { name, lat, lon } }, [{ title, index: 1, lat, lon }])?.title).toBe(title);

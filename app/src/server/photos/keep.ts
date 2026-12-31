@@ -11,7 +11,7 @@ import { COMMONS_LINK, SearchBusy, Unreachable, type PhotoSource } from './wikim
 const LOOK_AGAIN = 30 * 24 * 60 * 60_000;
 const LONGEST_WAIT = 2 * 60_000;
 /** Raised when looking gets better, so that what had no photo is looked for once more. */
-const WAY_OF_LOOKING = 2;
+const WAY_OF_LOOKING = 3;
 /** How many things are looked up together. */
 const TOGETHER = 40;
 
