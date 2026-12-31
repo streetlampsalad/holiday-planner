@@ -127,9 +127,11 @@ test('ACT-1: every action in the spec is listed with its input shape', async () 
   const table = spec.slice(spec.indexOf('| Item |'), spec.indexOf('`draft.save` must say'));
   const listed = [...table.matchAll(/`([a-z]+\.[a-z_]+)`/g)].map((m) => m[1]).sort();
   const actions = await app.get('/api/actions');
-  // An action the spec still names as not built may be served before a spec change moves it to the table.
-  const coming = [...(spec.match(/^Actions not built yet[\s\S]*?\n\n/m)?.[0] ?? '').matchAll(/`([a-z]+\.[a-z_]+)`/g)].map((m) => m[1]);
-  expect(actions.map((a: any) => a.name).filter((n: string) => !coming.includes(n)).sort()).toEqual(listed);
+  const served = actions.map((a: any) => a.name).sort();
+  // plan.set_times alone may be served while the spec still names it as not built yet (0006). Once a
+  // spec change moves it to the table, this allows nothing.
+  const coming = spec.match(/^Actions not built yet[\s\S]*?\n\n/m)?.[0].includes('`plan.set_times`') ? ['plan.set_times'] : [];
+  expect(served).toEqual([...listed, ...coming].sort());
   expect(actions.every((a: any) => a.input.type === 'object')).toBe(true);
 });
 
@@ -142,6 +144,8 @@ test('ACT-1: nothing but an action changes data', async () => {
   }
   const plain = await fetch(`${app.url}/api/actions/trip.delete`, { method: 'POST', body: JSON.stringify({ input: { trip: id } }) });
   expect(plain.status).toBe(415);
+  // Nor putting something back without JSON, which another website could send.
+  expect((await fetch(`${app.url}/api/removed/x`, { method: 'POST', body: '{}' })).status).toBe(415);
   expect((await app.trip(id)).name).toBe('Europe 2026');
 });
 
@@ -149,12 +153,7 @@ for (const actor of ['user', 'assistant'] as const) {
   test(`ACT-3: the worked script gives version 2 when sent as the ${actor}`, async () => {
     const id = await app.load(europeV1());
     await runScript(id, actor);
-    const save = await app.edit(id, 'draft.save', { kind: 'iteration' }, { actor });
-    // The assistant's save takes effect once the person confirms it (AI-3).
-    if (actor === 'assistant') {
-      expect((await app.option(id)).versions).toHaveLength(1);
-      await fetch(`${app.url}/api/trips/${id}/requests/${save.held}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'confirm' }) });
-    }
+    await app.edit(id, 'draft.save', { kind: 'iteration' }, { actor });
     expect((await app.option(id)).versions).toHaveLength(2);
     const expected = fixture('europe-2026.expected.json').A2;
     const { plan } = await app.option(id);

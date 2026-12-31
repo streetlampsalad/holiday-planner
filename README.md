@@ -50,11 +50,17 @@ must be running.
 3. Save the file. Quit Claude completely (right click its icon by the clock, then **Quit**) and open
    it again.
 4. Ask it something, such as "What trips do I have in the holiday planner?" and allow the tool when
-   it asks.
+   it asks. If it offers to always allow a tool, choosing that stops it asking again.
 
-Claude changes drafts and adds things straight away, and you see them in the planner. Saving,
-discarding, deleting and changing anything outside a draft waits until you press **Confirm** in the
-planner. What Claude reads, including your trips, is sent to the service it runs on.
+To start a trip, just describe it. For example: "I want a 3 week trip from Melbourne: LA with
+Disneyland, then Dallas, New York, Niagara Falls, Toronto, Banff and Vancouver. Research things to do
+and how long to stay in each, and put it in the planner." Then keep refining it by asking, or by hand.
+
+Claude changes, saves and deletes straight away, and you see it in the planner. What it deleted or
+overwrote is listed there under **Removed or replaced by the assistant** (on the trip and its plan) and
+**Deleted by the assistant** (on the home page), with a **Put back** button. It puts a rough estimate
+against every price it cannot source. A price you typed yourself stays unless you ask Claude to change
+it. What Claude reads, including your trips, is sent to the service it runs on.
 
 If it does not connect:
 

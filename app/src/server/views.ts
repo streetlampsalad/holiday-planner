@@ -7,9 +7,28 @@ import { compareMapData, mapData } from '../core/mapdata.ts';
 import type { Option, Plan, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest, planOf } from './actions/draft.ts';
-import { stale } from './actions/held.ts';
 
 export const versionId = (trip: Trip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
+
+/** What still has no figure, in words, so that an assistant can fill it in (AI-12). */
+function missingFigures(plan: Plan, stops: { name: string; position: number; nights: number; nightly_rate: number | null }[], legs: (Plan['legs'][number] & { number: number; from_name: string; to_name: string })[]) {
+  if (!stops.length) return [];
+  const missing: string[] = [];
+  for (const stop of stops) {
+    if (stop.nights && stop.nightly_rate === null) missing.push(`Nightly rate at ${stop.name} (stop ${stop.position})`);
+  }
+  for (const leg of legs) {
+    const where = `${leg.from_name} to ${leg.to_name} (leg ${leg.number})`;
+    if (!leg.segments.length) missing.push(`A way of getting from ${where}`);
+    if (leg.price_per_person === null && !plan.tickets.some((t) => t.id === leg.ticket)) missing.push(`Price from ${where}`);
+    if (leg.duration_minutes === null) missing.push(`Duration from ${where}`);
+  }
+  for (const ticket of plan.tickets) {
+    if (ticket.price_per_person === null && plan.legs.some((l) => l.ticket === ticket.id)) missing.push(`Price of the ticket ${ticket.name}`);
+  }
+  if (plan.daily_spend_per_person === null && stops.some((s) => s.nights)) missing.push('Daily spend');
+  return missing;
+}
 
 export function planView(trip: Trip, plan: Plan) {
   const summary = summarise(trip, plan);
@@ -54,6 +73,7 @@ export function planView(trip: Trip, plan: Plan) {
     summary,
     stops,
     legs,
+    missing_figures: missingFigures(plan, stops, legs),
     tickets: plan.tickets.map((t) => ({ ...t, legs: plan.legs.flatMap((l, i) => (l.ticket === t.id ? [i + 1] : [])), broken: broken.has(t.id) })),
     cost_items: plan.cost_items,
     daily_spend_per_person: plan.daily_spend_per_person,
@@ -107,15 +127,11 @@ export function optionView(trip: Trip, option: Option) {
 export type OptionView = ReturnType<typeof optionView>;
 
 export function tripView(trip: Trip) {
-  const { options, requests, ...rest } = trip;
+  // A trip saved by an earlier version may still hold requests that were waiting to be confirmed.
+  const { options, ...rest } = trip as Trip & { requests?: unknown };
+  delete rest.requests;
   return {
     ...rest,
-    requests: (requests ?? []).map((held) => ({
-      id: held.id, at: held.at, action: held.action, says: held.says,
-      option: typeof held.input.option === 'string' ? held.input.option : null,
-      reason: typeof held.input.reason === 'string' ? held.input.reason : null,
-      stale: stale(trip, held),
-    })),
     places: trip.places.map(({ photo, ...place }) => ({ ...place, has_photo: Boolean(photo) })),
     conversations: trip.conversations.map(({ text, ...c }) => ({ ...c, length: text.length })),
     options: options.map((o) => optionView(trip, o)),
@@ -129,7 +145,6 @@ export function tripSummary(trip: Trip) {
     name: trip.name,
     archived: trip.archived,
     currency: trip.currency,
-    waiting: trip.requests?.length ?? 0,
     options: trip.options.map((option) => {
       const current = latest(option);
       const plan = current ?? option.draft!.plan;

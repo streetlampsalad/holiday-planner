@@ -6,7 +6,7 @@ import { act, get, useData } from '../api.ts';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
 import { PlaceSearch, type PlaceValue } from '../components/PlaceSearch.tsx';
 import { PlanGrid, type Selection } from '../components/PlanGrid.tsx';
-import { Requests } from '../components/Requests.tsx';
+import { Removed } from '../components/Removed.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, IconButton, Message } from '../components/ui.tsx';
 import type { Edit } from '../forms.ts';
@@ -74,7 +74,14 @@ export function Plan({ id, label }: { id: string; label: string }) {
     return () => removeEventListener('keydown', stop);
   }, [placing]);
 
-  if (error) return <div className="page"><Message kind="danger">{error}</Message></div>;
+  if (error) {
+    return (
+      <div className="page">
+        <Message kind="danger">{error}</Message>
+        <Removed title="Deleted by the assistant" open show={(e) => e.trip === id && e.action === 'trip.delete'} onPutBack={() => void reload()} />
+      </div>
+    );
+  }
   if (!trip || !option || !config) return <div className="page">{trip && !option ? <Message kind="danger">There is no option {label}</Message> : <p>Loading…</p>}</div>;
   const plan = option.plan;
   const isNew = !option.versions.length;
@@ -156,10 +163,7 @@ export function Plan({ id, label }: { id: string; label: string }) {
             </section>
           )}
         </div>
-        <Requests trip={trip} onAnswered={(decision, action) => {
-          if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
-          else void refresh();
-        }} />
+        <Removed title="Removed or replaced by the assistant" show={(e) => e.trip === id} onPutBack={() => void refresh()} />
         {problem && <Message kind="danger">{problem}</Message>}
         {notice && <Message>{notice}</Message>}
         {!trip.home && <Message>Set where you leave from in the <a href={`#/trip/${id}`}>trip's settings</a> to plan the flights there and back.</Message>}

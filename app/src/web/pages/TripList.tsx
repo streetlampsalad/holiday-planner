@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { TripSummary } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
+import { Removed } from '../components/Removed.tsx';
 import { Badge, Icon, Menu, Message } from '../components/ui.tsx';
 import { money, nights, plural } from '../format.ts';
 
@@ -68,7 +69,6 @@ export function TripList() {
       <div className="row row--between">
         <h2><a className="trip-card__link" href={`#/trip/${trip.id}`}>{trip.name}</a></h2>
         <div className="row">
-          {trip.waiting > 0 && <Badge kind="info">{trip.waiting} waiting for you</Badge>}
           <Menu label={`More for ${trip.name}`}>
             {trip.archived
               ? <button type="button" className="hp-button hp-button--quiet" onClick={() => void run('trip.restore', { trip: trip.id })}>Restore</button>
@@ -124,6 +124,7 @@ export function TripList() {
           <div className="cards">{archived.map(card)}</div>
         </section>
       )}
+      <Removed title="Deleted by the assistant" open show={(e) => e.action === 'trip.delete'} onPutBack={() => void reload()} />
       {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
     </div>
   );

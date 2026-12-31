@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { clone, type Actor, type Trip } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { exported, firstProblem, name as nameSchema } from '../schemas.ts';
-import { importTrip, nextId } from '../exchange.ts';
+import { importTrip } from '../exchange.ts';
 import type { Store } from '../store.ts';
 import type { Ctx } from './context.ts';
 import { checkRevision, controlActions, draftActions, draftOf, getOption, latest, revision } from './draft.ts';
-import { describe, needsConfirmation, stale } from './held.ts';
+import { removal } from './removed.ts';
+import { describe } from './words.ts';
 import { newTrip, tripActions } from './trip.ts';
 
 const tripId = nameSchema.describe('The trip');
@@ -35,12 +36,12 @@ export interface Request {
   request_id?: string;
   /** The conversation the assistant is working from (AI-7). */
   conversation?: string;
+  /** The user asked for a figure they typed to change (AI-12). */
+  replace_typed?: boolean;
 }
 
 export interface Result {
   trip: string;
-  /** Set when nothing happened yet because the person has to confirm it (AI-3). */
-  held?: string;
   summary?: string;
   [key: string]: unknown;
 }
@@ -80,37 +81,29 @@ function apply(ctx: Ctx, trip: Trip, action: string, data: Data): Outcome {
   return { summary, revision: option.revision };
 }
 
-/** Runs an action and remembers it against the conversation it came from. */
+/** Runs an action, keeping what an assistant removed and what came from a conversation. */
 function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data): Result {
+  const assistant = ctx.actor === 'assistant';
   if (action === 'trip.delete') {
+    if (assistant) store.keep(removal(trip, null, action, data, ctx.now)!);
+    else store.forget(trip.id);
     store.delete(trip.id);
     return { trip: trip.id };
   }
   const words = Object.hasOwn(tripActions, action) ? describe(trip, action, data) : undefined;
-  const before = JSON.stringify(trip);
+  const before = clone(trip);
   const result = apply(ctx, trip, action, data);
-  if (ctx.conversation && action !== 'conversation.remove' && JSON.stringify(trip) !== before) {
+  const changed = JSON.stringify(trip) !== JSON.stringify(before);
+  if (changed && assistant) {
+    const kept = removal(before, trip, action, data, ctx.now);
+    if (kept) store.keep(kept);
+  }
+  if (changed && ctx.conversation && action !== 'conversation.remove') {
     const source = trip.conversations.find((c) => c.id === ctx.conversation);
-    if (source) (source.changes ??= []).push({ at: ctx.now.toISOString(), summary: words ?? result.summary ?? describe(trip, action, data) });
+    if (source) (source.changes ??= []).push({ at: ctx.now.toISOString(), summary: words ?? result.summary ?? describe(before, action, data) });
   }
   store.put(trip);
   return { ...result, trip: trip.id };
-}
-
-/** Keeps what an assistant asked for until the person answers, after checking it could be done. */
-function hold(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data): Result {
-  if (action !== 'trip.delete') {
-    const trial = clone(trip);
-    apply(ctx, trial, action, data);
-    if (JSON.stringify(trial) === JSON.stringify(trip)) return { trip: trip.id, summary: 'Nothing changed' };
-  }
-  const input: Record<string, unknown> = { ...data };
-  const says = describe(trip, action, input);
-  const same = (trip.requests ?? []).filter((r) => r.action !== action || JSON.stringify(r.input) !== JSON.stringify(input));
-  const id = nextId('r', same);
-  trip.requests = [...same, { id, at: ctx.now.toISOString(), action, input, says, ...(ctx.request_id ? { request_id: ctx.request_id } : {}), ...(ctx.conversation ? { conversation: ctx.conversation } : {}) }];
-  store.put(trip);
-  return { trip: trip.id, held: id, summary: `Not done yet. Waiting for the person to confirm in the app: ${says}` };
 }
 
 export function runAction(store: Store, action: string, input: unknown, request: Request = {}): Result {
@@ -119,7 +112,7 @@ export function runAction(store: Store, action: string, input: unknown, request:
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new ActionError(firstProblem(parsed.error));
   const data = parsed.data as Data;
-  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, now: new Date() };
+  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date() };
 
   return store.transaction(() => {
     if (action === 'trip.create') {
@@ -132,26 +125,7 @@ export function runAction(store: Store, action: string, input: unknown, request:
     }
     const trip: Trip = store.get(data.trip) ?? fail('There is no such trip');
     if (ctx.conversation && !trip.conversations.some((c) => c.id === ctx.conversation)) fail('There is no such conversation in this trip');
-    if (ctx.actor === 'assistant' && needsConfirmation(trip, action, data)) return hold(ctx, store, trip, action, data);
     return perform(ctx, store, trip, action, data);
-  });
-}
-
-/** The person's answer to a request. Only the screens call this: an assistant has no way to. */
-export function answerRequest(store: Store, tripId: string, id: string, decision: 'confirm' | 'decline'): Result {
-  return store.transaction(() => {
-    const trip: Trip = store.get(tripId) ?? fail('There is no such trip');
-    const held = trip.requests?.find((r) => r.id === id);
-    if (!held) throw new ActionError('That has already been answered', 404);
-    if (decision === 'confirm' && stale(trip, held)) throw new ActionError('Something has changed since this was asked, so it can no longer be confirmed', 409);
-    trip.requests = trip.requests!.filter((r) => r !== held);
-    if (decision === 'decline') {
-      store.put(trip);
-      return { trip: trip.id };
-    }
-    // It stays the assistant's change, so its figures are still unconfirmed (DATA-10).
-    const ctx: Ctx = { actor: 'assistant', request_id: held.request_id, conversation: held.conversation, now: new Date() };
-    return perform(ctx, store, trip, held.action, held.input as Data);
   });
 }
 

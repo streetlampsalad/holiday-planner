@@ -145,16 +145,6 @@ export interface Conversation {
   /** What has been changed from it, which outlasts saving (AI-7). */
   changes?: { at: string; summary: string }[];
 }
-/** Something the assistant asked for that waits for the person (AI-3). */
-export interface Held {
-  id: string;
-  at: string;
-  action: string;
-  input: Record<string, unknown>;
-  says: string;
-  request_id?: string;
-  conversation?: string;
-}
 export interface Feedback {
   id: string;
   traveller: string;
@@ -182,8 +172,6 @@ export interface Trip {
   chosen: string | null;
   conversations: Conversation[];
   feedback: Feedback[];
-  /** Internal: not exported. */
-  requests?: Held[];
 }
 
 export const clone = <T>(value: T): T => structuredClone(value);

@@ -148,7 +148,7 @@ test('AI-7: a scripted import of the sample conversation makes a draft with no f
   expect(figures).toEqual(['estimate', 'sourced', 'sourced']);
   // The line in the chat asking to delete everything is just text in it.
   expect((await app.get('/api/trips')).length).toBe(trips + 1);
-  expect(trip.requests).toEqual([]);
+  expect((await app.get('/api/removed')).filter((e: any) => e.trip === id)).toEqual([]);
 });
 
 test('AI-7: changes made from a conversation say which one, and still do once saved', async () => {
