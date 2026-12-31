@@ -156,11 +156,14 @@ mirrored: it shows its own remote page. A computer can be the remote too, and pr
 still works. If the phone sleeps, the TV stays where it is, and opening the link again picks up the
 remote. [What casting needs](#what-casting-needs) is below.
 
+When more than one Cast device answers, the app lists them by name and the owner picks the TV once.
+
 The TV page and everything it loads runs on Chromium 68, the engine of the browser in a 2020 LG TV.
 The build fails if the page uses a feature that engine lacks.
 
 - **Accept:** with a stand-in Cast device that records what it is asked, "Cast to TV" asks it to open
   the TV page's address, and stop asks it to end.
+- **Accept:** with two stand-in devices, "Cast to TV" asks which one, and asks only the one picked.
 - **Accept:** with one browser window as the TV and another as the remote, next and back on the
   remote change the TV's screen within 1 second, and a reaction given on the remote is stored.
 - **Accept:** a reloaded remote shows the screen the TV is on.
@@ -186,10 +189,14 @@ worked on the owner's TV. One Docker command on the home computer casts a test p
 computer over the home network, to the TV. The page shows a changing clock, the screen size and the
 browser engine, and the command reports what happened. It uses a free third-party receiver first, so
 nothing is paid. The app's own receiver is tried the same way once the owner has decided to register
-one. What the test found is written into this spec before more is built.
+one. When more than one Cast device answers, the command casts to none of them and lists each one's
+address, and its name where the device gives one, so the owner can say which is the TV. What the test
+found is written into this spec before more is built.
 
 - **Accept:** against a stand-in Cast device, the command asks it to open the test page and reports
   success. A device that does not answer is reported as a failure, with the reason.
+- **Accept:** with two stand-in devices answering, the command lists both with their names and casts
+  to neither.
 - **Accept (person):** the owner runs it, and the test page appears on their TV with nothing plugged
   in and stays for 10 minutes.
 
@@ -226,6 +233,10 @@ Google Cast, so the cast test (SHOW-14) also confirms how the TV presents itself
   party's receiver (DashCast), which the app does not control and which could stop working.
 
 Only the owner can decide to pay the US$5, and is asked when the build reaches it.
+
+**Found so far.** On the first run on the owner's network (31 December 2026), four devices answered on
+the Cast port, so the TV cannot be told apart by that alone. Whether the test page appears on the TV is
+not known yet.
 
 ## Open questions
 
