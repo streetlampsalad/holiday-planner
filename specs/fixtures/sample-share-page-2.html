@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Made-up shared chat, newer layout (test data)</title></head>
+<body>
+<!-- Made up. It is shaped like Gemini's newer share page: a report stays closed behind a card,
+     a second report opens beside the first one's hidden panel, and the cards do nothing until
+     the page's script has run. -->
+<div id="chat">
+<article aria-label="Conversation">
+  <h1>Made-up shared chat</h1>
+  <p>Published for tests</p>
+
+  <section data-test-id="user-query" aria-label="You">
+    <div data-testid="user-prompt-content"><p>Where should we go for a week in Japan?</p>
+      <button type="button" aria-label="Expand"><span aria-hidden="true">keyboard_arrow_down</span></button></div>
+    <div data-testid="user-turn-actions"><button type="button"><span aria-hidden="true">content_copy</span></button></div>
+  </section>
+  <section data-test-id="model-response" aria-label="Gemini" style="content-visibility: auto">
+    <p>Tokyo for 4 nights, then <a href="https://example.com/kyoto">Kyoto</a> for 3 nights.</p>
+    <div data-testid="chat-response-action-bar"><button type="button"><span aria-hidden="true">content_copy</span></button><span>Response actions</span></div>
+  </section>
+
+  <section data-test-id="user-query" aria-label="You (turn 2)">
+    <div data-testid="user-prompt-content"><p>Write that up as a report.</p></div>
+  </section>
+  <section data-test-id="model-response" aria-label="Gemini (turn 2)">
+    <p>Here is the report.</p>
+    <button type="button" data-test-id="canvas-artifact-card" aria-label="Open Japan in a week in Canvas" data-report="first">
+      <span aria-hidden="true">article</span><span data-test-id="canvas-artifact-title">Japan in a week</span><span data-test-id="canvas-artifact-status">Open</span>
+    </button>
+    <div data-testid="chat-response-action-bar"><button type="button"><span aria-hidden="true">content_copy</span></button></div>
+  </section>
+
+  <section data-test-id="user-query" aria-label="You (turn 3)">
+    <div data-testid="user-prompt-content"><p>Add Osaka.</p></div>
+  </section>
+  <section data-test-id="model-response" aria-label="Gemini (turn 3)">
+    <p>Here is the updated report.</p>
+    <button type="button" data-test-id="canvas-artifact-card" aria-label="Open Japan with Osaka in Canvas" data-report="second">
+      <span aria-hidden="true">article</span><span data-test-id="canvas-artifact-title">Japan with Osaka</span><span data-test-id="canvas-artifact-status">Open</span>
+    </button>
+  </section>
+</article>
+<div id="panels"></div>
+</div>
+
+<template id="first">
+  <h1 data-testid="deep-research-report-title">Japan in a week</h1>
+  <div>
+    <h2>Getting there</h2>
+    <p>Take the train from Tokyo to Kyoto, about 2 hours 15 minutes.<span data-hide-from-message-actions=""><button type="button" aria-label="View source details">example.com <span>+ 1</span></button></span></p>
+    <button type="button" aria-label="More options"><span aria-hidden="true">more_horiz</span></button>
+    <p>Spend the last day in Nara.</p>
+  </div>
+  <div>
+    <h2>Sources &amp; References (1)</h2>
+    <div><a data-testid="source-card-0" href="https://example.com/japan-rail"><span>example.com</span> <span>Made-up rail times</span></a></div>
+  </div>
+</template>
+<template id="second">
+  <h1 data-testid="deep-research-report-title">Japan with Osaka</h1>
+  <div>
+    <h2>The change</h2>
+    <p>Two nights in Osaka replace two nights in Kyoto.<span data-hide-from-message-actions=""><button type="button">example.com</button></span></p>
+  </div>
+  <div>
+    <h2>Sources &amp; References (2)</h2>
+    <div>
+      <a data-testid="source-card-0" href="https://example.com/japan-rail"><span>Made-up rail times</span></a>
+      <a data-testid="source-card-1" href="https://example.com/osaka"><span>Made-up Osaka guide</span></a>
+    </div>
+  </div>
+</template>
+
+<script>
+  setTimeout(() => {
+    const cards = [...document.querySelectorAll('[data-test-id=canvas-artifact-card]')];
+    for (const card of cards) {
+      card.addEventListener('click', () => {
+        for (const other of cards) {
+          const viewing = other === card;
+          other.setAttribute('aria-label', other.querySelector('[data-test-id=canvas-artifact-title]').textContent + (viewing ? ', Viewing' : ''));
+          other.querySelector('[data-test-id=canvas-artifact-status]').textContent = viewing ? 'Viewing' : 'Open';
+        }
+        const panels = document.getElementById('panels');
+        for (const old of panels.children) old.style.display = 'none';
+        const panel = document.createElement('div');
+        panel.setAttribute('data-testid', 'side-panel-deep-research-content');
+        panel.append(document.getElementById(card.dataset.report).content.cloneNode(true));
+        panels.append(panel);
+      });
+    }
+  }, 500);
+</script>
+</body>
+</html>

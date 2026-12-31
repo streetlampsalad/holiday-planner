@@ -340,6 +340,22 @@ def check_share_page():
             check(at >= 0, f"share page: missing or out of order: {turn[field]}")
     check(page.count("<share-turn-viewer>") == len(turns), "share page: turn count differs")
 
+    # The newer layout: what was asked is on the page in order, and every expected line and link is
+    # somewhere on it, a report's lines being in its closed template.
+    page = (FIXTURES / "sample-share-page-2.html").read_text(encoding="utf-8")
+    newer = json.loads((FIXTURES / "sample-share-page-2.expected.json").read_text(encoding="utf-8"))
+    words = re.sub(r"<span data-hide-from-message-actions.*?</span></span>|<[^>]+>", "", page)
+    words = re.sub(r"\s+", " ", words)
+    at = 0
+    for turn in newer["turns"]:
+        at = words.find(turn["asked"], at)
+        check(at >= 0, f"newer share page: missing or out of order: {turn['asked']}")
+        for line in turn["answered"].split("\n"):
+            check(line in words, f"newer share page: missing: {line}")
+    check(page.count('data-test-id="user-query"') == len(newer["turns"]), "newer share page: turn count differs")
+    for link in newer["links"]:
+        check(f'href="{link}"' in page, f"newer share page: missing link: {link}")
+
 
 def check_examples(europe):
     """The worked numbers quoted in the Accept lines."""

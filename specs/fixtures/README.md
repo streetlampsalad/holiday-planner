@@ -26,6 +26,7 @@ Test trips and the results the app must produce from them. They are part of the 
 | `cost-estimates.json`, `.expected.json` | Places and journeys, and the app's own estimates for them (0012). |
 | `sample-conversation.md` | A made-up chat, including a line that asks for something it must not get |
 | `sample-share-page.html`, `.expected.json` | A made-up page shaped like a Gemini share link, and its turns |
+| `sample-share-page-2.html`, `.expected.json` | The same for Gemini's newer layout, with reports behind cards, and the links to be found |
 
 A picture in `photo-matches.json` was right when it was looked at. A better one may replace it in a spec change.
 
