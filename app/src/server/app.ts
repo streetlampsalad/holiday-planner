@@ -1,7 +1,8 @@
 // The HTTP server: reads, the actions, and the built screens.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isHomeAddress } from '../cast/find.ts';
-import { answerRequest, describeActions, runAction, type Result } from './actions/index.ts';
+import { describeActions, runAction, type Result } from './actions/index.ts';
+import { listRemoved, putBack } from './actions/removed.ts';
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
@@ -45,7 +46,7 @@ export function createApp(store: Store, settings: Settings) {
     const [first, second, third, fourth] = path;
 
     if (req.method === 'POST' && first === 'actions' && second) {
-      const body = (await readBody(req)) as { input?: unknown; actor?: unknown; request_id?: unknown; conversation?: unknown };
+      const body = (await readBody(req)) as { input?: unknown; actor?: unknown; request_id?: unknown; conversation?: unknown; replace_typed?: unknown };
       const actor = body.actor === 'assistant' ? 'assistant' : 'user';
       const request_id = typeof body.request_id === 'string' ? body.request_id : undefined;
       const conversation = typeof body.conversation === 'string' ? body.conversation : undefined;
@@ -55,13 +56,12 @@ export function createApp(store: Store, settings: Settings) {
       if (second === 'conversation.add' && typeof input === 'object' && 'share_link' in input) {
         ({ input, extra } = await fromShareLink(input as Record<string, unknown>, settings.readShare));
       }
-      return changed(res, { ...runAction(store, second, input, { actor, request_id, conversation }), ...extra });
+      return changed(res, { ...runAction(store, second, input, { actor, request_id, conversation, replace_typed: body.replace_typed === true }), ...extra });
     }
-    // The person confirming or declining what an assistant asked for (AI-3).
-    if (req.method === 'POST' && first === 'trips' && third === 'requests' && fourth) {
-      const { decision } = (await readBody(req)) as { decision?: unknown };
-      if (decision !== 'confirm' && decision !== 'decline') throw new ActionError('Say "confirm" or "decline"');
-      return changed(res, answerRequest(store, second, fourth, decision));
+    // The person putting back something an assistant removed or replaced (AI-11).
+    if (req.method === 'POST' && first === 'removed' && second) {
+      const { overwrite } = (await readBody(req)) as { overwrite?: unknown };
+      return changed(res, putBack(store, second, overwrite === true));
     }
     // Not an action: the code is no part of a trip, and the assistant has no use for it.
     if (req.method === 'POST' && first === 'present' && second === 'code') {
@@ -75,6 +75,7 @@ export function createApp(store: Store, settings: Settings) {
     if (first === 'health') return send(res, 200, { ok: true });
     if (first === 'config') return send(res, 200, { basemapStyleUrl: settings.basemapStyleUrl });
     if (first === 'actions') return send(res, 200, describeActions());
+    if (first === 'removed') return send(res, 200, listRemoved(store));
     if (first === 'places') return send(res, 200, searchPlaces(url.searchParams.get('q') ?? ''));
     if (first === 'events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
