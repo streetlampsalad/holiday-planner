@@ -2,6 +2,10 @@
 import type { Page } from '@playwright/test';
 import { expect, fixture, test, type TestApp } from './fixtures.ts';
 
+// A presentation needs no WebGL, and the software graphics the other tests turn on for the map
+// make drawing it so slow that these tests time out.
+test.use({ launchOptions: { args: [] } });
+
 async function start(page: Page, app: TestApp, id: string) {
   await page.goto(`${app.url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
@@ -11,6 +15,7 @@ async function start(page: Page, app: TestApp, id: string) {
 const screen = (page: Page, name: string) => page.locator(`.hp-story [data-screen="${name}"]`);
 const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
 const next = (page: Page) => page.keyboard.press('ArrowRight');
+const salzburgOf = (trip: any) => trip.places.find((p: any) => p.name === 'Salzburg').id as string;
 
 /** Goes to the first screen of a kind, by the keyboard. */
 async function goTo(page: Page, ready: () => Promise<boolean>) {
@@ -134,4 +139,107 @@ test('SHOW-11: presenting goes full screen, and leaving it leaves full screen', 
   await page.getByRole('button', { name: 'Leave the presentation' }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   await expect(page.locator('.present')).toHaveCount(0);
+});
+
+test('SHOW-8: a reaction given while presenting is kept with who, which version and when', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  const heading = page.locator('.hp-story h1');
+  await expect(heading).toHaveText('Europe 2026');
+  await expect(page.getByRole('button', { name: 'React', exact: true })).toBeHidden();
+  for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await page.keyboard.press('ArrowRight');
+
+  await page.getByRole('button', { name: 'React', exact: true }).click();
+  await page.getByRole('button', { name: 'Traveller B' }).click();
+  const note = page.getByRole('textbox', { name: 'Note' });
+  await note.fill('Six nights?');
+  // Keys typed into the note stay there.
+  await note.press(' ');
+  await note.press('ArrowLeft');
+  await expect(heading).toHaveText('Salzburg');
+  await page.getByRole('button', { name: 'Not sure' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved for Traveller B');
+  await expect(page.getByRole('button', { name: 'Not sure' })).toHaveAttribute('aria-pressed', 'true');
+
+  const trip = await app.get(`/api/trips/${id}`);
+  expect(trip.feedback).toMatchObject([{ traveller: 'Traveller B', on: { kind: 'place', id: salzburgOf(trip) }, reaction: 'unsure', note: 'Six nights?', version: `${id}.A.2` }]);
+  expect(Date.parse(trip.feedback[0].at)).toBeGreaterThan(0);
+});
+
+test('SHOW-2: the wrap-up shows the feedback so far and takes an idea about the trip', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  const on = { kind: 'place', id: salzburgOf(await app.get(`/api/trips/${id}`)) };
+  await app.post('feedback.add', { trip: id, traveller: 'Traveller A', on, reaction: 'love' });
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  await expect(page.locator('.hp-story h1')).toBeVisible();
+  const wrapUp = page.locator('.hp-story [data-screen="wrap_up"]');
+  for (let i = 0; i < 20 && !(await wrapUp.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
+  await expect(wrapUp).toContainText('Traveller A on Salzburg: Love it');
+
+  await page.getByRole('button', { name: 'Add an idea' }).click();
+  await page.getByRole('textbox', { name: 'Note' }).fill('What about Siena?');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(wrapUp).toContainText('Traveller A on Europe 2026: What about Siena?');
+
+  await page.getByRole('button', { name: 'Leave the presentation' }).click();
+  await expect(page.getByRole('region', { name: 'Feedback' })).toContainText('What about Siena?');
+});
+
+test.describe('with home network sharing on', () => {
+  test.use({ presentBind: '192.168.1.9' });
+
+  test('SHOW-8: the link opens the presentation on another device, and feedback given there is kept', async ({ page, app, context }) => {
+    const id = await app.load('europe-2026.json');
+    await page.goto(`${app.url}/#/trip/${id}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    await page.getByText('Open on a phone or another device at home').click();
+    await expect(page.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
+    const link = (await page.locator('.present__link').getAttribute('href'))!;
+    expect(link).toMatch(/^http:\/\/192\.168\.1\.9:\d+\/\?code=/);
+
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 844, height: 390 });
+    const errors: string[] = [];
+    phone.on('pageerror', (e) => errors.push(e.message));
+    await phone.goto(link.replace('192.168.1.9', '127.0.0.1'));
+    await phone.getByRole('button', { name: 'Start presenting' }).click();
+    const heading = phone.locator('.hp-story h1');
+    await expect(heading).toHaveText('Europe 2026');
+    for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await next(phone);
+    await phone.getByRole('button', { name: 'React', exact: true }).click();
+    await phone.getByRole('button', { name: 'Traveller B' }).click();
+    await phone.getByRole('textbox', { name: 'Note' }).fill('Six nights?');
+    await phone.getByRole('button', { name: 'Not sure' }).click();
+    await expect(phone.getByRole('status')).toHaveText('Saved for Traveller B');
+    expect(errors).toEqual([]);
+
+    const trip = await app.get(`/api/trips/${id}`);
+    expect(trip.feedback).toMatchObject([{ traveller: 'Traveller B', on: { kind: 'place', id: salzburgOf(trip) }, reaction: 'unsure', note: 'Six nights?', version: `${id}.A.2` }]);
+    expect(Date.parse(trip.feedback[0].at)).toBeGreaterThan(0);
+  });
+
+  test('SHOW-7: making a new link stops the old one working', async ({ page, app, context }) => {
+    await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    await page.getByText('Open on a phone or another device at home').click();
+    const shown = page.locator('.present__link');
+    const old = (await shown.getAttribute('href'))!;
+    await page.getByRole('button', { name: /Make a new link/ }).click();
+    await expect(shown).not.toHaveAttribute('href', old);
+    const phone = await context.newPage();
+    const answer = await phone.goto(old.replace('192.168.1.9', '127.0.0.1'));
+    expect(answer!.status()).toBe(403);
+  });
+});
+
+test('SHOW-7: with sharing off, the app says how to turn it on instead of showing a link', async ({ page, app }) => {
+  await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByText('Open on a phone or another device at home').click();
+  await expect(page.getByText('Home network sharing is off')).toBeVisible();
+  await expect(page.locator('.present__link')).toHaveCount(0);
 });

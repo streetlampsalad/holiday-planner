@@ -15,13 +15,20 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0007-assistant.md](0007-assistant.md) | Asking AI to research and update, bringing in conversations | Approved |
 | [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Approved |
 | [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Approved |
+| [0010-look-and-feel.md](0010-look-and-feel.md) | How the screens look and work | Approved |
+| [0011-when-to-go.md](0011-when-to-go.md) | Weather, crowds, holidays and events for a period, and comparing periods | Draft |
+| [0012-estimates.md](0012-estimates.md) | Daily costs by place, and rough estimates for blank prices | Approved |
+| [0013-currencies.md](0013-currencies.md) | Prices in their own currency, totals in one, exchange rates | Approved |
+| [0015-travel-and-time-in-places.md](0015-travel-and-time-in-places.md) | How much of a trip is travelling and how much is in places | Approved |
 
-## Build order [Proposed]
+## Build order [Decided]
+
+The owner agreed the order of steps 1 to 3 on 31 December 2026. Step 4 is still a proposal.
 
 | Step | What the user gets | Specs |
 | --- | --- | --- |
 | 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006, 0008 |
-| 2 | Connect the Claude desktop app: ask for research and changes, review, undo, confirm | AI-1 to AI-5, AI-8 |
+| 2 | Connect the Claude desktop app: start a trip from a rough idea, research, change, review, undo | AI-1, AI-2, AI-4, AI-5, AI-8, AI-10 to AI-13 |
 | 3 | Bring a conversation or Gemini share link into a trip and turn it into a plan | AI-6, AI-7, AI-9 |
 | 4 | Present a trip on the TV and collect feedback, starting with a cast test (SHOW-14) | 0009 |
 | Later | A chat panel in the app, route order search | Own specs |
@@ -94,6 +101,6 @@ in test data. Travellers in fixtures are `Traveller A` and `Traveller B`.
 
 Each needs its own spec before any work: searching route orders for the best plan, flight and train
 price lookup, a chat panel inside the app, stay shortlists,
-suggested activities for a place, day-by-day itinerary,
+suggested activities inside the app, day-by-day itinerary,
 bookings, payments and reminders, importing from Wanderlog or the old spreadsheet, offline and phone
 use.

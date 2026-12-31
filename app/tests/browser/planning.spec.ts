@@ -23,6 +23,9 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
     const action = r.url().match(/\/api\/actions\/(.+)$/)?.[1];
     if (action) done.add(action);
   });
+  // The header's way back to the trip, and the tabs on the trip screen.
+  const overview = (name = 'Japan') => page.getByRole('navigation', { name: 'Where you are' }).getByRole('link', { name }).click();
+  const tab = (name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
   const saved = async (action: string) => expect.poll(() => done.has(action), { message: action }).toBe(true);
 
   await page.goto(app.url);
@@ -32,7 +35,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page.getByRole('heading', { name: 'Japan' })).toBeVisible();
   const id = page.url().match(/plan\/([^/]+)/)![1];
 
-  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await overview();
   await press(page, 'Trip settings');
   await fill(page, 'Leaving from', 'Melbourne');
   await dialog(page).getByRole('button', { name: 'Melbourne Australia', exact: true }).click();
@@ -136,7 +139,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await press(page, 'One night more in Tokyo');
   await press(page, 'Discard');
   await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await overview();
   await press(page, 'Start from this');
   await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeVisible();
   await press(page, 'Keep both');
@@ -144,7 +147,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page).toHaveURL(new RegExp(`plan/${id}/B$`));
 
   // Options, notes and places.
-  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await overview();
   await press(page, 'Rename option B');
   await fill(page, 'Option name', 'Longer');
   await submit(page, 'Save');
@@ -154,6 +157,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page.getByText('Not chosen')).toBeVisible();
   await b.getByRole('button', { name: 'Reopen the choice' }).click();
   await expect(page.getByText('Not chosen')).toHaveCount(0);
+  await tab('Notes');
   const notes = page.getByRole('region', { name: 'Trip notes' });
   await notes.getByRole('button', { name: 'Add a note' }).click();
   await fill(page, 'Note', 'Cherry blossom');
@@ -163,6 +167,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await submit(page, 'Save');
   await press(page, 'Remove trip note 1');
   await saved('note.remove');
+  await tab('Places');
   await press(page, 'Add a place');
   await fill(page, 'Place name', 'Nara');
   await fill(page, 'Latitude', '34.68');
@@ -174,22 +179,37 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await press(page, 'Remove Nara Park');
   await saved('place.remove');
 
+  await tab('Conversations and research');
+  const research = page.getByRole('region', { name: 'Conversations and research' });
+  await research.getByRole('button', { name: 'Paste text' }).click();
+  await fill(page, 'Conversation or report', '# Japan chat\nTokyo first.');
+  await submit(page, 'Add');
+  await research.getByRole('button', { name: 'Read' }).click();
+  await expect(research.getByText('Tokyo first.')).toBeVisible();
+  await press(page, 'Remove Japan chat');
+  await submit(page, 'Remove');
+  await saved('conversation.remove');
+
   // The trip itself.
   await page.getByRole('link', { name: 'Holiday Planner' }).click();
+  const menu = () => press(page, 'More for Japan');
+  await menu();
   await press(page, 'Archive');
+  await menu();
   await press(page, 'Restore');
+  await menu();
   await press(page, 'Delete');
   await submit(page, 'Delete');
   await expect(page.getByText('No trips yet.')).toBeVisible();
 
   const all = (await app.get('/api/actions')).map((a: any) => a.name);
-  const later = /^(conversation|feedback)\.|^place\.(set|remove)_photo$/;
+  const later = /^feedback\.|^place\.(set|remove)_photo$/;
   expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
 });
 
 test('DATA-9: the empty trip list says no backup is needed to start', async ({ page, app }) => {
   await page.goto(app.url);
-  await expect(page.getByText('No trips yet. Choose New trip to start one. Import a backup is only for a trip you saved earlier with Export.')).toBeVisible();
+  await expect(page.getByText('No trips yet. Choose New trip to start one, or New trip from a conversation to bring in a Gemini chat. Import a backup is only for a trip you saved earlier with Export.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Import a backup' })).toBeVisible();
   await expect(page.getByText(/trip file/i)).toHaveCount(0);
 });

@@ -14,8 +14,8 @@ Status: Approved
 | **Transport option** | One way to travel a leg, with duration and price. A leg chooses one |
 | **Segment** | One vehicle within a transport option: mode, from, to |
 | **Ticket** | One price that covers several legs, such as a return flight |
-| **Cost item** | Any other cost in a version, such as activities |
-| **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). It has no price |
+| **Cost item** | Any other cost in a version, such as insurance |
+| **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). Its price is optional |
 | **Note** | Text, with any links, on a trip or a stop |
 | **Photo** | One picture for a place, with its credit ([SHOW-5](0009-presenting.md)) |
 | **Feedback** | A traveller's reaction or idea ([SHOW-8](0009-presenting.md)) |
@@ -69,10 +69,13 @@ The trip total for a version, for all travellers, is the sum of:
 | Transport | chosen option price per person × travellers, for legs not covered by a ticket |
 | Tickets | ticket price per person × travellers, counted once |
 | Stays | nightly rate (for the whole party) × stop nights |
-| Daily spend | rate per person per night × travellers × nights in places |
+| Daily spend | rate per person per night × travellers × nights: one line for each stop with its own rate ([EST-1](0012-estimates.md)), and one for the nights at all other stops |
 | Cost items | amount, × travellers if the item is per person |
+| Activities | price of each activity that has one, × travellers if it is per person ([LIST-9](0008-activities.md)). The part is left out when no activity has a price |
 
-A price in another currency carries an exchange rate typed with it. Each line (price × quantity, then
+A price in another currency is converted at the current exchange rate, or at a rate fixed for it
+([0013](0013-currencies.md)). An amount recorded as paid replaces its line
+([FX-9](0013-currencies.md)). Each line (price × quantity, then
 converted) is calculated with exact decimals and rounded half-up to cents. Parts and the total are
 sums of those rounded lines.
 
@@ -81,8 +84,8 @@ sums of those rounded lines.
 
 ### DATA-6 Split per person [Decided]
 
-A trip has a default split in percentages that add to 100. A ticket, transport option, stay or cost
-item may have its own split. Each traveller's share is the sum of their percentage of every line,
+A trip has a default split in percentages that add to 100. A ticket, transport option, stay, cost
+item or activity may have its own split. Each traveller's share is the sum of their percentage of every line,
 rounded half-up to cents once, at the end. The last traveller gets the total minus the others, so shares always add to the total.
 No budget limit is enforced.
 
@@ -93,7 +96,8 @@ No budget limit is enforced.
 ### DATA-7 Missing values are visible [Proposed]
 
 A missing price (a chosen transport option without a price or ticket, or a stop with 1 or more nights
-and no nightly rate) or a missing duration never counts as zero silently. The affected total is marked
+and no nightly rate) or a missing duration never counts as zero silently. An activity's price is
+optional, so one without a price is not missing. The affected total is marked
 incomplete with the number of missing values.
 
 - **Accept:** the US and Canada fixture reports 19 missing prices and 9 missing durations, and every
@@ -103,7 +107,8 @@ incomplete with the number of missing values.
 
 A version keeps its own copy of its plan: stops, stop notes and activity lists, legs and their chosen transport,
 tickets, stay rates, daily spend, cost items and their splits. Editing a shortlisted transport option
-later does not alter any saved version.
+later does not alter any saved version. What it comes to in the trip currency follows the exchange
+rates ([FX-6](0013-currencies.md)).
 
 Home, travellers, currency, start date, default split, length limit and places belong to the trip and
 apply to every version, so changing one changes what all versions show. Home and currency cannot
@@ -136,7 +141,7 @@ Every price, rate and duration has a `basis`:
 | --- | --- |
 | `typed` | The user entered or confirmed it. Assumed when not stated |
 | `sourced` | The assistant found it and gives a link. The app does not check the link |
-| `estimate` | The assistant's figure with no link |
+| `estimate` | The assistant's figure with no link, or one the app worked out ([EST-3](0012-estimates.md)) |
 
 It may also record a `source` (free text or link) and a `checked_on` date. A total that includes an
 `estimate` is marked and counts them. The user can confirm a figure with an ordinary update, which

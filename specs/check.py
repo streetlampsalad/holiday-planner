@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
 from math import ceil
 from pathlib import Path
 
@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN|EST|FX|TIME)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -55,17 +55,35 @@ def check_documents():
     return len(seen)
 
 
-def calculate(trip, version, ticket_split=None):
+def rate_table(answer, currency):
+    """What 1 unit of each currency is worth in the trip currency (FX-2)."""
+    units = {row["quote"]: D(row["rate"]) for row in answer}
+    units[answer[0]["base"]] = Decimal(1)
+    six = Context(prec=6, rounding=ROUND_HALF_UP)
+    return {code: six.divide(units[currency], value) for code, value in units.items()}
+
+
+def calculate(trip, version, ticket_split=None, rates=None):
     travellers = len(trip["travellers"])
     default = trip["split_percent"]
     check(sum(default) == 100, f"{trip['name']}: split does not add to 100")
     stops, legs = version["stops"], version["legs"]
-    lines = {k: [] for k in ("transport", "tickets", "stays", "daily_spend", "cost_items")}
+    lines = {k: [] for k in ("transport", "tickets", "stays", "daily_spend", "cost_items", "activities")}
     missing_prices = missing_durations = minutes = 0
     ticket_ids = {t["id"] for t in version["tickets"]}
     covered = set()
+    unconverted = 0
 
-    def add(part, amount, split):
+    def add(part, amount, split, item, prefix=""):
+        nonlocal unconverted
+        currency = item.get(f"{prefix}currency", trip["currency"])
+        if currency != trip["currency"]:
+            fixed = item.get(f"{prefix}rate_to_trip_currency")
+            rate = D(fixed) if fixed else (rates or {}).get(currency)
+            if rate is None:
+                unconverted += 1
+                return
+            amount *= rate
         lines[part].append((cents(amount), split))
 
     for leg in legs:
@@ -80,29 +98,40 @@ def calculate(trip, version, ticket_split=None):
         elif leg["price_per_person"] is None:
             missing_prices += 1
         else:
-            add("transport", D(leg["price_per_person"]) * travellers, leg.get("split_percent", default))
+            add("transport", D(leg["price_per_person"]) * travellers, leg.get("split_percent", default), leg)
     for ticket in version["tickets"]:
         check(ticket["id"] in covered, f"{trip['name']}: ticket {ticket['id']} covers no leg")
         add("tickets", D(ticket["price_per_person"]) * travellers,
-            ticket_split or ticket.get("split_percent", default))
+            ticket_split or ticket.get("split_percent", default), ticket)
     for stop in stops:
         if not stop["nights"]:
             continue
         if stop["nightly_rate"] is None:
             missing_prices += 1
         else:
-            add("stays", D(stop["nightly_rate"]) * stop["nights"], stop.get("split_percent", default))
+            add("stays", D(stop["nightly_rate"]) * stop["nights"], stop.get("split_percent", default), stop)
     nights = sum(s["nights"] for s in stops)
+    own = [s for s in stops if s.get("daily_spend_per_person") is not None]
+    for stop in own:
+        add("daily_spend", D(stop["daily_spend_per_person"]) * travellers * stop["nights"], default,
+            stop, "daily_spend_")
     if version["daily_spend_per_person"] is not None:
-        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * nights, default)
+        rest = nights - sum(s["nights"] for s in own)
+        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * rest, default,
+            version, "daily_spend_")
     for item in version["cost_items"]:
         amount = D(item["amount"]) * (travellers if item["per_person"] else 1)
-        if item["currency"] != trip["currency"]:
-            amount *= D(item["rate_to_trip_currency"])
-        add("cost_items", amount, item.get("split_percent", default))
+        add("cost_items", amount, item.get("split_percent", default), item)
+    for item in (i for stop in stops for i in stop.get("activities", [])):
+        if item.get("price") is None:
+            continue
+        amount = D(item["price"]) * (travellers if item.get("per_person", True) else 1)
+        add("activities", amount, item.get("split_percent", default), item)
 
     cost = {part: cents(sum((a for a, _ in rows), Decimal(0))) for part, rows in lines.items()}
     total = sum(cost.values(), Decimal(0))
+    if not lines["activities"]:
+        del cost["activities"]
     shares = [cents(sum((a * split[i] / 100 for rows in lines.values() for a, split in rows), Decimal(0)))
               for i in range(travellers - 1)]
     shares.append(total - sum(shares, Decimal(0)))
@@ -114,6 +143,7 @@ def calculate(trip, version, ticket_split=None):
         "shares": [str(cents(s)) for s in shares],
         "missing_prices": missing_prices,
         "missing_durations": missing_durations,
+        "unconverted": unconverted,
     }
     if trip["start_date"]:
         day = date.fromisoformat(trip["start_date"])
@@ -126,6 +156,27 @@ def calculate(trip, version, ticket_split=None):
         result["stops"] = dated
         result["home_arrive"] = (day + timedelta(days=legs[-1]["transit_nights"])).isoformat()
     return result
+
+
+def check_currencies():
+    """The three countries trip at each set of rates and with none (0013)."""
+    trip, answers, expected = (json.loads((FIXTURES / f"three-countries{part}.json").read_text(encoding="utf-8"))
+                               for part in ("", ".rates", ".expected"))
+    tables = {name: rate_table(answer, trip["currency"]) for name, answer in answers.items()}
+    versions = trip["options"][0]["versions"]
+    fields = ("cost", "shares", "unconverted")
+    actual = {}
+    for name in (*tables, "none"):
+        results = [calculate(trip, v, rates=tables.get(name)) for v in versions]
+        actual[name] = {
+            **{f"A{v['number']}": {f: r[f] for f in fields} for v, r in zip(versions, results)},
+            "difference": str(D(results[1]["cost"]["total"]) - D(results[0]["cost"]["total"])),
+        }
+    used = ("CAD", "NZD", "USD")
+    actual["saved_rates"] = {"date": answers["first"][0]["date"], "rates": {c: float(tables["first"][c]) for c in used}}
+    actual["rate_change"] = str(D(actual["second"]["A1"]["cost"]["total"]) - D(actual["first"]["A1"]["cost"]["total"]))
+    for key in sorted({*actual, *expected}):
+        check(actual.get(key) == expected.get(key), f"three countries: {key} is {json.dumps(actual.get(key))}")
 
 
 def chain(trip, version):
@@ -160,6 +211,32 @@ def check_fixtures():
                           f"{name} {key}: {field} is {actual.get(field)}, expected {value}")
         check(sorted(keys) == sorted(expected), f"{name}: expected file does not match versions")
     return trips
+
+
+def time_split(version, leave=None, home=None):
+    """Travelling, awake in places and asleep (0015)."""
+    travel = sum(leg["duration_minutes"] or 0 for leg in version["legs"])
+    nights = sum(s["nights"] for s in version["stops"])
+    away = nights + sum(leg["transit_nights"] for leg in version["legs"])
+    whole = away * 1440
+    if leave and home:
+        minutes = [int(t[:2]) * 60 + int(t[3:]) for t in (leave, home)]
+        whole += minutes[1] - minutes[0]
+    asleep = nights * 480
+    awake = whole - travel - asleep
+    share = (D(100 * travel) / (travel + awake)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    unsaid = sum("extra_minutes" not in leg and any(s["mode"] == "flight" for s in leg["segments"])
+                 for leg in version["legs"])
+    return {"trip_minutes": whole, "travel_minutes": travel, "awake_minutes": awake, "asleep_minutes": asleep,
+            "travel_share_percent": int(share), "flights_without_extra": unsaid}
+
+
+def check_time(europe):
+    v1, v2 = europe["options"][0]["versions"]
+    expected = json.loads((FIXTURES / "europe-2026.time.expected.json").read_text(encoding="utf-8"))
+    actual = {"A1": time_split(v1), "A2": time_split(v2), "A2 with times": time_split(v2, "11:00", "18:00")}
+    check(actual == expected, f"time expected file: got {json.dumps(actual)}")
+    check(actual["A2"]["awake_minutes"] - actual["A1"]["awake_minutes"] == 250, "TIME-6 example")
 
 
 def check_actions(europe):
@@ -333,7 +410,10 @@ def apply_activity_step(plan, step):
     if name == "stop.update":
         stop["nights"] = step["nights"]
         return
-    changes = {k: step[k] for k in ("name", "days", "day") if k in step}
+    fields = ("name", "days", "day", "price", "per_person", "currency", "rate_to_trip_currency", "split_percent")
+    changes = {k: step[k] for k in fields if k in step}
+    if changes.get("price") is not None:
+        check(changes["price"] >= 0, f"activities script: negative price {step}")
     if "days" in changes:
         check(changes["days"] >= 0 and changes["days"] * 2 % 1 == 0, f"activities script: bad days {step}")
     if changes.get("day") is not None:
@@ -376,14 +456,202 @@ def check_activities(trip, europe):
     check(second_day.isoformat() == "2026-05-19", "LIST-3 date example")
 
 
+def check_activity_prices(trip, europe):
+    """The priced steps, and the worked example quoted in LIST-9."""
+    script = json.loads((FIXTURES / "us-canada.activity-prices.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "us-canada.activity-prices.expected.json").read_text(encoding="utf-8"))
+    version = trip["options"][0]["versions"][0]
+    plan = [{"place": s["place"], "nights": s["nights"], "list": []} for s in version["stops"]]
+
+    def totals(stops):
+        priced = {**version, "stops": [{**s, "nightly_rate": None, "activities": s["list"]} for s in stops]}
+        result = calculate(trip, priced)
+        return {"activities": result["cost"].get("activities", "0.00"), "shares": result["shares"]}
+
+    saved = {}
+    for step in script:
+        label, base = step["step"], step.get("compare_with")
+        target = json.loads(json.dumps(saved[base])) if base else plan
+        for action in step["actions"]:
+            apply_activity_step(target, action)
+        actual = totals(target)
+        if base:
+            before = {i["name"]: i for s in saved[base] for i in s["list"]}
+            differs = [i["name"] for s in target for i in s["list"] if i["name"] in before
+                       and any(i.get(k) != before[i["name"]].get(k)
+                               for k in ("price", "per_person", "currency", "rate_to_trip_currency"))]
+            actual = {"activities": [totals(saved[base])["activities"], actual["activities"]],
+                      "cost_differs": differs}
+        check(actual == expected.get(label), f"activity prices step '{label}': got {json.dumps(actual)}")
+        saved[label] = json.loads(json.dumps(target))
+    check(sorted(expected) == sorted(saved), "activity prices expected file does not match the steps")
+
+    v2 = json.loads(json.dumps(europe["options"][0]["versions"][1]))
+    v2["stops"][1]["activities"] = [{"name": "Tickets", "price": 120}]
+    result = calculate(europe, v2)
+    check(result["cost"].get("activities") == "240.00" and result["cost"]["total"] == "34773.31"
+          and result["shares"] == ["17386.66", "17386.65"], f"LIST-9 example: {result['cost']} {result['shares']}")
+
+
+def weather_level(month):
+    if "weather_level" in month:
+        return month["weather_level"]
+    high, wet = month["avg_high_c"], month["wet_days"]
+    if high < 12 or high > 32 or wet > 12:
+        return "poor"
+    return "ideal" if 18 <= high <= 28 and wet <= 6 else "fair"
+
+
+def period(trip, version, when, departure):
+    """What leaving on a date means for a plan (WHEN-8)."""
+    dated = calculate({**trip, "start_date": departure}, version)
+    good = {"weather": "ideal", "crowds": "quiet", "cost": "low"}
+    bad = {"weather": "poor", "crowds": "busy", "cost": "high"}
+    result = {"home_arrive": dated["home_arrive"], "stops": [], "for": [], "against": [], "also_on": [],
+              "unknown_nights": {f: 0 for f in good}, "not_checked": [],
+              "flight_price_per_person": next((f["price_per_person"] for f in when["fares"]
+                                               if f["month"] == int(departure[5:7])), None)}
+    seen = set()
+
+    def overlapping(place, days):
+        return sorted((e for e in when["dated"] if e["place"] == place
+                       and any(e["from"] <= d <= e["to"] for d in days)), key=lambda e: (e["from"], e["name"]))
+
+    def place_entry(entry):
+        if entry["name"] in seen:
+            return
+        seen.add(entry["name"])
+        kind = entry["kind"]
+        if kind == "quiet" or (kind == "event" and entry.get("wanted")):
+            side = "for"
+        else:
+            side = "also_on" if kind == "event" else "against"
+        result[side].append({"place": entry["place"], "entry": entry["name"]})
+
+    for entry in overlapping(trip["home"], [departure]):
+        place_entry(entry)
+    for stop in dated["stops"]:
+        place = stop["place"]
+        info = when["places"].get(place, {"holiday_years": [], "months": {}})
+        first, last = date.fromisoformat(stop["arrive"]), date.fromisoformat(stop["depart"])
+        days = [first + timedelta(days=i) for i in range((last - first).days + 1)]
+        levels = {f: {} for f in good}
+        for night in days[:-1]:
+            month = info["months"].get(str(night.month), {})
+            found = {"weather": weather_level(month) if month else "unknown",
+                     "crowds": month.get("crowds", "unknown"), "cost": month.get("cost", "unknown")}
+            for factor, level in found.items():
+                levels[factor][level] = levels[factor].get(level, 0) + 1
+                result["unknown_nights"][factor] += level == "unknown"
+        result["stops"].append({**stop, **levels})
+        for factor in good:
+            for side, level in (("for", good[factor]), ("against", bad[factor])):
+                if levels[factor].get(level):
+                    result[side].append({"place": place, "factor": factor, "nights": levels[factor][level]})
+        for entry in overlapping(place, [d.isoformat() for d in days]):
+            place_entry(entry)
+        if any(d.year not in info["holiday_years"] for d in days) and place not in result["not_checked"]:
+            result["not_checked"].append(place)
+    for entry in overlapping(trip["home"], [dated["home_arrive"]]):
+        place_entry(entry)
+    for entry in when["dated"]:
+        if entry.get("wanted") and entry["name"] not in seen:
+            result["against"].append({"place": entry["place"], "entry": entry["name"]})
+    return result
+
+
+def check_when(europe):
+    """The worked periods, wanted event dates and weather sample in 0011."""
+    when = json.loads((FIXTURES / "europe-2026.when.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "europe-2026.when.expected.json").read_text(encoding="utf-8"))
+    version = europe["options"][0]["versions"][1]
+    for departure in when["departures"]:
+        actual = period(europe, version, when, departure)
+        for field in sorted(set(actual) | set(expected[departure])):
+            check(actual.get(field) == expected[departure].get(field),
+                  f"when {departure}: {field} is {json.dumps(actual.get(field))}")
+
+    wanted = {}
+    for entry in (e for e in when["dated"] if e.get("wanted")):
+        start = date.fromisoformat(entry["from"])
+        for back in range(-60, 61):
+            departure = (start - timedelta(days=back)).isoformat()
+            stops = calculate({**europe, "start_date": departure}, version)["stops"]
+            if any(s["place"] == entry["place"] and s["arrive"] <= entry["to"] and s["depart"] >= entry["from"]
+                   for s in stops):
+                wanted.setdefault(entry["name"], []).append(departure)
+    check({k: sorted(v) for k, v in wanted.items()} == expected["wanted_departures"],
+          f"WHEN-11 example: {wanted}")
+
+    daily = json.loads((FIXTURES / "open-meteo-sample.json").read_text(encoding="utf-8"))["daily"]
+    months = {}
+    for day, high, low, rain in zip(daily["time"], daily["temperature_2m_max"],
+                                    daily["temperature_2m_min"], daily["precipitation_sum"]):
+        months.setdefault(str(int(day[5:7])), []).append((day[:4], high, low, rain))
+    actual = {month: {"avg_high_c": round(sum(r[1] for r in rows) / len(rows), 1),
+                      "avg_low_c": round(sum(r[2] for r in rows) / len(rows), 1),
+                      "wet_days": round(sum(r[3] >= 5.0 for r in rows) / len({r[0] for r in rows}), 1)}
+              for month, rows in months.items()}
+    sample = json.loads((FIXTURES / "open-meteo-sample.expected.json").read_text(encoding="utf-8"))
+    check(actual == sample, f"WHEN-3 example: {actual}")
+
+    data = json.loads((FIXTURES / "eurostat-sample.json").read_text(encoding="utf-8"))
+    places = data["dimension"]["month"]["category"]["index"]
+    nights = [data["value"][str(places[f"M{m:02d}"])] for m in range(1, 13)]
+    levels = ["busy" if n >= 0.75 * max(nights) else "quiet" if n <= 0.40 * max(nights) else "moderate"
+              for n in nights]
+    wanted_levels = json.loads((FIXTURES / "eurostat-sample.expected.json").read_text(encoding="utf-8"))
+    check(levels == wanted_levels, f"WHEN-4 example: {levels}")
+
+
+def check_estimates(europe):
+    """The worked figures of 0012, and the example quoted in EST-1."""
+    given = json.loads((FIXTURES / "cost-estimates.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "cost-estimates.expected.json").read_text(encoding="utf-8"))
+    meals = {1: 75, 2: 110, 3: 150, 4: 195, 5: 235, 6: 280, "AU": 145}
+    extras = {1: 25, 2: 30, 3: 35, 4: 35, 5: 40, 6: 45, "AU": 25}
+    top_meals = {1: 120, 2: 180, 3: 230, 4: 290, 5: 365, 6: 415, "AU": 145}
+    top_extras = {1: 30, 2: 40, 3: 45, 4: 50, 5: 60, 6: 60, "AU": 25}
+    travel = {"flight": (250, "0.055"), "train": (20, "0.10"), "bus": (10, "0.07"), "car": (0, "0.15"), "boat": (40, "0.20")}
+
+    def nearest(value, step):
+        return int((value / step).quantize(Decimal(1), rounding=ROUND_HALF_UP) * step)
+
+    actual = {"places": {}, "journeys": {}}
+    for p in given["places"]:
+        group, city = p["group"], p.get("us_city")
+        scale = D(city["meals"]) / 92 if city else Decimal(1)
+        base = meals[group] * scale
+        daily = {"one_meal": base * D("0.58") + extras[group], "eat_out": base + extras[group],
+                 "splurge": top_meals[group] * scale + top_extras[group], "all_inclusive": D(extras[group])}
+        room = D(city["hotel"]) * D("1.15") if city else meals[group] * D("1.6")
+        actual["places"][p["name"]] = {**{k: nearest(v, 5) for k, v in daily.items()},
+                                       "nightly_rate": nearest(room * ceil(p["travellers"] / 2), 10),
+                                       "rate_currency": "USD" if city else "AUD"}
+    for j in given["journeys"]:
+        amount = sum((travel[s["mode"]][0] + D(travel[s["mode"]][1]) * s["km"] for s in j["segments"]), Decimal(0))
+        actual["journeys"][j["name"]] = nearest(amount, 10)
+    check(actual == expected, f"cost estimates: got {json.dumps(actual)}")
+
+    v2 = json.loads(json.dumps(europe["options"][0]["versions"][1]))
+    next(s for s in v2["stops"] if s["place"] == "rhodes")["daily_spend_per_person"] = 200
+    cost = calculate(europe, v2)["cost"]
+    check(cost["daily_spend"] == "9200.00" and cost["total"] == "35033.31", f"EST-1 example: {cost}")
+
+
 count = check_documents()
 trips = check_fixtures()
 europe = trips["europe-2026"]
 check_examples(europe)
 check_actions(europe)
+check_time(europe)
 check_share_page()
 check_activities(trips["us-canada"], europe)
+check_activity_prices(trips["us-canada"], europe)
 check_story(europe)
+check_currencies()
+check_when(europe)
+check_estimates(europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)

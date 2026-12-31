@@ -22,6 +22,8 @@ export interface FormSpec {
   submit: string;
   danger?: boolean;
   places?: { id: string; name: string }[];
+  /** Shown under the fields, for the values as they are now. */
+  extra?(values: Values): React.ReactNode;
   run(values: Values, changed: Set<string>): Promise<unknown> | unknown;
 }
 
@@ -96,11 +98,12 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose(): void 
               </label>
             );
           })}
+          {spec.extra?.(values)}
           {error && <Message kind="danger">{error}</Message>}
         </div>
         <div className="hp-dialog__actions">
           <button type="button" className="hp-button hp-button--quiet" onClick={onClose}>Cancel</button>
-          <button type="submit" className={`hp-button ${spec.danger ? 'hp-button--danger' : 'hp-button--primary'}`} disabled={busy}>{spec.submit}</button>
+          <button type="submit" className={`hp-button ${spec.danger ? 'hp-button--danger' : 'hp-button--primary'}`} disabled={busy}>{busy ? 'Working…' : spec.submit}</button>
         </div>
       </form>
     </Dialog>

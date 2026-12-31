@@ -50,11 +50,17 @@ must be running.
 3. Save the file. Quit Claude completely (right click its icon by the clock, then **Quit**) and open
    it again.
 4. Ask it something, such as "What trips do I have in the holiday planner?" and allow the tool when
-   it asks.
+   it asks. If it offers to always allow a tool, choosing that stops it asking again.
 
-Claude changes drafts and adds things straight away, and you see them in the planner. Saving,
-discarding, deleting and changing anything outside a draft waits until you press **Confirm** in the
-planner. What Claude reads, including your trips, is sent to the service it runs on.
+To start a trip, just describe it. For example: "I want a 3 week trip from Melbourne: LA with
+Disneyland, then Dallas, New York, Niagara Falls, Toronto, Banff and Vancouver. Research things to do
+and how long to stay in each, and put it in the planner." Then keep refining it by asking, or by hand.
+
+Claude changes, saves and deletes straight away, and you see it in the planner. What it deleted or
+overwrote is listed there under **Removed or replaced by the assistant** (on the trip and its plan) and
+**Deleted by the assistant** (on the home page), with a **Put back** button. It puts a rough estimate
+against every price it cannot source. A price you typed yourself stays unless you ask Claude to change
+it. What Claude reads, including your trips, is sent to the service it runs on.
 
 If it does not connect:
 
@@ -65,6 +71,36 @@ If it does not connect:
   Config** opens. Look for `claude_desktop_config.json` under
   `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude` and edit that one.
 - Claude keeps its connection logs in `%APPDATA%\Claude\logs`.
+
+## Bring in a Gemini chat or a report
+
+To start a new trip from a chat, choose **New trip from a conversation** on the home page. To add to
+a trip you already have, open it and find **Conversations and research**. Add a chat with its
+**Gemini link** (in Gemini, share the chat and copy the public link), by pasting text, or, on the
+trip's page, by uploading a `.md` or `.txt` file.
+Anyone with a share link can read the chat, so delete the link in Gemini afterwards. Then ask Claude
+something like "Make a trip from the chat in the Japan trip". You can also give Claude the link
+itself and ask it to import it.
+
+Reading a link uses a second small container with its own browser. It cannot read your trips. The
+first build downloads a browser, so it takes longer.
+
+## Present from your phone
+
+The app is only reachable from the computer it runs on. To open a presentation on your phone or
+another device at home, and give feedback from it, turn on home network sharing once. In PowerShell,
+find this computer's home network address with `ipconfig` (the "IPv4 Address" line). Put it in a file
+named `.env` in this folder:
+
+```
+PRESENT_BIND=192.168.x.x
+```
+
+Then run `docker compose up -d`. In the app, press **Present**, open "Open on a phone or another
+device at home" and scan the code. If Windows asks whether Docker may accept connections, allow it on
+private networks. Only presenting and feedback are offered to other devices, and only with that link.
+If the computer's address changes, update `.env`; the app does not start with an address the computer
+does not have.
 
 ## Test casting to the TV
 

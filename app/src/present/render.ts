@@ -1,5 +1,6 @@
 // Draws a presentation from its story data (specs/0009). Plain DOM with no framework, so the same
 // code can draw on a TV's old browser: no newer methods such as replaceChildren or flatMap.
+import { REACTIONS } from '../core/feedback.ts';
 import type { PointProps } from '../core/mapdata.ts';
 import type { ComparisonScreen, Figures, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
@@ -14,6 +15,11 @@ export interface PresentationOptions {
 export interface Position {
   screen: number;
   screens: number;
+  kind: Screen['screen'];
+  /** The place a stop screen is about. */
+  place?: string;
+  /** That place's name. */
+  title?: string;
   /** Legs drawn so far on the route screen, out of `steps`. */
   step: number;
   steps: number;
@@ -41,7 +47,7 @@ const days = (n: number) => plural(n, 'day');
 const stat = (value: string, label: string) => el('div', 'hp-story__stat', el('strong', '', value), el('span', '', label));
 
 export function createPresentation(container: HTMLElement, story: Story, options: PresentationOptions) {
-  const screens: Screen[] = story.screens;
+  let screens: Screen[] = story.screens;
   const legs = story.map.features.length ? (screens[1] as { legs: unknown[] }).legs.length : 0;
   let current = 0;
   let step = options.reducedMotion ? legs : 0;
@@ -50,7 +56,18 @@ export function createPresentation(container: HTMLElement, story: Story, options
   container.appendChild(root);
 
   const stepsHere = () => (screens[current].screen === 'route' ? legs : 0);
-  const position = (): Position => ({ screen: current, screens: screens.length, step: stepsHere() ? step : 0, steps: stepsHere() });
+  const position = (): Position => {
+    const here = screens[current];
+    return {
+      screen: current,
+      screens: screens.length,
+      kind: here.screen,
+      place: here.screen === 'stop' ? story.stops[here.number - 1].place : undefined,
+      title: here.screen === 'stop' ? here.place : undefined,
+      step: stepsHere() ? step : 0,
+      steps: stepsHere(),
+    };
+  };
 
   const points = story.map.features.filter((f) => f.geometry.type === 'Point');
   const lines = story.map.features.filter((f) => f.geometry.type === 'LineString');
@@ -173,10 +190,9 @@ export function createPresentation(container: HTMLElement, story: Story, options
       add(...numbers(screen));
     } else {
       box.className += ' hp-story__screen--centred';
-      const said = { love: 'Love it', unsure: 'Not sure', change: 'Change it' };
       add(el('h1', 'hp-story__title', 'What do you think?'),
         screen.feedback && el('ul', 'hp-story__list', ...screen.feedback.map((f) =>
-          el('li', '', `${f.traveller} on ${f.about}: ${[f.reaction && said[f.reaction], f.note].filter(Boolean).join('. ')}`))));
+          el('li', '', `${f.traveller} on ${f.about}: ${[f.reaction && REACTIONS[f.reaction], f.note].filter(Boolean).join('. ')}`))));
     }
   }
 
@@ -248,6 +264,11 @@ export function createPresentation(container: HTMLElement, story: Story, options
       }, 1200);
     },
     position,
+    /** Takes newer data for the same screens, such as after feedback was given. */
+    update(next: Story) {
+      screens = next.screens;
+      if (screens[current].screen === 'wrap_up') draw();
+    },
     destroy() {
       stopPlaying();
       window.removeEventListener('resize', resized);

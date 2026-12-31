@@ -1,0 +1,26 @@
+{
+ "A1": {
+  "trip_minutes": 44640,
+  "travel_minutes": 4515,
+  "awake_minutes": 26205,
+  "asleep_minutes": 13920,
+  "travel_share_percent": 15,
+  "flights_without_extra": 6
+ },
+ "A2": {
+  "trip_minutes": 44640,
+  "travel_minutes": 4265,
+  "awake_minutes": 26455,
+  "asleep_minutes": 13920,
+  "travel_share_percent": 14,
+  "flights_without_extra": 7
+ },
+ "A2 with times": {
+  "trip_minutes": 45060,
+  "travel_minutes": 4265,
+  "awake_minutes": 26875,
+  "asleep_minutes": 13920,
+  "travel_share_percent": 14,
+  "flights_without_extra": 7
+ }
+}

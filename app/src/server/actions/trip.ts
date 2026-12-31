@@ -6,7 +6,7 @@ import { emptyLeg, emptyPlan, type Leg, type TransportOption, type Trip } from '
 import { fail } from '../errors.ts';
 import { nextId, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { addPlace, at, getOption, getPlace, placeRef, resolvePlace, setFigure, type Ctx } from './context.ts';
+import { addPlace, at, getOption, getPlace, placeRef, resolvePlace, changeFigure, type Ctx } from './context.ts';
 
 export interface TripAction {
   input: z.ZodObject;
@@ -34,7 +34,7 @@ const equalSplit = (count: number) => {
 
 const hasVersions = (trip: Trip) => trip.options.some((o) => o.versions.length > 0);
 
-function setHome(trip: Trip, home: string | null) {
+export function setHome(trip: Trip, home: string | null) {
   if (home === trip.home) return;
   if (hasVersions(trip) && trip.home !== null) fail('Home cannot change once a version is saved');
   for (const option of trip.options) {
@@ -100,8 +100,7 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
   }
   for (const field of ['duration_minutes', 'price_per_person'] as const) {
     const given = input[field] !== undefined;
-    if (given) target[field] = input[field]!;
-    if (given) setFigure(ctx, target, field, target[field], input);
+    if (given) changeFigure(ctx, target, field, input[field]!, input);
     else if ((input.source !== undefined || input.checked_on !== undefined) && target[field] !== null) {
       // A new source or date for a figure that stays as it is does not confirm it.
       const current = target.provenance?.[field];
@@ -212,9 +211,20 @@ export const tripActions: Record<string, TripAction> = {
     trip.chosen = null;
   }),
 
-  'conversation.add': action({ title: s.name, text: z.string().min(1).max(2_000_000), source_link: z.string().max(2000).optional() }, (ctx, trip, input) => {
+  // A share link is read into the text before this runs (see server/share.ts).
+  'conversation.add': action({
+    title: z.string().max(100_000).optional(),
+    text: z.string().max(2_000_000).optional().describe('The conversation, kept exactly as given'),
+    share_link: z.string().max(2000).optional().describe('A public Gemini share link to read, instead of text'),
+    source_link: z.string().max(2000).optional(),
+  }, (ctx, trip, input) => {
+    const { text, source_link } = input;
+    if (!text?.trim()) fail('Give the text of the conversation, or a Gemini share link');
+    const firstLine = text!.split('\n').map((line) => line.replace(/^[#>*\s-]+/, '').trim()).find(Boolean)!;
+    const given = input.title?.trim() || firstLine;
+    const title = given.replace(/\s+/g, ' ').slice(0, 100);
     const id = nextId('c', trip.conversations);
-    trip.conversations.push({ id, ...input, added_at: ctx.now.toISOString() });
+    trip.conversations.push({ id, title, text: text!, ...(source_link ? { source_link } : {}), added_at: ctx.now.toISOString() });
     return { conversation: id };
   }),
   'conversation.remove': action({ conversation: s.name }, (_ctx, trip, input) => {
