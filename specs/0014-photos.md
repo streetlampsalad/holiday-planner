@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: PIC-10, PIC-11, PIC-12
+
 ## Goal
 
 A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
@@ -149,6 +151,60 @@ and kept in the same ways (PIC-2 to PIC-7). It goes with its name and the place 
 
 - **Accept:** with a stand-in source, naming a leg's highlight finds it a photo, which its highlight
   screen shows, and the user can change it from the leg.
+
+### PIC-10 Understands how items are named [Decided]
+
+On 31 December 2026 the owner used the app with a real trip and found many items without a photo.
+Items are named as a person writes them, not as an article is titled, so the app reads a name like this:
+
+- What is in brackets is left out. A name joined by a comma, "and", "or" or the like holds several
+  things, and each is looked for in its order. "CN Tower, downtown and waterfront" shows the CN Tower.
+- Words for what is done there are left off either end: "Niagara Falls day trip" is Niagara Falls. So
+  is where it is said to be, when the rest finds nothing: "Rams NFL game at SoFi Stadium" shows the stadium.
+- A name that another article is known by finds that article, such as "Lakers". It must still be near
+  the place, name the place, or be a name of its own in several words (PIC-3).
+- A thing that says no more than the place, such as "Banff town" at Banff, comes after the others.
+- When a name has one telling word and no article fits, a picture on Commons named with that word and
+  the place will do: "Poutine quest" in Montréal shows a poutine there. With two telling words, leaving
+  one off could show something else entirely, so nothing is shown.
+- A photo found for an item that is only the place's own photo again is looked for once more, and so
+  is everything that had no photo before this.
+
+- **Accept:** with recorded answers from the photo source, the names in
+  [photo-names.json](fixtures/photo-names.json) find the pictures listed there, and those listed as
+  having none find none.
+
+### PIC-11 A busy source holds nothing up [Decided]
+
+Wikimedia's search is often too busy to answer, while looking articles up by their title works. The
+owner saw this as an error, and as photos that never came.
+
+- Missing photos are first looked for by title, up to 50 titles in one request. Only what that does not
+  find is searched for.
+- A search that is too busy puts that one item off. The others go on, and it is tried again within
+  two minutes.
+- When a person or the assistant looks for a photo, a busy source is asked again for a few seconds, and
+  does not wait behind the background's own looking. If the search still does not answer, the pictures in the
+  article of that name are offered.
+- If there is still nothing, the message is in the app's own words, says what to do, and never
+  repeats the source's.
+
+- **Accept:** with a source whose search is always too busy, a trip's places and activities that have
+  an article of their name all get photos, with fewer requests than there are photos.
+- **Accept:** with such a source, searching by hand still offers pictures, and for words that have no
+  article gives a message of the app's own.
+- **Accept:** when the search is too busy once, searching by hand gives its results with no error.
+
+### PIC-12 Good words to search for [Decided]
+
+The photo dialog of an item starts with words that fit it, not its whole name, and shows pictures for them
+at once when the item has no photo yet. When its name holds several things, each is a button that
+searches for it. A single word gets the place's name too, as in "Poutine Montréal". The user can
+always type other words.
+
+- **Accept:** opening the photo of "CN Tower, downtown and waterfront" at Toronto searches for "CN
+  Tower" and offers "waterfront Toronto" as a button; pressing it searches for that.
+- **Accept:** opening an item that has a photo searches for nothing until asked.
 
 ## Not included
 
