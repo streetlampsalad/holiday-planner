@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: SHOW-21, SHOW-22
-
 ## Goal
 
 Show a trip on the TV in a way that is good to look at, and keep what the second traveller thinks
