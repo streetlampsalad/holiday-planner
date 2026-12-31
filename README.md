@@ -66,6 +66,19 @@ If it does not connect:
   `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude` and edit that one.
 - Claude keeps its connection logs in `%APPDATA%\Claude\logs`.
 
+## Bring in a Gemini chat or a report
+
+To start a new trip from a chat, choose **New trip from a conversation** on the home page. To add to
+a trip you already have, open it and find **Conversations and research**. Add a chat with its
+**Gemini link** (in Gemini, share the chat and copy the public link), by pasting text, or, on the
+trip's page, by uploading a `.md` or `.txt` file.
+Anyone with a share link can read the chat, so delete the link in Gemini afterwards. Then ask Claude
+something like "Make a trip from the chat in the Japan trip". You can also give Claude the link
+itself and ask it to import it.
+
+Reading a link uses a second small container with its own browser. It cannot read your trips. The
+first build downloads a browser, so it takes longer.
+
 ## Test casting to the TV
 
 This puts a test page with a clock on your TV, to prove that casting works before presenting is built

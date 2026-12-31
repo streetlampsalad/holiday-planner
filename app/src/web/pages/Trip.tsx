@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
+import { Conversations } from '../components/Conversations.tsx';
 import { FeedbackList } from '../components/Feedback.tsx';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
@@ -131,6 +132,9 @@ export function TripPage({ id }: { id: string }) {
         {[trip.home ? `Leaving from ${placeName(trip.home)}` : 'Home not set', trip.start_date ? `from ${day(trip.start_date)}` : 'no start date', trip.length_limit_nights !== null && `up to ${nights(trip.length_limit_nights)}`, trip.travellers.join(' and ')].filter(Boolean).join(' · ')}
       </p>
       {problem && <Message kind="danger">{problem}</Message>}
+      {trip.conversations.length > 0 && trip.options.every((o) => !o.versions.length && !o.plan.stops.length) && (
+        <Message>Your conversation is saved with this trip. Next, ask in the Claude desktop app: "Make a plan for the trip {trip.name} from its conversation." The stops appear here as Claude adds them.</Message>
+      )}
       <Requests trip={trip} onAnswered={(decision, action) => {
         if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
         else void reload();
@@ -189,6 +193,7 @@ export function TripPage({ id }: { id: string }) {
           </ul>
           <div><button type="button" className="hp-button hp-button--compact" onClick={() => setForm(noteForm('Trip note', '', (text) => send('note.add', { text })))}><Icon name="plus" />Add a note</button></div>
         </section>
+        <Conversations trip={trip} onChange={() => void reload()} />
       </div>
       {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
     </div>

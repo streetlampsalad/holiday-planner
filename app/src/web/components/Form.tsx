@@ -100,7 +100,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose(): void 
         </div>
         <div className="hp-dialog__actions">
           <button type="button" className="hp-button hp-button--quiet" onClick={onClose}>Cancel</button>
-          <button type="submit" className={`hp-button ${spec.danger ? 'hp-button--danger' : 'hp-button--primary'}`} disabled={busy}>{spec.submit}</button>
+          <button type="submit" className={`hp-button ${spec.danger ? 'hp-button--danger' : 'hp-button--primary'}`} disabled={busy}>{busy ? 'Working…' : spec.submit}</button>
         </div>
       </form>
     </Dialog>

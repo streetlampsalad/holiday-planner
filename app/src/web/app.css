@@ -20,6 +20,7 @@
 .row-button { display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--space-2); border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; }
 .details { display: grid; gap: var(--space-3); margin-left: var(--space-4); padding: var(--space-3); border-left: var(--size-border-strong) solid var(--color-border-subtle); }
 .section { display: grid; gap: var(--space-2); }
+.conversation-text { max-height: var(--size-panel); overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-caption); }
 
 .map { position: absolute; inset: 0; }
 .map__legend { position: absolute; left: var(--space-3); bottom: var(--space-3); }

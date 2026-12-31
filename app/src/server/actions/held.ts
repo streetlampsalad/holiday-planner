@@ -102,7 +102,7 @@ export function describe(trip: Trip, action: string, input: Input): string {
     case 'option.rename': return `Rename option ${shown(input.option)} from ${quote(option?.name ?? '')} to ${quote(String(input.name))}`;
     case 'option.choose': return `Choose option ${shown(input.option)}, ${quote(option?.name ?? '')}`;
     case 'option.reopen': return 'Reopen the choice between options';
-    case 'conversation.add': return `Added the conversation ${quote(String(input.title))}`;
+    case 'conversation.add': return 'Added a conversation';
     case 'conversation.remove': return `Remove the conversation ${quote(conversation())}`;
     case 'feedback.add': return `Added a comment for ${shown(input.traveller)}`;
     case 'feedback.resolve': return `Mark ${feedback()} as done`;

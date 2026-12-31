@@ -212,9 +212,20 @@ export const tripActions: Record<string, TripAction> = {
     trip.chosen = null;
   }),
 
-  'conversation.add': action({ title: s.name, text: z.string().min(1).max(2_000_000), source_link: z.string().max(2000).optional() }, (ctx, trip, input) => {
+  // A share link is read into the text before this runs (see server/share.ts).
+  'conversation.add': action({
+    title: z.string().max(100_000).optional(),
+    text: z.string().max(2_000_000).optional().describe('The conversation, kept exactly as given'),
+    share_link: z.string().max(2000).optional().describe('A public Gemini share link to read, instead of text'),
+    source_link: z.string().max(2000).optional(),
+  }, (ctx, trip, input) => {
+    const { text, source_link } = input;
+    if (!text?.trim()) fail('Give the text of the conversation, or a Gemini share link');
+    const firstLine = text!.split('\n').map((line) => line.replace(/^[#>*\s-]+/, '').trim()).find(Boolean)!;
+    const given = input.title?.trim() || firstLine;
+    const title = given.replace(/\s+/g, ' ').slice(0, 100);
     const id = nextId('c', trip.conversations);
-    trip.conversations.push({ id, ...input, added_at: ctx.now.toISOString() });
+    trip.conversations.push({ id, title, text: text!, ...(source_link ? { source_link } : {}), added_at: ctx.now.toISOString() });
     return { conversation: id };
   }),
   'conversation.remove': action({ conversation: s.name }, (_ctx, trip, input) => {

@@ -174,6 +174,16 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await press(page, 'Remove Nara Park');
   await saved('place.remove');
 
+  const research = page.getByRole('region', { name: 'Conversations and research' });
+  await research.getByRole('button', { name: 'Paste text' }).click();
+  await fill(page, 'Conversation or report', '# Japan chat\nTokyo first.');
+  await submit(page, 'Add');
+  await research.getByRole('button', { name: 'Read' }).click();
+  await expect(research.getByText('Tokyo first.')).toBeVisible();
+  await press(page, 'Remove Japan chat');
+  await submit(page, 'Remove');
+  await saved('conversation.remove');
+
   // The trip itself.
   await page.getByRole('link', { name: 'Holiday Planner' }).click();
   await press(page, 'Archive');
@@ -183,7 +193,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page.getByText('No trips yet.')).toBeVisible();
 
   const all = (await app.get('/api/actions')).map((a: any) => a.name);
-  const later = /^(conversation|feedback)\.|^place\.(set|remove)_photo$/;
+  const later = /^feedback\.|^place\.(set|remove)_photo$/;
   expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
 });
 
