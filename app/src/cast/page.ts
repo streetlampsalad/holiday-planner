@@ -1,11 +1,18 @@
 // The page the cast test puts on the TV. It must run on Chromium 68, a 2020 TV's browser, so it uses
 // only old syntax and layout. It tells the computer what it sees every few seconds.
+import { readFileSync } from 'node:fs';
+
+// A Cast device draws black where a page sets no background, so the page has to set its colours.
+const tokens = readFileSync(new URL('../../../design-system/tokens.css', import.meta.url), 'utf8');
+
 export const testPage = (everyMs: number) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Holiday Planner cast test</title>
 <style>
+${tokens}
+  html { background: var(--color-surface-page); color: var(--color-text-primary); }
   body { margin: 0; padding: 8vh 6vw; font-family: sans-serif; font-size: 3vw; text-align: center; }
   h1 { font-size: 4vw; }
   #clock { font-size: 14vw; margin: 4vh 0; font-variant-numeric: tabular-nums; }

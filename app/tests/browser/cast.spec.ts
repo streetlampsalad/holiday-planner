@@ -22,3 +22,23 @@ test('SHOW-14: the test page shows a changing clock, the screen size and the eng
     server.closeAllConnections();
   }
 });
+
+test('SHOW-14: the test page can be read on a screen that is black where a page sets nothing', async ({ page }) => {
+  const server = testPageServer('abc123', 60_000, () => {});
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // A Cast device's own background.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 1 } });
+    await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/t/abc123`);
+    await expect(page.locator('#clock')).toBeVisible();
+    const shown = await page.screenshot();
+    await page.addStyleTag({ content: 'body { visibility: hidden; }' });
+    // With nothing to tell them apart, the words were the colour of the screen.
+    expect((await page.screenshot()).equals(shown)).toBe(false);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+});

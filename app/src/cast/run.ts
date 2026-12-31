@@ -2,7 +2,7 @@
 // loads and stays, and say in plain words what happened.
 import { randomBytes } from 'node:crypto';
 import { CastDevice, CastError, DASHCAST, type ReceiverApp } from './device.ts';
-import { CAST_PORT, clues, findCastDevices } from './find.ts';
+import { CAST_PORT, clues, findCastDevices, nameOf } from './find.ts';
 import { testPageServer, type PageReport } from './server.ts';
 
 export interface CastTest {
@@ -14,6 +14,9 @@ export interface CastTest {
   stop?: AbortSignal;
   port?: number;
   castPort?: number;
+  /** Where devices are asked their names, and how they are found. */
+  infoPort?: number;
+  scan?: typeof findCastDevices;
   stayMs?: number;
   connectMs?: number;
   loadMs?: number;
@@ -22,14 +25,18 @@ export interface CastTest {
 
 const minutes = (ms: number) => `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 
-async function chooseDevice({ ownAddress, tvAddress, castPort = CAST_PORT, log }: CastTest) {
+async function chooseDevice({ ownAddress, tvAddress, castPort = CAST_PORT, infoPort, scan = findCastDevices, log }: CastTest) {
   if (tvAddress) return tvAddress;
   log(`Looking for Cast devices near ${ownAddress}...`);
-  const found = await findCastDevices(ownAddress, castPort);
+  const found = await scan(ownAddress, castPort);
   if (found.length === 1) return found[0];
-  throw new CastError(found.length
-    ? `More than one Cast device answered: ${found.join(', ')}. Set TV_ADDRESS to the TV's address and run again.`
-    : "No Cast device answered. Turn the TV on, find its address in its network settings, set TV_ADDRESS to it and run again.");
+  if (!found.length) throw new CastError("No Cast device answered. Turn the TV on, find its address in its network settings, set TV_ADDRESS to it and run again.");
+  const names = await Promise.all(found.map((address) => nameOf(address, infoPort)));
+  throw new CastError(`More than one Cast device answered:
+${found.map((address, i) => `  ${address}  ${names[i] ?? '(no name given)'}`).join('\n')}
+Run again with the TV's address, for example:
+  docker compose run --rm -e TV_ADDRESS=${found[0]} --service-ports cast
+If you cannot tell which is the TV, its network settings show its address.`);
 }
 
 export async function runCastTest(test: CastTest): Promise<boolean> {
