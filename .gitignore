@@ -1,5 +1,9 @@
 node_modules/
 dist/
+# Except the plugin file, which is committed so it is there after a pull (AI-15).
+!/dist/
+/dist/*
+!/dist/holiday-planner.plugin
 test-results/
 data/
 *.trip.json

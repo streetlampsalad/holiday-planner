@@ -1,0 +1,7 @@
+{
+  "name": "holiday-planner",
+  "displayName": "Holiday Planner",
+  "version": "1.0.0",
+  "description": "Read and change the trips in the holiday planner running on this computer. Needs Docker Desktop and the planner started.",
+  "author": { "name": "Holiday Planner" }
+}

@@ -1,6 +1,8 @@
 .git
 **/node_modules
 **/dist
+# The plugin file is committed, and the tests read it.
+!dist/holiday-planner.plugin
 **/test-results
 data
 *.trip.json
