@@ -165,5 +165,5 @@ timeout needs to be long.
 
 ## Not included
 
-Exporting slides, PDF or video, publishing to the internet, access from away from home, the TV's own browser, live
-following on several devices, music and photo galleries.
+Exporting slides, PDF or video, publishing to the internet, access from away from home, the TV's own
+browser, live following on several devices, music and photo galleries.
