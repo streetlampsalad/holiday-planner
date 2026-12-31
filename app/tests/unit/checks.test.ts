@@ -30,6 +30,22 @@ test('PLAT-5: removing the only test for an approved requirement fails traceabil
   rmSync(dir, { recursive: true });
 });
 
+test('PLAT-5: a requirement listed as not built yet needs no test, and an unknown ID on the list fails', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hp-trace-'));
+  mkdirSync(join(dir, 'specs'));
+  mkdirSync(join(dir, 'tests'));
+  const spec = (later: string) => writeFileSync(join(dir, 'specs/1.md'), `Status: Approved\n\nNot built yet: ${later}\n\n### AB-1 One [Decided]\n\n- **Accept:** x\n\n### AB-2 Two [Decided]\n\n- **Accept:** y\n`);
+  writeFileSync(join(dir, 'tests/a.test.ts'), "test('AB-1: works', () => {});\n");
+  const run = () => node(path('../../scripts/traceability.mjs'), join(dir, 'specs'), join(dir, 'tests'));
+  spec('AB-2');
+  expect(run()).toMatchObject({ status: 0, stdout: '1 approved requirements, each with a test (1 more not built yet)\n' });
+  spec('AB-2, AB-9');
+  expect(run()).toMatchObject({ status: 1, stdout: '1.md: "Not built yet" names AB-9, which it does not define\n' });
+  spec('');
+  expect(run()).toMatchObject({ status: 1, stdout: 'AB-2 (1.md) has no test\n' });
+  rmSync(dir, { recursive: true });
+});
+
 test('PLAT-6: no colour value is written in the app outside the design tokens', () => {
   const result = node(path('../../../design-system/checks/static.mjs'), '--scan', path('../../src'));
   expect(result.stdout + result.stderr).not.toContain('FAIL');
