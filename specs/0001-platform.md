@@ -23,6 +23,9 @@ All trip data is stored in one Docker volume. The app is reachable only from the
 except the presenting port, and only when the user turns that on
 ([SHOW-7](0009-presenting.md)). There are no logins. Trip data leaves the computer only through an assistant the user connects.
 The app fetches exchange rates, which sends nothing about a trip ([FX-3](0013-currencies.md)).
+When the user or the assistant asks for weather, crowd figures, school holidays or park hours
+([0011](0011-when-to-go.md)), a place's coordinates, country, region or park is sent to the service
+asked.
 
 - **Accept:** create a trip, run `docker compose down` then `up -d --wait`: the trip is still there.
 - **Accept:** with default settings every published port is bound to `127.0.0.1`.
