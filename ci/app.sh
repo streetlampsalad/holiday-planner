@@ -14,7 +14,7 @@ compose --profile verify build
 compose run --rm verify
 
 echo "PLAT-1: docker compose up starts the app and it answers"
-compose up -d --wait app
+compose up -d --wait
 curl -fsS "$url/api/health"
 echo
 curl -fsS -X POST "$url/api/actions/trip.create" -H 'content-type: application/json' \
@@ -33,10 +33,14 @@ answers="$({
 grep -q 'Kept across a restart' <<<"$answers"
 grep -q '"draft_save"' <<<"$answers"
 
+echo "AI-9: the app reaches the reader, and the reader's browser starts"
+compose exec -T app node -e "fetch(process.env.READER_URL + '/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+compose exec -T reader node --input-type=module -e "import { chromium } from 'playwright-core'; await (await chromium.launch()).close()"
+
 echo "PLAT-2: published on this computer only, and the trip is still there after a restart"
 compose port app 8080 | grep -q '^127\.0\.0\.1:'
 compose down
-compose up -d --wait app
+compose up -d --wait
 curl -fsS "$url/api/trips" | grep -q 'Kept across a restart'
 curl -fsS "$url/" | grep -q '<div id="root">'
 curl -fsS "$url/api/places?q=Salzburg" | grep -q 'Salzburg'
