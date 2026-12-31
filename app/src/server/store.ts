@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Trip } from '../core/types.ts';
+import type { Kept } from './actions/removed.ts';
 
 export class Store {
   private db: DatabaseSync;
@@ -11,6 +12,7 @@ export class Store {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
     this.db.exec('CREATE TABLE IF NOT EXISTS trips (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT');
+    this.db.exec('CREATE TABLE IF NOT EXISTS kept (id TEXT PRIMARY KEY, trip TEXT NOT NULL, data TEXT NOT NULL) STRICT');
   }
 
   all(): Trip[] {
@@ -28,6 +30,29 @@ export class Store {
 
   delete(id: string): void {
     this.db.prepare('DELETE FROM trips WHERE id = ?').run(id);
+  }
+
+  /** What an assistant removed or replaced, newest first (specs/0007, AI-11). */
+  allKept(): Kept[] {
+    return this.db.prepare('SELECT data FROM kept ORDER BY rowid DESC').all().map((row) => JSON.parse(row.data as string) as Kept);
+  }
+
+  getKept(id: string): Kept | undefined {
+    const row = this.db.prepare('SELECT data FROM kept WHERE id = ?').get(id);
+    return row ? (JSON.parse(row.data as string) as Kept) : undefined;
+  }
+
+  keep(kept: Kept): void {
+    this.db.prepare('INSERT INTO kept (id, trip, data) VALUES (?, ?, ?)').run(kept.id, kept.trip, JSON.stringify(kept));
+  }
+
+  dropKept(id: string): void {
+    this.db.prepare('DELETE FROM kept WHERE id = ?').run(id);
+  }
+
+  /** Nothing of a trip the person deleted is kept. */
+  forget(trip: string): void {
+    this.db.prepare('DELETE FROM kept WHERE trip = ?').run(trip);
   }
 
   transaction<T>(work: () => T): T {

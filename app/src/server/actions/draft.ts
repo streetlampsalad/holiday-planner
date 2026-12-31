@@ -7,7 +7,7 @@ import { clone, emptyLeg, emptyPlan, type Activity, type CostItem, type Draft, t
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { at, getOption, getPlace, placeRef, resolvePlace, setDailySpend, setFigure, type Ctx } from './context.ts';
+import { at, changeFigure, getOption, getPlace, keepTyped, placeRef, resolvePlace, setDailySpend, setFigure, type Ctx } from './context.ts';
 
 export interface DraftAction {
   input: z.ZodObject;
@@ -74,8 +74,8 @@ export const draftActions: Record<string, DraftAction> = {
     const index = input.at === undefined ? plan.stops.length : input.at - 1;
     if (index > plan.stops.length) fail(`There is no position ${input.at}`);
     const before = chain(trip.home, plan);
-    const stop: Stop = { place, nights: input.nights, nightly_rate: input.nightly_rate ?? null };
-    setFigure(ctx, stop, 'nightly_rate', stop.nightly_rate, input);
+    const stop: Stop = { place, nights: input.nights, nightly_rate: null };
+    changeFigure(ctx, stop, 'nightly_rate', input.nightly_rate ?? null, input);
     plan.stops.splice(index, 0, stop);
     relink(plan, before, trip.home);
     return `Added ${nameOf(trip, place)}`;
@@ -105,8 +105,7 @@ export const draftActions: Record<string, DraftAction> = {
       stop.nights = input.nights;
     }
     if (input.nightly_rate !== undefined) {
-      stop.nightly_rate = input.nightly_rate;
-      setFigure(ctx, stop, 'nightly_rate', stop.nightly_rate, input);
+      changeFigure(ctx, stop, 'nightly_rate', input.nightly_rate, input);
       what.push('nightly rate');
     }
     setSplit(trip, stop, input.split_percent);
@@ -156,8 +155,7 @@ export const draftActions: Record<string, DraftAction> = {
     const ticket = plan.tickets.find((t) => t.id === input.ticket) ?? fail(`There is no ticket ${input.ticket}`);
     if (input.name) ticket.name = input.name;
     if (input.price_per_person !== undefined) {
-      ticket.price_per_person = input.price_per_person;
-      setFigure(ctx, ticket, 'price_per_person', ticket.price_per_person, input);
+      changeFigure(ctx, ticket, 'price_per_person', input.price_per_person, input);
     }
     setSplit(trip, ticket, input.split_percent);
     if (input.legs) cover(trip, plan, ticket.id, input.legs);
@@ -181,6 +179,11 @@ export const draftActions: Record<string, DraftAction> = {
   }),
   'cost.update': action({ cost: s.position, ...z.strictObject(costShape).partial().shape }, (ctx, trip, plan, input) => {
     const item = at(plan.cost_items, input.cost, 'cost');
+    // What the figure comes to also depends on who it is for, its currency and the rate.
+    const differs = (key: 'amount' | 'per_person' | 'currency' | 'rate_to_trip_currency') => input[key] !== undefined && input[key] !== item[key];
+    const reworked = differs('per_person') || differs('currency') || differs('rate_to_trip_currency');
+    const changes = differs('amount') || reworked;
+    keepTyped(ctx, item.provenance?.amount, item.amount, changes, `the cost ${item.name}`);
     if (input.name) item.name = input.name;
     if (input.per_person !== undefined) item.per_person = input.per_person;
     if (input.currency) item.currency = input.currency;
@@ -188,9 +191,8 @@ export const draftActions: Record<string, DraftAction> = {
     if (item.currency === trip.currency) delete item.rate_to_trip_currency;
     else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
     if (input.amount !== undefined) item.amount = input.amount;
-    // What the figure comes to also depends on these, so an assistant changing one unconfirms it (AI-4).
-    const reworked = ctx.actor === 'assistant' && (input.per_person !== undefined || input.currency !== undefined || input.rate_to_trip_currency !== undefined);
-    if (input.amount !== undefined || reworked) setFigure(ctx, item, 'amount', item.amount, input);
+    // An assistant changing what it comes to unconfirms it (AI-4). The person sending it confirms it.
+    if (ctx.actor === 'assistant' ? changes : input.amount !== undefined) setFigure(ctx, item, 'amount', item.amount, input);
     setSplit(trip, item, input.split_percent);
     return `Changed the cost ${item.name}`;
   }),
@@ -226,10 +228,10 @@ export const draftActions: Record<string, DraftAction> = {
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     checkDay(input.day, stop.nights);
-    const item: Activity = { name: input.name, days: input.days, day: input.day ?? null };
+    const item = { name: input.name, day: input.day ?? null } as Activity;
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
-    setFigure(ctx, item, 'days', item.days, input);
+    changeFigure(ctx, item, 'days', input.days, input);
     (stop.activities ??= []).push(item);
     return `Added ${input.name} at ${nameOf(trip, stop.place)}`;
   }),
@@ -244,8 +246,7 @@ export const draftActions: Record<string, DraftAction> = {
       item.day = input.day;
     }
     if (input.days !== undefined) {
-      item.days = input.days;
-      setFigure(ctx, item, 'days', item.days, input);
+      changeFigure(ctx, item, 'days', input.days, input);
     }
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);

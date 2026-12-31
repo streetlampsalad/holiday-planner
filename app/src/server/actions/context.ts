@@ -7,6 +7,8 @@ export interface Ctx {
   actor: Actor;
   request_id?: string;
   conversation?: string;
+  /** The user asked for a figure they typed to change (AI-12). */
+  replace_typed?: boolean;
   now: Date;
 }
 
@@ -68,9 +70,37 @@ export function setFigure(ctx: Ctx, target: { provenance?: Figures }, field: str
   else delete target.provenance;
 }
 
+const typed = (provenance?: Provenance) => provenance?.basis === undefined || provenance.basis === 'typed';
+
+/** A figure the person typed stays: an assistant replaces it only when they asked for that (AI-12). */
+export function keepTyped(ctx: Ctx, current: Provenance | undefined, value: unknown, changes: boolean, what: string): void {
+  if (ctx.actor !== 'assistant' || ctx.replace_typed || !changes || value === null || value === undefined || !typed(current)) return;
+  fail(`The user typed ${what} themselves, so it stays. If they asked for it to change, send this again with replace_typed set to true.`);
+}
+
+const WORDS: Record<string, string> = { nightly_rate: 'the nightly rate', price_per_person: 'the price', duration_minutes: 'the duration', days: 'the days needed', amount: 'the amount' };
+
+/**
+ * Sets a figure and records where it came from. Every change to a figure that may already be there
+ * goes through here, so that a typed one is protected. A new item leaves the field empty until then.
+ */
+export function changeFigure<T extends { provenance?: Figures }, K extends keyof T & string>(ctx: Ctx, target: T, field: K, value: T[K], meta: Meta = {}): void {
+  const previous = target[field];
+  const current = target.provenance?.[field];
+  keepTyped(ctx, current, previous, previous !== value, WORDS[field] ?? field);
+  target[field] = value;
+  // An assistant sending a typed figure back unchanged leaves it typed.
+  if (ctx.actor === 'assistant' && previous === value && value !== null && value !== undefined && typed(current)) return;
+  setFigure(ctx, target, field, value, meta);
+}
+
 export function setDailySpend(ctx: Ctx, plan: Plan, amount: number | null, meta: Meta): void {
+  const previous = plan.daily_spend_per_person;
+  const current = plan.daily_spend_provenance;
+  keepTyped(ctx, current, previous, previous !== amount, 'the daily spend');
   plan.daily_spend_per_person = amount;
-  const next = amount === null ? undefined : figure(ctx, plan.daily_spend_provenance, meta);
+  if (ctx.actor === 'assistant' && previous === amount && amount !== null && typed(current)) return;
+  const next = amount === null ? undefined : figure(ctx, current, meta);
   if (next) plan.daily_spend_provenance = next;
   else delete plan.daily_spend_provenance;
 }
