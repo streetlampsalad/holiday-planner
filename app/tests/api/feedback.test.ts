@@ -28,7 +28,7 @@ test('SHOW-9: feedback stays on the place through a new iteration, export and im
   await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'place', id: salzburg }, reaction: 'love' });
   const stop = (await app.option(id)).plan.stops.find((s: any) => s.name === 'Salzburg').position;
   await app.edit(id, 'stop.update', { stop, nights: 5 });
-  await app.edit(id, 'draft.save', { reason: 'One night less' });
+  await app.edit(id, 'draft.save', { kind: 'iteration', reason: 'One night less' });
   const file = await app.get(`/api/trips/${id}/export`);
   expect(file.feedback).toMatchObject([{ on: { kind: 'place', id: salzburg }, reaction: 'love' }]);
   const again = await app.load(file);
