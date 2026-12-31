@@ -122,10 +122,13 @@ export interface MapChoices {
   minSpan?: number;
   /** How to draw each leg: left out when this returns null. */
   leg(number: number): 'mode' | 'faint' | null;
+  /** Names and stop numbers. Left out of a map too small to read them. */
   labels?: boolean;
+  /** The height of that writing, in the picture's own units. */
+  text?: number;
 }
 
-export function drawMap({ data, outline, width, box, minSpan, leg, labels = true }: MapChoices): SVGElement {
+export function drawMap({ data, outline, width, box, minSpan, leg, labels = true, text = 20 }: MapChoices): SVGElement {
   const project = fit(box, width, minSpan);
   const root = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, class: 'hp-story__map', preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Map of the route' });
   root.appendChild(land(outline, project, width));
@@ -144,27 +147,38 @@ export function drawMap({ data, outline, width, box, minSpan, leg, labels = true
   const taken: Box[] = [];
   const clear = (b: Box) => taken.every(([w, s, e, n]) => b[2] < w || b[0] > e || b[3] < s || b[1] > n);
   const points = data.features.filter((f) => f.geometry.type === 'Point');
+  // Pins and the space round names grow with the writing.
+  const grown = text / 20;
   for (const feature of points) {
     const props = feature.properties as PointProps;
     const [px, py] = project(...(feature.geometry.coordinates as [number, number]));
-    const radius = props.kind === 'stop' ? 14 : props.kind === 'home' ? 9 : 5;
+    const radius = (props.kind === 'stop' ? 14 : props.kind === 'home' ? 9 : 5) * (labels ? grown : 1);
     root.appendChild(svg('circle', { cx: px, cy: py, r: radius, class: props.kind === 'pass' ? 'hp-story__dot hp-story__dot--pass' : 'hp-story__dot' }));
-    if (props.number !== null) root.appendChild(svg('text', { x: px, y: py, class: 'hp-story__number', 'font-size': 17 }, String(props.number)));
+    if (labels && props.number !== null) root.appendChild(svg('text', { x: px, y: py, class: 'hp-story__number', 'font-size': text }, String(props.number)));
     taken.push([px - radius, py - radius, px + radius, py + radius]);
   }
   if (!labels) return root;
   const named = new Set<string>();
-  for (const feature of points) {
+  // The places this map is about get their names first.
+  const about = ({ geometry }: (typeof points)[number]) => {
+    const [lon, lat] = geometry.coordinates as [number, number];
+    return lon >= box[0] && lon <= box[2] && lat >= box[1] && lat <= box[3] ? 0 : 1;
+  };
+  for (const feature of points.slice().sort((a, b) => about(a) - about(b))) {
     const props = feature.properties as PointProps;
     if (props.kind === 'pass' || named.has(props.place)) continue;
     named.add(props.place);
     const [px, py] = project(...(feature.geometry.coordinates as [number, number]));
-    const [w, h] = [props.name.length * 11, 22];
+    const [w, h] = [props.name.length * 11 * grown, 22 * grown];
+    const [beside, below] = [20 * grown, 18 * grown];
     // Right of the pin, or wherever else there is room.
-    const places: [number, number][] = [[px + 20, py - h / 2], [px - 20 - w, py - h / 2], [px - w / 2, py + 18], [px - w / 2, py - 18 - h]];
-    const [lx, ly] = places.find(([a, b]) => a >= 0 && a + w <= width && clear([a, b, a + w, b + h])) ?? places[0];
+    const places: [number, number][] = [[px + beside, py - h / 2], [px - beside - w, py - h / 2], [px - w / 2, py + below], [px - w / 2, py - below - h]];
+    const free = places.find(([a, b]) => a >= 0 && a + w <= width && b >= 0 && b + h <= HEIGHT && clear([a, b, a + w, b + h]));
+    // With no room, a name the map is not about is left out rather than written over another.
+    if (!free && about(feature)) continue;
+    const [lx, ly] = free ?? places[0];
     taken.push([lx, ly, lx + w, ly + h]);
-    root.appendChild(svg('text', { x: lx, y: ly + h * 0.8, class: 'hp-story__label', 'font-size': 20 }, props.name));
+    root.appendChild(svg('text', { x: lx, y: ly + h * 0.8, class: 'hp-story__label', 'font-size': text }, props.name));
   }
   return root;
 }

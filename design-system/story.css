@@ -1,6 +1,8 @@
 /* Presentation screens, shown full screen on a TV. Load after tokens.css, icons.css and components.css.
    The TV's browser is Chromium 68, so: no gap in flex layouts (margins, or a grid), no min(), max(),
-   clamp(), aspect-ratio or inset. Sizes are in em, from one size that follows the screen. */
+   clamp(), aspect-ratio or inset. Sizes follow the screen: titles and the smallest text are set from
+   it, and the rest in em. Nothing is smaller than 2.8vmin, which is 60 pixels on a 4K TV, and text
+   in em stays above that while the screen's size is at least 2.8vmin (SPEC.md, "On a TV"). */
 
 .hp-story {
   display: flex;
@@ -12,14 +14,15 @@
   background: var(--color-surface-page);
   color: var(--color-text-primary);
   font-family: var(--font-family-sans);
-  font-size: 3.1vmin;
+  font-size: 3.7vmin;
   line-height: 1.35;
 }
 .hp-story__screen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hp-story p { max-width: none; }
 .hp-story__screen--centred { justify-content: center; align-items: center; text-align: center; }
 .hp-story__screen > * + * { margin-top: 0.8em; }
-.hp-story__title { margin: 0; font-size: 2.2em; font-weight: var(--font-weight-semibold); line-height: 1.15; }
-.hp-story__screen--centred .hp-story__title { font-size: 3.6em; }
+.hp-story__title { margin: 0; font-size: 8.4vmin; font-weight: var(--font-weight-semibold); line-height: 1.15; }
+.hp-story__screen--centred .hp-story__title { font-size: 11.5vmin; }
 .hp-story__lead { margin: 0; font-size: 1.3em; }
 .hp-story__quiet { margin: 0; color: var(--color-text-muted); }
 
@@ -34,8 +37,9 @@
 .hp-story__list li + li { margin-top: 0.25em; }
 .hp-story__list .hp-icon { width: 1.2em; height: 1.2em; margin-right: 0.5em; }
 
-.hp-story__stats { display: grid; grid-auto-flow: column; grid-column-gap: 2.5em; justify-content: center; }
-.hp-story__stat strong { display: block; white-space: nowrap; font-size: 2.4em; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.hp-story__stats { display: grid; grid-template-columns: repeat(3, auto); grid-column-gap: 1.6em; grid-row-gap: 0.6em; justify-content: center; }
+.hp-story__stats--two { grid-template-columns: repeat(2, auto); }
+.hp-story__stat strong { display: block; white-space: nowrap; font-size: 2em; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .hp-story__stat span { color: var(--color-text-muted); }
 
 .hp-story__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -52,7 +56,7 @@
 /* ---------- story-photo ---------- */
 .hp-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; }
 .hp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hp-photo figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 0.2em 0.6em; background: var(--color-surface-raised); color: var(--color-text-muted); font-size: 0.6em; }
+.hp-photo figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 0.2em 0.6em; background: var(--color-surface-raised); color: var(--color-text-muted); font-size: 2.8vmin; }
 
 /* ---------- map on a story screen ---------- */
 .hp-story__map { display: block; width: 100%; height: 100%; }

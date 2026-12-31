@@ -133,6 +133,62 @@ for (const file of ['europe-2026.json', 'us-canada.json']) {
   });
 }
 
+/** The writing on the screen now showing that is under 1/36 of the window's height. */
+const tooSmall = (page: Page) => page.evaluate(() => {
+  const least = window.innerHeight / 36 - 0.5;
+  const found: string[] = [];
+  const texts = document.createTreeWalker(document.querySelector('.hp-story')!, NodeFilter.SHOW_TEXT);
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    if (!node.textContent!.trim()) continue;
+    const holder = node.parentElement as Element;
+    // Writing on a map is scaled with the map.
+    const scale = holder instanceof SVGGraphicsElement ? holder.getScreenCTM()!.a : 1;
+    const size = parseFloat(getComputedStyle(holder).fontSize) * scale;
+    if (size < least) found.push(`${size.toFixed(1)}px: ${node.textContent}`);
+  }
+  return found;
+});
+
+for (const file of ['europe-2026.json', 'us-canada.json']) {
+  test(`SHOW-18: every screen of ${file} can be read from the couch`, async ({ page, app }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
+    const data = fixture(file);
+    const id = await app.load(data);
+    await page.goto(`${app.url}/#/trip/${id}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    if (data.options[0].versions.length > 1) await page.getByRole('checkbox', { name: /version 1/ }).first().check();
+    await page.getByRole('button', { name: 'Start presenting' }).click();
+    await expect(screen(page, 'cover')).toBeVisible();
+    for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      for (let i = 0; i < 40; i += 1) {
+        const name = await page.locator('.hp-story__screen').getAttribute('data-screen');
+        expect(await tooSmall(page), `${width}x${height}, screen ${i + 1} (${name})`).toEqual([]);
+        if (name === 'wrap_up') break;
+        await next(page);
+      }
+      for (let i = 0; i < 40 && !(await screen(page, 'cover').isVisible()); i += 1) await page.keyboard.press('ArrowLeft');
+    }
+  });
+}
+
+test('SHOW-18: a list too long for the screen shows what fits and says how many more', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const id = await app.load('europe-2026.json');
+  const on = { kind: 'place', id: salzburgOf(await app.get(`/api/trips/${id}`)) };
+  for (let i = 1; i <= 25; i += 1) await app.post('feedback.add', { trip: id, traveller: 'Traveller A', on, note: `Idea number ${i}` });
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  await expect(screen(page, 'cover')).toBeVisible();
+  await goTo(page, () => screen(page, 'wrap_up').isVisible());
+  await expect(screen(page, 'wrap_up')).toContainText(/and \d+ more/);
+  expect(await tooSmall(page)).toEqual([]);
+  expect(await overflowing(page)).toEqual([]);
+});
+
 test('SHOW-11: presenting goes full screen, and leaving it leaves full screen', async ({ page, app }) => {
   await start(page, app, await app.load('europe-2026.json'));
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
