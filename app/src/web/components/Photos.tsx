@@ -1,5 +1,6 @@
 // Photos of places and activities (specs/0014): the small ones in a plan, and choosing another.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { suggestions } from '../../core/photo-words.ts';
 import type { Choice } from '../../server/photos/wikimedia.ts';
 import type { PhotoView, PlanView } from '../../server/views.ts';
 import { act, get } from '../api.ts';
@@ -37,7 +38,8 @@ const base64 = (file: File) => new Promise<string>((done, failed) => {
 export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; target: PhotoTarget; plan: PlanView; onClose(): void }) {
   const stop = plan.stops.find((s) => s.place === target.place);
   const photo = (target.activity === undefined ? stop?.photo : stop?.days?.list.find((a) => a.name === target.activity)?.photo) ?? null;
-  const [words, setWords] = useState(target.activity === undefined ? target.name : `${target.name} ${stop?.name ?? ''}`.trim());
+  const offered = target.activity === undefined ? suggestions(target.name) : suggestions(target.name, stop?.name ?? '');
+  const [words, setWords] = useState(offered[0]);
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -58,14 +60,16 @@ export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; tar
     await act(`${kind}.set_photo`, { ...subject, ...input });
     onClose();
   });
-  const search = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = words.trim();
+  const search = (typed: string) => {
+    const text = typed.trim();
     if (!text) return;
     // A link is the picture itself. Anything else that looks like one is refused by the app with the reason.
     if (/^https?:/.test(text)) void choose({ link: text });
     else void during('Searching…', async () => setChoices(await get<Choice[]>(`/api/photo-search?q=${encodeURIComponent(text)}`)));
   };
+
+  // With no photo yet, there is something to pick from at once (PIC-12).
+  useEffect(() => { if (!photo) search(offered[0]); }, []);
 
   return (
     <Dialog title={target.name} wide onClose={onClose}>
@@ -78,11 +82,18 @@ export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; tar
             )}
           </>
         )}
-        <form onSubmit={search} className="stack">
+        <form onSubmit={(e) => { e.preventDefault(); search(words); }} className="stack">
           <label className="hp-field">
             <span className="hp-field__label">{photo ? 'Find another, by words or a Wikimedia Commons link' : 'Find one, by words or a Wikimedia Commons link'}</span>
             <input className="hp-input" value={words} onChange={(e) => setWords(e.target.value)} />
           </label>
+          {offered.length > 1 && (
+            <div className="row" role="group" aria-label="Search for">
+              {offered.map((text) => (
+                <button key={text} type="button" className="hp-button hp-button--compact" disabled={Boolean(busy)} onClick={() => { setWords(text); search(text); }}>{text}</button>
+              ))}
+            </div>
+          )}
           <div className="row">
             <button type="submit" className="hp-button hp-button--primary" disabled={Boolean(busy)}>Search</button>
             <label className="hp-button file-button">

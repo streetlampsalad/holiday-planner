@@ -89,3 +89,29 @@ test('PIC-4: a photo can be picked from a search, taken from a file, and removed
   await expect(page.getByRole('button', { name: 'Photo of Mirabell', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add a photo of Hohensalzburg' })).toBeVisible();
 });
+
+test('PIC-12: the dialog searches for the first thing in a name, and each other one is a button', async ({ page, app, photoSource }) => {
+  const id = await app.load('europe-2026.json');
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await open(page, 'Salzburg');
+  await add(page, 'Salzburg', 'CN Tower, downtown and waterfront');
+  await add(page, 'Salzburg', 'Mirabell');
+  await app.post('activity.remove_photo', { trip: id, place: 'salzburg', activity: 'CN Tower, downtown and waterfront' });
+  await page.getByRole('button', { name: 'Add a photo of CN Tower, downtown and waterfront' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox')).toHaveValue('CN Tower');
+  await expect(dialog.getByRole('button', { name: 'Use CN Tower 1' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'waterfront Salzburg', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Use waterfront Salzburg 1' })).toBeVisible();
+  await expect(dialog.getByRole('textbox')).toHaveValue('waterfront Salzburg');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  // One that has a photo waits to be asked.
+  await expect(page.getByRole('button', { name: 'Photo of Mirabell', exact: true })).toBeVisible();
+  const before = photoSource!.asked.filter((words) => words === 'Mirabell Salzburg').length;
+  await page.getByRole('button', { name: 'Photo of Mirabell', exact: true }).click();
+  await expect(dialog.getByRole('textbox')).toHaveValue('Mirabell Salzburg');
+  await page.waitForTimeout(300);
+  await expect(dialog.getByRole('list', { name: 'Photos found' })).toHaveCount(0);
+  expect(photoSource!.asked.filter((words) => words === 'Mirabell Salzburg')).toHaveLength(before);
+});

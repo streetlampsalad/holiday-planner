@@ -1,8 +1,9 @@
 // Photos from Wikipedia and Wikimedia Commons (specs/0014). The only requests are to these four
 // hosts, and all they carry is the words being looked up.
 import type { Photo } from '../../core/types.ts';
+import { saysMore, several, short, stems, things, words } from '../../core/photo-words.ts';
 import { ActionError } from '../errors.ts';
-import { choose, chooseNamed, choosePicture, isPhoto, leads, meaning, plain, query, words, type Article, type Picture, type Subject } from './match.ts';
+import { candidates, choose, chooseNamed, choosePicture, isPhoto, leads, meaning, plain, plainest, query, stands, type Article, type Picture, type Subject } from './match.ts';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
@@ -12,13 +13,27 @@ export const WIDTH = { kept: 960, choice: 330 } as const;
 /** For presenting (PIC-8). */
 const LARGER = [1920, 3840];
 /** Requests a minute that looking in the background leaves for a person. */
-const SPARE = 3;
+const SPARE = 4;
+/** How many titles or files one request can ask about. */
+const TOGETHER = 50;
+/** How long a person waits for a busy source before being told, a try at a time. */
+const PATIENCE = [1000, 2500];
+const LONGEST_WAIT = 8000;
 const MAX_PICTURE = 8 * 1024 * 1024;
 const MAX_LARGER = 20 * 1024 * 1024;
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 /** The source did not answer, so looking again later is worthwhile. */
-export class Unreachable extends Error {}
+export class Unreachable extends Error {
+  /** How long the source says to wait, in milliseconds. */
+  after?: number;
+  constructor(message: string, after?: number) {
+    super(message);
+    this.after = after;
+  }
+}
+/** Only its search did not answer. It is often too busy when looking things up by title works. */
+export class SearchBusy extends Unreachable {}
 
 export interface Found extends Picture {
   /** Where to download it at the width asked for. */
@@ -34,6 +49,8 @@ export interface Choice {
   preview: string;
 }
 export interface PhotoSource {
+  /** Looks up many together, so that finding each is quick. Finding works without it. */
+  prepare?(subjects: Subject[]): Promise<void>;
   find(subject: Subject): Promise<Photo | null>;
   /** For words a person or the assistant chose, so it need not be near the place. */
   named(words: string, use: 'place' | 'activity'): Promise<Photo | null>;
@@ -47,9 +64,17 @@ interface Page {
   title: string;
   index?: number;
   missing?: boolean;
+  invalid?: boolean;
+  pageprops?: { disambiguation?: string };
   pageimage?: string;
   coordinates?: { lat: number; lon: number }[];
   imageinfo?: { url: string; thumburl?: string; descriptionurl: string; mime: string; width: number; height: number; extmetadata?: Record<string, { value: unknown }> }[];
+}
+
+interface Answer {
+  pages?: Page[];
+  normalized?: { from: string; to: string }[];
+  redirects?: { from: string; to: string }[];
 }
 
 const plainText = (html: unknown) =>
@@ -70,7 +95,7 @@ function fileOf(link: string): string {
   }
 }
 
-export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch; contact?: string } = {}): PhotoSource {
+export function wikimedia({ fetch: send = fetch, contact = '', patience = PATIENCE }: { fetch?: Fetch; contact?: string; patience?: number[] } = {}): PhotoSource {
   // Wikimedia allows 10 requests a minute to a program that gives no contact, and 200 to one that does.
   const agent = `HolidayPlanner/1.0 (${contact || 'self-hosted personal app'})`;
   const perMinute = contact ? 180 : 10;
@@ -83,28 +108,47 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
     } catch {
       throw new Unreachable('Wikimedia is not answering');
     }
-    if (res.status === 429 || res.status >= 500) throw new Unreachable('Wikimedia is busy');
+    if (res.status === 429 || res.status >= 500) throw new Unreachable('Wikimedia is busy', Number(res.headers.get('retry-after')) * 1000 || undefined);
     if (!res.ok) throw new ActionError(`Wikimedia answered with ${res.status}`, 502);
     return res;
   }
 
-  /** Waits its turn, so that filling in a whole trip stays inside the limit and leaves room for a person's own search. */
-  async function turn(spare: number) {
+  /** Looking in the background waits its turn, so that filling in a whole trip stays inside the limit and leaves room for a person. */
+  async function turn(person: boolean) {
     for (;;) {
       const now = Date.now();
       while (recent.length && recent[0] <= now - 60_000) recent.shift();
-      if (recent.length < perMinute - spare) break;
+      if (person || recent.length < perMinute - SPARE) break;
       await new Promise((done) => setTimeout(done, recent[0] + 60_000 - now).unref());
     }
     recent.push(Date.now());
   }
 
-  async function ask(api: string, params: Record<string, string>, spare = 0): Promise<Page[]> {
-    await turn(spare);
+  async function answer(api: string, params: Record<string, string>, person = false): Promise<Answer> {
+    await turn(person);
     const url = `${api}?${new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params })}`;
-    const body = (await (await request(url, 'application/json')).json()) as { error?: { info: string }; query?: { pages?: Page[] } };
-    if (body.error) throw new Unreachable(body.error.info);
-    return (body.query?.pages ?? []).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+    const body = (await (await request(url, 'application/json')).json()) as { error?: { code?: string; info: string }; query?: Answer };
+    if (body.error) {
+      if (/too.busy/i.test(`${body.error.code} ${body.error.info}`)) throw new SearchBusy('Wikimedia’s search is busy');
+      throw new Unreachable('Wikimedia is busy');
+    }
+    return body.query ?? {};
+  }
+  const sorted = ({ pages = [] }: Answer) => pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  /** For a person, a busy source is asked again before they are told. */
+  async function ask(api: string, params: Record<string, string>, person = false): Promise<Page[]> {
+    return sorted(await (person ? patiently(() => answer(api, params, true)) : answer(api, params)));
+  }
+  async function patiently<T>(work: () => Promise<T>): Promise<T> {
+    for (const wait of patience) {
+      try {
+        return await work();
+      } catch (error) {
+        if (!(error instanceof Unreachable) || (error.after ?? 0) > LONGEST_WAIT) throw error;
+        await new Promise((done) => setTimeout(done, Math.max(wait, error.after ?? 0)));
+      }
+    }
+    return work();
   }
 
   const details = (width: number) => ({ prop: 'imageinfo', iiprop: 'url|mime|size|extmetadata', iiurlwidth: String(width), iiextmetadatafilter: 'Artist|LicenseShortName|Credit' });
@@ -118,35 +162,106 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
       credit: `Photo: ${author.length > 120 ? `${author.slice(0, 120)}…` : author}, ${value('LicenseShortName') || 'see its page for the licence'}, Wikimedia Commons`,
     }];
   }
-  const byFile = async (file: string, width: number, spare = 0) => (await ask(COMMONS, { titles: `File:${file}`, ...details(width) }, spare)).flatMap(found)[0];
-  const searchFiles = async (text: string, width: number, limit: number, spare = 0) =>
-    (await ask(COMMONS, { generator: 'search', gsrsearch: `${text} filetype:bitmap`, gsrnamespace: '6', gsrlimit: String(limit), ...details(width) }, spare)).flatMap(found);
-  const searchArticles = async (text: string, spare = 0) =>
+  // What was asked about already. Titles and files hardly change while the app runs.
+  const articles = new Map<string, Article | null>();
+  const pictures = new Map<string, Found | null>();
+  const chunks = <T>(list: T[]) => Array.from({ length: Math.ceil(list.length / TOGETHER) }, (_, i) => list.slice(i * TOGETHER, (i + 1) * TOGETHER));
+  const spaced = (title: string) => title.replace(/_/g, ' ');
+
+  /** The articles with these very titles, or that these are other names for. This does not use the search. */
+  async function byTitle(titles: string[], person = false): Promise<Map<string, Article | null>> {
+    if (articles.size > 5000) articles.clear();
+    const asking = [...new Set(titles)].filter((title) => !articles.has(title) && !/[|#<>[\]{}]/.test(title));
+    for (const some of chunks(asking)) {
+      const params = { titles: some.join('|'), redirects: '1', prop: 'pageimages|coordinates|pageprops', ppprop: 'disambiguation', piprop: 'name', pilicense: 'free', pilimit: 'max', colimit: 'max' };
+      const { pages = [], normalized = [], redirects = [] } = await (person ? patiently(() => answer(WIKIPEDIA, params, true)) : answer(WIKIPEDIA, params));
+      const to = new Map([...normalized, ...redirects].map((step) => [step.from, step.to]));
+      const page = new Map(pages.map((p) => [p.title, p]));
+      for (const title of some) {
+        let at = title;
+        for (let i = 0; i < 4 && to.has(at) && to.get(at) !== at; i += 1) at = to.get(at)!;
+        const p = page.get(at);
+        articles.set(title, p && !p.missing && !p.invalid && !p.pageprops ? articleOf(p) : null);
+      }
+    }
+    return new Map(titles.map((title) => [title, articles.get(title) ?? null]));
+  }
+  const articleOf = (p: Page): Article => ({
+    title: p.title, index: p.index ?? 99, image: p.pageimage, ...(p.coordinates?.[0] ? { lat: p.coordinates[0].lat, lon: p.coordinates[0].lon } : {}),
+  });
+
+  async function lookAtFiles(files: string[], person = false) {
+    if (pictures.size > 2000) pictures.clear();
+    for (const some of chunks([...new Set(files)].filter((file) => !pictures.has(spaced(file))))) {
+      const answered = (await ask(COMMONS, { titles: some.map((file) => `File:${file}`).join('|'), ...details(WIDTH.kept) }, person)).flatMap(found);
+      for (const file of some) pictures.set(spaced(file), answered.find((f) => spaced(f.file) === spaced(file)) ?? (some.length === 1 ? answered[0] : undefined) ?? null);
+    }
+  }
+  async function kept(file: string, person = false): Promise<Found | null> {
+    await lookAtFiles([file], person);
+    return pictures.get(spaced(file)) ?? null;
+  }
+  const byFile = async (file: string, width: number, person = false) => (await ask(COMMONS, { titles: `File:${file}`, ...details(width) }, person)).flatMap(found)[0];
+  const searchFiles = async (text: string, width: number, limit: number, person = false) =>
+    (await ask(COMMONS, { generator: 'search', gsrsearch: `${text} filetype:bitmap`, gsrnamespace: '6', gsrlimit: String(limit), ...details(width) }, person)).flatMap(found);
+  /** The pictures in an article. This does not use the search. */
+  const inArticle = async (title: string, width: number, person = false) =>
+    (await ask(WIKIPEDIA, { generator: 'images', titles: title, gimlimit: String(TOGETHER), ...details(width) }, person)).flatMap(found).filter((f) => COMMONS_LINK.test(f.link));
+  const searchArticles = async (text: string, person = false) =>
     (await ask(WIKIPEDIA, {
       generator: 'search', gsrsearch: text, gsrnamespace: '0', gsrlimit: '10',
       prop: 'pageimages|coordinates', piprop: 'name', pilicense: 'free', pilimit: 'max', colimit: 'max', redirects: '1',
-    }, spare)).map((p): Article => ({
-      title: p.title, index: p.index ?? 99, image: p.pageimage, ...(p.coordinates?.[0] ? { lat: p.coordinates[0].lat, lon: p.coordinates[0].lon } : {}),
-    }));
+    }, person)).map(articleOf);
 
   /** The article's own lead picture when it is a photo, otherwise the best one named for it. */
-  async function pictureOf(article: Article, name: string, place: string, use: 'place' | 'activity', spare = 0): Promise<Photo | null> {
-    const lead = article.image ? await byFile(article.image, WIDTH.kept, spare) : undefined;
+  async function pictureOf(article: Article, name: string, place: string, use: 'place' | 'activity', person = false): Promise<Photo | null> {
+    const lead = article.image ? await kept(article.image, person) : null;
     // Kept even when it is small: a sharper one of the same place is often harder to recognise.
     if (lead && isPhoto(lead)) return photoOf(lead);
     // A city's lead picture is often a collage, so look for the city as a whole rather than something in it.
     // A team's is its logo, so look for what is done there: "Dallas Cowboys game".
     const about = plain(article.title);
-    const liked = use === 'place' ? 'skyline' : words(name).filter((w) => !meaning(name).includes(w)).join(' ');
-    // Taken near it, so that Florence in Italy is not shown as Florence in Alabama.
+    const liked = use === 'place' ? 'skyline' : words(name).filter((w) => w.length > 2 && w !== 'and' && w !== 'the' && !meaning(name).includes(w)).join(' ');
     const near = article.lat === undefined ? '' : ` nearcoord:${use === 'place' ? 15 : 3}km,${article.lat.toFixed(3)},${article.lon!.toFixed(3)}`;
-    for (const text of liked ? [`${about} ${liked}${near}`, about + near] : [about + near]) {
-      const files = await searchFiles(text, WIDTH.kept, 20, spare);
-      // Anything taken there shows the place, but a fan in a shirt does not show the team.
-      const best = choosePicture(about, liked, near ? files : files.filter((f) => leads(about, f.file, place)));
-      if (best) return photoOf(best);
+    // Anything taken there shows the place, but a fan in a shirt does not show the team.
+    const best = (files: Found[]) => choosePicture(about, liked, near ? files : files.filter((f) => leads(about, f.file, place)));
+    // Taken near it, so that Florence in Italy is not shown as Florence in Alabama.
+    try {
+      for (const text of liked ? [`${about} ${liked}${near}`, about + near] : [about + near]) {
+        const one = best(await searchFiles(text, WIDTH.kept, 20, person));
+        if (one) return photoOf(one);
+      }
+    } catch (error) {
+      if (!(error instanceof SearchBusy)) throw error;
     }
-    return null;
+    const own = best(plainest(await inArticle(article.title, WIDTH.kept, person)));
+    return own ? photoOf(own) : null;
+  }
+
+  /** The articles that have one of the subject's titles and are about it, the best first. */
+  async function titled(subject: Subject): Promise<Article[]> {
+    const list = candidates(subject);
+    const got = await byTitle(list.map((c) => c.title));
+    const fits = list.flatMap((c) => { const a = got.get(c.title); return a && stands(subject, c, a) ? [a] : []; });
+    return fits.filter((a, i) => fits.findIndex((b) => b.title === a.title) === i);
+  }
+  const isThePlace = (article: Article, { place }: Subject) => {
+    const local = new Set(stems(place.name));
+    return stems(plain(article.title)).every((w) => local.has(w));
+  };
+
+  async function searchFor(subject: Subject): Promise<Photo | null> {
+    const text = query(subject);
+    if (!text) return null;
+    const article = choose(subject, await searchArticles(text));
+    if (article) return pictureOf(article, subject.name, subject.place.name, subject.activity ? 'activity' : 'place');
+    // Not everything has an article. A picture whose own name has every word, the place's too, will do.
+    if (!subject.activity || new Set(meaning(subject.name)).size < 2) return null;
+    return namedFor(`${meaning(subject.name).join(' ')} ${subject.place.name}`, subject.name, text);
+  }
+  async function namedFor(needed: string, liked: string, text = needed): Promise<Photo | null> {
+    const best = choosePicture(needed, liked, await searchFiles(text, WIDTH.kept, 20));
+    return best ? photoOf(best) : null;
   }
 
   async function download(url: string, max: number): Promise<{ mime: 'image/jpeg' | 'image/png' | 'image/webp'; bytes: Buffer }> {
@@ -160,43 +275,87 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
     return { mime, bytes };
   }
   async function picture(url: string) {
-    const { mime, bytes } = await download(url, MAX_PICTURE);
+    // Even the picture itself is refused at times, for a moment.
+    const { mime, bytes } = await patiently(() => download(url, MAX_PICTURE));
     return { mime, data_base64: bytes.toString('base64') };
   }
   const photoOf = async (f: Found): Promise<Photo> => ({ ...(await picture(f.url)), credit: f.credit.slice(0, 500), link: f.link });
 
   return {
+    async prepare(subjects) {
+      await byTitle(subjects.flatMap((s) => candidates(s).map((c) => c.title)));
+      const leading = await Promise.all(subjects.map(async (s) => (await titled(s)).slice(0, 2)));
+      await lookAtFiles(leading.flat().flatMap((a) => a.image ?? []));
+    },
     async find(subject) {
-      const text = query(subject);
-      if (!text) return null;
-      const article = choose(subject, await searchArticles(text, SPARE));
-      if (article) return pictureOf(article, subject.name, subject.place.name, subject.activity ? 'activity' : 'place', SPARE);
-      // Not everything has an article. A picture whose own name has every word, the place's too, will do.
-      if (!subject.activity || new Set(meaning(subject.name)).size < 2) return null;
-      const named = `${meaning(subject.name).join(' ')} ${subject.place.name}`;
-      const best = choosePicture(named, subject.name, await searchFiles(text, WIDTH.kept, 20, SPARE));
-      return best ? photoOf(best) : null;
+      if (!query(subject)) return null;
+      const use = subject.activity ? 'activity' : 'place';
+      const fits = await titled(subject);
+      for (const article of fits.filter((a) => !subject.activity || !isThePlace(a, subject)).slice(0, 3)) {
+        const photo = await pictureOf(article, subject.name, subject.place.name, use);
+        if (photo) return photo;
+      }
+      if (!subject.activity) return searchFor(subject);
+      const list = several(subject.name) ? things(subject.name).filter((text) => saysMore(text, subject.place.name)).slice(0, 3) : [subject.name];
+      // "Waikiki Beach" is another name for Waikiki, and is better shown by its own picture than by the place's.
+      const same = fits.find((a) => isThePlace(a, subject));
+      const { lat, lon } = subject.place;
+      for (const name of list) {
+        const photo = same ? await namedFor(name, '', `${name} nearcoord:15km,${lat.toFixed(3)},${lon.toFixed(3)}`) : await searchFor({ ...subject, name });
+        if (photo) return photo;
+      }
+      // "Poutine quest" in Montréal: a picture named for its one telling word and the place. With two such
+      // words, leaving one off could show something else entirely.
+      const [first, ...more] = [...new Set(meaning(list[0] ?? ''))];
+      const last = first && !more.length && saysMore(first, subject.place.name) ? await namedFor(`${first} ${short(subject.place.name)}`, subject.name) : null;
+      return last ?? (same ? pictureOf(same, subject.name, subject.place.name, use) : null);
     },
     async named(text, use) {
-      const article = chooseNamed(text, await searchArticles(text));
-      if (article) return pictureOf(article, text, '', use);
-      const best = choosePicture(text, '', await searchFiles(text, WIDTH.kept, 20));
+      const titles = [text, ...things(text)];
+      const got = await byTitle(titles, true);
+      const article = titles.map((title) => got.get(title)).find(Boolean) ?? chooseNamed(text, await searchArticles(text, true));
+      const photo = article && await pictureOf(article, text, '', use, true);
+      if (photo) return photo;
+      const best = choosePicture(text, '', await searchFiles(text, WIDTH.kept, 20, true));
       return best ? photoOf(best) : null;
     },
     async search(text) {
-      const files = (await searchFiles(text, WIDTH.choice, 12)).filter((f) => f.mime === 'image/jpeg' || f.mime === 'image/png').slice(0, 8);
-      const choices = await Promise.all(files.map(async (f) => {
-        try {
-          const { mime, data_base64 } = await picture(f.url);
-          return [{ link: f.link, title: f.file.replace(/\.\w+$/, '').replace(/_/g, ' '), credit: f.credit, preview: `data:${mime};base64,${data_base64}` }];
-        } catch {
-          return [];
+      // Both at once: what the search finds, and the pictures in the article of that name, which can
+      // be had when the search is too busy.
+      let busy: unknown;
+      const unlessBusy = (error: unknown) => {
+        if (!(error instanceof Unreachable)) throw error;
+        busy = error;
+        return [];
+      };
+      const fromArticle = async () => {
+        // "Poutine Montréal" has no article, and "Poutine" does.
+        const list = text.split(/\s+/);
+        const titles = [text, ...things(text), ...list.slice(1).map((_, i) => list.slice(0, -1 - i).join(' '))];
+        const got = await byTitle(titles, true);
+        const article = titles.map((title) => got.get(title)).find(Boolean);
+        if (!article) return [];
+        const files = plainest((await inArticle(article.title, WIDTH.choice, true)).filter(isPhoto));
+        const lead = spaced(article.image ?? '');
+        return files.sort((a, b) => Number(spaced(b.file) === lead) - Number(spaced(a.file) === lead));
+      };
+      const [searched, own] = await Promise.all([searchFiles(text, WIDTH.choice, 16, true).catch(unlessBusy), fromArticle().catch(unlessBusy)]);
+      const all = [...own.slice(0, 1), ...searched, ...own.slice(1)].filter((f, i, list) => (f.mime === 'image/jpeg' || f.mime === 'image/png') && list.findIndex((g) => g.link === f.link) === i);
+      if (!all.length && busy) throw busy;
+      const choices: Choice[][] = [];
+      // A few at a time: Wikimedia refuses many at once.
+      const waiting = [...all.slice(0, 12).entries()];
+      await Promise.all(Array.from({ length: 4 }, async () => {
+        for (let next = waiting.shift(); next; next = waiting.shift()) {
+          const [i, f] = next;
+          const got = await picture(f.url).catch(() => null);
+          choices[i] = got ? [{ link: f.link, title: f.file.replace(/\.\w+$/, '').replace(/_/g, ' '), credit: f.credit, preview: `data:${got.mime};base64,${got.data_base64}` }] : [];
         }
       }));
       return choices.flat();
     },
     async fromLink(link) {
-      const f = await byFile(fileOf(link), WIDTH.kept);
+      const f = await byFile(fileOf(link), WIDTH.kept, true);
       if (!f) throw new ActionError('There is no such file on Wikimedia Commons');
       return photoOf(f);
     },
@@ -205,7 +364,7 @@ export function wikimedia({ fetch: send = fetch, contact = '' }: { fetch?: Fetch
       const copies: { width: number; bytes: Buffer }[] = [];
       let has = WIDTH.kept as number;
       for (const width of LARGER) {
-        const f = await byFile(name, width, SPARE);
+        const f = await byFile(name, width);
         // Wikimedia gives the original when it is no wider than what was asked for.
         if (!f || f.width <= has) break;
         has = Math.min(width, f.width);

@@ -98,12 +98,12 @@ Each place and activity gets a photo by itself, from Wikipedia and Wikimedia Com
 needs no account. Click a photo to pick another, use your own file, or remove it. The app keeps a
 copy, so photos show without internet, and larger copies for presenting on a 4K TV. Only the name being looked up, with its place, is sent.
 
-A large new trip fills in over several minutes, because Wikimedia limits programs that do not say how
-to reach their owner. Two settings can go in a file named `.env` in this folder, followed by
+Most photos of a new trip come within a minute or two. Some take longer, because Wikimedia's search is
+often busy and it limits programs that do not say how to reach their owner. Two settings can go in a file named `.env` in this folder, followed by
 `docker compose up -d`:
 
-- `PHOTO_CONTACT=you@example.com` sends that address to Wikimedia with each request, which makes it
-  much faster.
+- `PHOTO_CONTACT=you@example.com` sends that address to Wikimedia with each request, which makes
+  those faster.
 - `PHOTO_LOOKUP=off` stops looking for photos.
 
 ## Present from your phone
