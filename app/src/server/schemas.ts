@@ -107,7 +107,9 @@ export const photo = z.strictObject({
   mime, data_base64: base64, credit: z.string().max(500).optional(), link: z.string().max(2000).optional(), found: z.boolean().optional(),
 }).refine((p) => isPicture(p.mime, p.data_base64), 'is not a JPEG, PNG or WebP picture');
 export const reaction = z.enum(['love', 'unsure', 'change']);
-export const subject = z.strictObject({ kind: z.enum(['place', 'highlight', 'option', 'trip']), id: name.optional() });
+export const subject = z.strictObject({ kind: z.enum(['place', 'highlight', 'option', 'trip']), id: name.optional() })
+  // A highlight is known only by its id: its place, a colon and its name (SHOW-21).
+  .refine((on) => on.kind !== 'highlight' || /^[^:]+:./.test(on.id ?? ''), 'say which highlight, as its place id, a colon and its name');
 
 const month = z.number().int().min(1).max(12);
 const condition = z.strictObject({

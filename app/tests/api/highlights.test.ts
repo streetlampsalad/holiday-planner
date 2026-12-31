@@ -104,3 +104,15 @@ test('PIC-9: naming a journey finds it a photo, which its screen shows and which
   await app.act('activity.set_photo', { trip: id, place: (await leg()).highlight_place, activity: 'Rocky Mountaineer', mime: 'image/jpeg', data_base64: picture('Mine'), credit: 'Mine' });
   expect((await leg()).highlight_photo.credit).toBe('Mine');
 });
+
+test('SHOW-21: feedback about a highlight must say which, or it is refused and nothing breaks', async () => {
+  const id = await usCanada();
+  for (const on of [{ kind: 'highlight' }, { kind: 'highlight', id: 'anaheim' }, { kind: 'highlight', id: 'anaheim:' }]) {
+    const { status, body } = await app.post('feedback.add', { trip: id, traveller: 'Traveller A', on, reaction: 'love' });
+    expect([status, body.error]).toEqual([400, expect.stringContaining('which highlight')]);
+  }
+  expect((await app.trip(id)).feedback).toEqual([]);
+  const file = await app.get(`/api/trips/${id}/export`);
+  file.feedback = [{ id: 'f1', traveller: 'Traveller A', on: { kind: 'highlight' }, reaction: 'love', at: '2026-12-31T00:00:00Z' }];
+  expect((await app.post('trip.create', { data: file })).status).toBe(400);
+});
