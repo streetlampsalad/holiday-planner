@@ -54,6 +54,7 @@ dark mode, phone layouts.
 | DS-17 | `story.css`, the presentation screens shown on a TV, follows DS-3 and uses nothing Chromium 68 lacks: no `gap` in a flex layout, `min()`, `max()`, `clamp()`, `aspect-ratio`, `inset`, `:is()`, `:where()`, `:focus-visible` or `backdrop-filter`. Its text is sized from the screen. | S |
 | DS-18 | Every type style uses the bundled family, none is smaller than 12 px, `text.body` is at least 15 px, and the bundled font files have the optical size axis. | S |
 | DS-19 | An icon button has no border or fill until pointed at. | P |
+| DS-20 | A photo and the placeholder that stands in for it are the same size, and a photo fills its frame without being stretched. | P |
 
 ## Typography
 
@@ -84,11 +85,23 @@ DM Sans, Manrope and Source Sans 3: of those with tabular figures it has the tal
 it reads best at 12 and 13 px, and it is the one with an optical size axis. DM Sans has no tabular
 figures. Fraunces and Newsreader were tried for headings and set aside as more decorative than asked.
 
+## Photos
+
+Photos say where a row is at a glance. Rules:
+
+- One photo for each thing. Three sizes: on a stop's row (`photo-thumb`, row size), beside an item in a
+  list (`photo-thumb`), and across the top of an opened place (`photo-banner`).
+- Cropped to fill its frame, never stretched. No filters, text or gradients over it.
+- No photo shows a quiet tile with an icon, so rows stay in line and nothing looks broken.
+- The name is always written beside it. The photo is decoration to a screen reader, and its button
+  says what it does.
+- The credit is written under the large photo in the photo's dialog, and on it in a presentation.
+
 ## Element inventory
 
 `activity-list`, `app-header`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
 `empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
-`menu`, `money-total`, `nights-stepper`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
+`menu`, `money-total`, `nights-stepper`, `photo-banner`, `photo-choices`, `photo-thumb`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
 `story-photo`, `story-progress`, `story-screen`, `table`, `tabs`, `time-bar`, `version-list`
 
 ## Changing the design system

@@ -1,6 +1,7 @@
 import { createApp } from './app.ts';
 import { RATES_URL, ratesFrom } from './rates.ts';
 import { createPresentingApp } from './present-app.ts';
+import { standIn, wikimedia } from './photos/wikimedia.ts';
 import { readerAt } from './share.ts';
 import { Store } from './store.ts';
 
@@ -10,6 +11,8 @@ const port = Number(process.env.PORT ?? 8080);
 const server = createApp(store, {
   basemapStyleUrl,
   readShare: readerAt(process.env.READER_URL || 'http://reader:8090'),
+  photos: process.env.PHOTO_LOOKUP === 'off' ? null : wikimedia({ contact: process.env.PHOTO_CONTACT, ...(process.env.PHOTO_STAND_IN ? { fetch: standIn(process.env.PHOTO_STAND_IN) } : {}) }),
+  photoRetry: Number(process.env.PHOTO_RETRY_MS) || undefined,
   rates: ratesFrom(process.env.RATES_URL || RATES_URL),
   presentBind: process.env.PRESENT_BIND,
   presentPort: Number(process.env.PRESENT_PORT || 8081),

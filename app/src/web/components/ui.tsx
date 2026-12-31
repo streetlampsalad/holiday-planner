@@ -31,7 +31,7 @@ export function Message({ kind, children }: { kind?: 'warning' | 'danger' | 'suc
   );
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+export function Dialog({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -39,7 +39,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose():
     if (!dialog.open) dialog.showModal();
   }, []);
   return (
-    <dialog className="hp-dialog" ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.stopPropagation()}>
+    <dialog className={`hp-dialog${wide ? ' hp-dialog--wide' : ''}`} ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.stopPropagation()}>
       <h2 id={id}>{title}</h2>
       {children}
     </dialog>

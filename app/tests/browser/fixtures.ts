@@ -2,11 +2,12 @@
 // Each test gets its own server and empty database, and no request may leave the app (MAP-8).
 import { expect, test as base, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { picture } from '../fixtures.ts';
 
 export const fixture = (file: string) => JSON.parse(readFileSync(new URL(`../../../specs/fixtures/${file}`, import.meta.url), 'utf8'));
 
@@ -21,12 +22,42 @@ export interface TestApp {
 
 let nextPort = 8300;
 
-export const test = base.extend<{ basemap: string; rates: 'first' | 'second' | null; presentBind: string; app: TestApp; outside: string[] }>({
+/** Answers as Wikimedia does, for whatever is asked: each search finds an article and pictures of that name. */
+function photoStandIn() {
+  const state = { up: true, asked: [] as string[] };
+  const file = (name: string) => ({
+    title: `File:${name}.jpg`,
+    imageinfo: [{
+      url: `https://upload.wikimedia.org/${encodeURIComponent(name)}.jpg`, thumburl: `https://thumb.wikimedia.org/${encodeURIComponent(name)}.jpg`, descriptionurl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name)}.jpg`,
+      mime: 'image/jpeg', width: 1600, height: 1000, extmetadata: { Artist: { value: 'Ann Example' }, LicenseShortName: { value: 'CC BY 4.0' } },
+    }],
+  });
+  const server = createServer((req, res) => {
+    if (!state.up) return void res.writeHead(503).end();
+    const url = new URL(req.url!, 'http://x');
+    const ask = (key: string) => url.searchParams.get(key) ?? '';
+    if (!url.pathname.endsWith('/w/api.php')) {
+      const name = decodeURIComponent(url.pathname.split('/').at(-1)!);
+      return void res.writeHead(200, { 'content-type': 'image/jpeg' }).end(Buffer.from(picture(name), 'base64'));
+    }
+    const text = ask('gsrsearch').replace(' filetype:bitmap', '');
+    state.asked.push(text || ask('titles'));
+    const pages = ask('titles') ? [file(ask('titles').replace(/^File:|\.jpg$/g, ''))]
+      : ask('gsrnamespace') === '6' ? [1, 2, 3].map((n) => ({ index: n, ...file(`${text} ${n}`) }))
+        : /nothing/i.test(text) ? [] : [{ index: 1, title: text, pageimage: `${text}.jpg` }];
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ query: { pages } }));
+  });
+  return Object.assign(state, { server });
+}
+
+export const test = base.extend<{ photoSource: ReturnType<typeof photoStandIn> | null; basemap: string; rates: 'first' | 'second' | null; presentBind: string; app: TestApp; outside: string[] }>({
+  // Off unless a test is about photos.
+  photoSource: null,
   basemap: 'outline',
   /** Which made-up exchange rates the app gets when it starts. Without them its source does not answer. */
   rates: null,
   presentBind: '',
-  app: async ({ basemap, rates, presentBind }, use) => {
+  app: async ({ basemap, rates, presentBind, photoSource }, use) => {
     const answer = rates && fixture('three-countries.rates.json')[rates];
     const source = createServer((_req, res) => {
       res.statusCode = answer ? 200 : 503;
@@ -37,8 +68,12 @@ export const test = base.extend<{ basemap: string; rates: 'first' | 'second' | n
     const port = (nextPort += 1) + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 100;
     const url = `http://127.0.0.1:${port}`;
     const presentPort = port + 500;
+    if (photoSource) await new Promise<void>((done) => photoSource.server.listen(0, '127.0.0.1', done));
+    const photos: Record<string, string> = photoSource
+      ? { PHOTO_STAND_IN: `http://127.0.0.1:${(photoSource.server.address() as AddressInfo).port}`, PHOTO_CONTACT: 'test', PHOTO_RETRY_MS: '100' }
+      : { PHOTO_LOOKUP: 'off' };
     const server: ChildProcess = spawn(process.execPath, ['src/server/main.ts'], {
-      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, RATES_URL: `http://127.0.0.1:${(source.address() as AddressInfo).port}/rates`, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind },
+      env: { ...process.env, ...photos, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, RATES_URL: `http://127.0.0.1:${(source.address() as AddressInfo).port}/rates`, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     await expect.poll(async () => fetch(`${url}/api/health`).then((r) => r.status, () => 0)).toBe(200);
@@ -56,6 +91,7 @@ export const test = base.extend<{ basemap: string; rates: 'first' | 'second' | n
       load: async (file) => (await post('trip.create', { data: typeof file === 'string' ? fixture(file) : file })).trip,
     });
     server.kill();
+    photoSource?.server.close();
     source.close();
     rmSync(dir, { recursive: true, force: true });
   },
@@ -73,4 +109,4 @@ export const test = base.extend<{ basemap: string; rates: 'first' | 'second' | n
 });
 
 export const pin = (page: Page, place: string) => page.locator(`[data-testid="map"] .hp-map-label[data-place="${place}"]`);
-export { expect };
+export { expect, photoStandIn };

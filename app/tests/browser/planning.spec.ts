@@ -209,7 +209,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page.getByText('No trips yet.')).toBeVisible();
 
   const all = (await app.get('/api/actions')).map((a: any) => a.name);
-  const later = /^feedback\.|^place\.(set|remove)_photo$/;
+  const later = /^feedback\.|^(place|activity)\.(set|remove)_photo$/;
   expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
 });
 
