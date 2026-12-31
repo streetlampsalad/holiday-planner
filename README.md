@@ -37,17 +37,21 @@ rates, and sends it only the currency it wants rates for. Without a connection i
 ## Plan by chatting with Claude
 
 The Claude desktop app can read your trips and change them for you. It needs no API key. The planner
-must be running (`docker compose up -d`). You connect it once, on Windows:
+must be running (`docker compose up -d`). You connect it once, with a plugin file that is in this
+folder:
 
-1. Quit Claude completely: right click its icon by the clock (bottom right of the screen, maybe
-   behind the **^** arrow), then **Quit**.
-2. In the folder with this file, double-click `connect-claude.cmd` (Windows may show it as
-   `connect-claude`). A black window says what it did. Press any key to close it.
-3. Open Claude and, in a new chat, ask "What trips do I have in the holiday planner?" Allow the tool
-   when it asks. If it offers to always allow a tool, choosing that stops it asking again.
+1. In the Claude desktop app, go to **Plugins** (under **Customize**) and open the **Upload a
+   plugin** screen.
+2. Drag `dist\holiday-planner.plugin` onto it and press **Upload**.
+3. In a new chat, ask "What trips do I have in the holiday planner?" Allow the tool when it asks. If
+   it offers to always allow a tool, choosing that stops it asking again.
 
-It adds the connection to the Claude app's settings file and keeps a copy of the file as it was. No
-menu or plugin in Claude is involved. It works in the desktop app only, not on the web or your phone.
+To remove it, open the plugin under **Plugins** and choose **Remove** from its menu. It works while
+the desktop app is open on the computer that runs the planner. If your app still has separate Chat
+and Cowork tabs, use Cowork.
+
+(`connect-claude.cmd` is an older way, kept only until the plugin is confirmed to work. You do not
+need it.)
 
 To start a trip, just describe it. For example: "I want a 3 week trip from Melbourne: LA with
 Disneyland, then Dallas, New York, Niagara Falls, Toronto, Banff and Vancouver. Research things to do
@@ -61,8 +65,8 @@ it. What Claude reads, including your trips, is sent to the service it runs on.
 
 If it does not connect:
 
-- Check Docker Desktop and the planner are running, then quit Claude completely and open it again.
-- Quit Claude, double-click `connect-claude.cmd` again, and read what it says.
+- Check Docker Desktop and the planner are running, then quit Claude completely (right click its icon
+  by the clock, then **Quit**) and open it again.
 - Claude keeps its connection logs in a `logs` folder under `%APPDATA%\Claude` or
   `%LOCALAPPDATA%\Claude`.
 

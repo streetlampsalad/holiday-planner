@@ -3,6 +3,7 @@
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { fileURLToPath } from 'node:url';
+import { pack, packed } from '../../scripts/pack-plugin.ts';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { europeV1, fixture, picture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
@@ -316,6 +317,19 @@ test('AI-8: a change against an old state of the draft is refused with the draft
   const stale = await call('stop_update', { trip: id, option: 'A', revision: 7, stop: 2, nights: 4, ask: 'x' });
   expect(stale.failed).toBe(true);
   expect(stale.body.now.options[0].revision).toBe(0);
+});
+
+test('AI-15: the plugin file is what packing its source gives, and starts the connection in the app\'s container', async () => {
+  const { readFileSync } = await import('node:fs');
+  const read = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+  expect(readFileSync(packed).equals(pack()), 'run node scripts/pack-plugin.ts').toBe(true);
+  const project = read('docker-compose.yml').match(/^name: (.+)$/m)![1];
+  // Nothing but the command: no settings to fill in, no key, no script of its own.
+  expect(JSON.parse(read('plugin/.mcp.json'))).toEqual({
+    mcpServers: { 'holiday-planner': { command: 'docker', args: ['exec', '-i', `${project}-app-1`, 'node', 'src/mcp/main.ts'] } },
+  });
+  expect(JSON.parse(read('plugin/.claude-plugin/plugin.json')).name).toBe('holiday-planner');
+  expect(read('README.md')).toContain('dist\\holiday-planner.plugin');
 });
 
 test('AI-14: the double-click file runs the connect script, which starts the app\'s own container', async () => {
