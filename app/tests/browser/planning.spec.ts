@@ -213,6 +213,13 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
 });
 
+test('DATA-9: the empty trip list says no backup is needed to start', async ({ page, app }) => {
+  await page.goto(app.url);
+  await expect(page.getByText('No trips yet. Choose New trip to start one, or New trip from a conversation to bring in a Gemini chat. Import a backup is only for a trip you saved earlier with Export.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import a backup' })).toBeVisible();
+  await expect(page.getByText(/trip file/i)).toHaveCount(0);
+});
+
 test('PLAN-1: the home screen lists each trip with its options, nights and total', async ({ page, app }) => {
   await app.load('europe-2026.json');
   await app.load('us-canada.json');
