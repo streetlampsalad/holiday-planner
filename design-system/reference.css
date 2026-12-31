@@ -34,6 +34,9 @@
 .ref-story .hp-story__title { font-size: 3.6vmin; }
 .ref-story .hp-story__screen--centred .hp-story__title { font-size: 5vmin; }
 .ref-story .hp-photo figcaption { font-size: 1.2vmin; }
+.ref-story .hp-highlight__card .hp-story__title { font-size: 3.6vmin; }
+.ref-story .hp-highlight__credit { font-size: 1.2vmin; }
+.ref-story .hp-highlight__none .hp-icon { width: 10vmin; height: 10vmin; }
 
 /* A menu shown open, in the flow of the page. */
 .ref-menu { position: static; }

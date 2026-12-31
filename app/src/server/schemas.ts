@@ -42,6 +42,7 @@ const activity = z.strictObject({
   day: z.number().int().min(1).max(1000).nullish(),
   note: z.string().max(2000).optional(),
   link: z.string().max(2000).optional(),
+  highlight: z.boolean().optional(),
   price: money.optional(),
   per_person: z.boolean().optional(),
   ...payable,
@@ -57,7 +58,7 @@ const legFields = {
   split_percent: split.optional(),
   provenance: figures.optional(),
 };
-export const exportedLeg = z.strictObject({ ...legFields, transit_nights: nights, ticket: name.optional(), paid_total: payable.paid_total });
+export const exportedLeg = z.strictObject({ ...legFields, highlight: name.optional(), transit_nights: nights, ticket: name.optional(), paid_total: payable.paid_total });
 const stop = z.strictObject({
   place: name,
   nights,
@@ -106,7 +107,7 @@ export const photo = z.strictObject({
   mime, data_base64: base64, credit: z.string().max(500).optional(), link: z.string().max(2000).optional(), found: z.boolean().optional(),
 }).refine((p) => isPicture(p.mime, p.data_base64), 'is not a JPEG, PNG or WebP picture');
 export const reaction = z.enum(['love', 'unsure', 'change']);
-export const subject = z.strictObject({ kind: z.enum(['place', 'option', 'trip']), id: name.optional() });
+export const subject = z.strictObject({ kind: z.enum(['place', 'highlight', 'option', 'trip']), id: name.optional() });
 
 const month = z.number().int().min(1).max(12);
 const condition = z.strictObject({

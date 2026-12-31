@@ -7,7 +7,7 @@ import { act } from '../api.ts';
 import { STYLE_NAMES } from '../../core/estimates.ts';
 import { STYLES } from '../../core/types.ts';
 import { coded, duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural, price as priceText } from '../format.ts';
-import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, stopSpendForm, ticketForm, timesForm, transportForm, type Edit } from '../forms.ts';
+import { activityForm, costForm, dailySpendForm, journeyForm, legForm, noteForm, stopForm, stopSpendForm, ticketForm, timesForm, transportForm, type Edit } from '../forms.ts';
 import type { FormSpec } from './Form.tsx';
 import { Badge, Icon, IconButton, Message } from './ui.tsx';
 
@@ -90,7 +90,7 @@ function wayTime(way: { duration_minutes: number | null; extra_minutes?: number;
   ].filter(Boolean).join(' · ');
 }
 
-function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Props & { leg: Leg }) {
+function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, openPhoto, run }: Props & { leg: Leg }) {
   const open = selected?.kind === 'leg' && selected.n === leg.number;
   const ticket = plan.tickets.find((t) => t.id === leg.ticket);
   const name = `${leg.from_name} to ${leg.to_name}`;
@@ -103,6 +103,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
           <span className="visually-hidden">{name}: </span>
           <ModeChips leg={leg} />
           <span className="hp-leg__meta">{duration(leg.duration_minutes, leg.provenance?.duration_minutes?.basis === 'estimate')} · {price}{leg.paid_total !== undefined && !ticket && `, ${paid(leg.paid_total, trip.currency)}`}</span>
+          {leg.highlight && <span className="leg-highlight"><Icon name="star-filled" /><span className="visually-hidden">Highlight: </span>{leg.highlight}</span>}
         </button>
       </div>
       {open && (
@@ -115,6 +116,21 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
           )}
           {leg.transit_nights > 0 && <span>{nights(leg.transit_nights)} on the way</span>}
           {!edit && wayTime(leg, null) && <span className="hp-caption">{wayTime(leg, null)}</span>}
+          {leg.highlight && leg.highlight_place && (
+            <div className="row">
+              <PhotoButton photo={leg.highlight_photo ?? null} name={leg.highlight} icon="image" onOpen={openPhoto && (() => openPhoto({ place: leg.highlight_place!, activity: leg.highlight!, name: leg.highlight! }))} />
+              <span className="grow">{leg.highlight}</span>
+              <Badge icon="star-filled">Highlight</Badge>
+            </div>
+          )}
+          {edit && openForm && run && (
+            <div className="row">
+              <button type="button" className="hp-button hp-button--compact" onClick={() => openForm(journeyForm(leg, edit))}>
+                <Icon name="star" />{leg.highlight ? 'Rename the highlight' : 'Make this journey a highlight'}
+              </button>
+              {leg.highlight && <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => run(() => edit('leg.update', { leg: leg.number, highlight: null }))}>Not a highlight</button>}
+            </div>
+          )}
           <Origin figure={leg.provenance?.price_per_person} />
           {edit && openForm && run && (
             <>
@@ -191,6 +207,7 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
               <PhotoButton photo={a.photo} name={a.name} icon="image" onOpen={openPhoto && (() => openPhoto({ place: stop.place, activity: a.name, name: a.name }))} />
               <span className="hp-activity__name">
                 {a.name}
+                {!edit && a.highlight && <Badge icon="star-filled">Highlight</Badge>}
                 {a.price !== undefined && (
                   <span className="hp-caption">{priceText(a.price, a, trip.currency, a.provenance?.price?.basis === 'estimate')}{a.per_person === false ? '' : ' each'}</span>
                 )}
@@ -205,6 +222,8 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
               {edit && openForm && run ? (
                 <>
                   <span className="hp-activity__actions">
+                    <IconButton icon={a.highlight ? 'star-filled' : 'star'} label={`Highlight ${a.name}`} aria-pressed={Boolean(a.highlight)}
+                      onClick={() => run(() => edit('activity.update', { ...at, highlight: !a.highlight }))} />
                     <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
                     <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
                   </span>

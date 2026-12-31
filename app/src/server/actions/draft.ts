@@ -74,6 +74,11 @@ function setActivityPrice(ctx: Ctx, trip: Trip, item: Activity, input: ActivityP
   item.per_person = perPerson;
   setSplit(trip, item, input.split_percent);
 }
+function setHighlight(item: Activity, highlight: boolean | undefined) {
+  if (highlight === undefined) return;
+  if (highlight) item.highlight = true;
+  else delete item.highlight;
+}
 function setOptional(target: Activity, key: 'note' | 'link', value: string | undefined) {
   if (value === undefined) return;
   if (value === '') delete target[key];
@@ -164,12 +169,14 @@ export const draftActions: Record<string, DraftAction> = {
     return `Removed ${nameOf(trip, stop.place)}${count ? ` and its ${count} ${count === 1 ? 'activity' : 'activities'}` : ''}`;
   }),
 
-  'leg.update': action({ leg: s.position, transit_nights: s.nights.optional(), ...paidShape, split_percent: s.split.nullable().optional() }, (ctx, trip, plan, input) => {
+  'leg.update': action({ leg: s.position, transit_nights: s.nights.optional(), highlight: s.name.nullable().optional().describe('The name of a journey worth showing off, such as "Rocky Mountaineer", or null to take it off. Give neighbouring legs of one journey the same name'), ...paidShape, split_percent: s.split.nullable().optional() }, (ctx, trip, plan, input) => {
     const leg = at(plan.legs, input.leg, 'leg');
     if (input.transit_nights !== undefined) leg.transit_nights = input.transit_nights;
     if (input.paid_total && leg.ticket) fail('A ticket covers this leg, so record what was paid on the ticket');
     setPaid(ctx, leg, input.paid_total, {});
     setSplit(trip, leg, input.split_percent);
+    if (input.highlight === null) delete leg.highlight;
+    else if (input.highlight !== undefined) leg.highlight = input.highlight;
     return `Changed ${legName(trip, plan, input.leg)}`;
   }),
   'leg.choose_transport': action({ leg: s.position, transport: s.name.nullable() }, (ctx, trip, plan, input) => {
@@ -189,6 +196,8 @@ export const draftActions: Record<string, DraftAction> = {
       keepTyped(ctx, leg.provenance?.duration_minutes, leg.duration_minutes, leg.duration_minutes !== option.duration_minutes, 'the duration');
     }
     const next: Leg = { ...transportValues(option), ...ticket, option: option.id };
+    // A journey's name stays while the leg goes the same way, or had no way chosen yet (LIST-10).
+    if (leg.highlight && (sameWay || !leg.segments.length)) next.highlight = leg.highlight;
     // What was paid for it was still paid (FX-9).
     if (sameWay && leg.paid_total !== undefined) {
       next.paid_total = leg.paid_total;
@@ -317,20 +326,21 @@ export const draftActions: Record<string, DraftAction> = {
   }),
 
   'activity.add': action({
-    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
+    stop: s.position, name: s.name, highlight: z.boolean().optional(), days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     checkDay(input.day, stop.nights);
     const item = { name: input.name, day: input.day ?? null } as Activity;
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
+    setHighlight(item, input.highlight);
     changeFigure(ctx, item, 'days', input.days, input);
     setActivityPrice(ctx, trip, item, input);
     (stop.activities ??= []).push(item);
     return `Added ${input.name} at ${nameOf(trip, stop.place)}`;
   }),
   'activity.update': action({
-    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
+    stop: s.position, activity: s.position, name: s.name.optional(), highlight: z.boolean().optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
@@ -348,6 +358,7 @@ export const draftActions: Record<string, DraftAction> = {
     setActivityPrice(ctx, trip, item, input);
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
+    setHighlight(item, input.highlight);
     return `Changed ${item.name} at ${nameOf(trip, stop.place)}`;
   }),
   'activity.move': action({ stop: s.position, activity: s.position, to_stop: s.position }, (_ctx, trip, plan, input) => {

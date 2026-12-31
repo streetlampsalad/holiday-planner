@@ -153,6 +153,16 @@ export function legForm(trip: TripView, leg: Leg, edit: Edit): FormSpec {
   };
 }
 
+/** The name of a journey worth showing off, on its leg (LIST-10). */
+export function journeyForm(leg: Leg, edit: Edit): FormSpec {
+  return {
+    title: `${leg.from_name} to ${leg.to_name}`, submit: 'Save',
+    message: 'A journey that is an experience of its own gets a screen when presenting. Give neighbouring legs the same name if they are one journey.',
+    fields: [{ key: 'name', label: 'What to call the journey', value: leg.highlight ?? '', required: true }],
+    run: (v) => edit('leg.update', { leg: leg.number, highlight: String(v.name).trim() }),
+  };
+}
+
 export function ticketForm(trip: TripView, plan: PlanView, ticket: PlanView['tickets'][number] | null, edit: Edit): FormSpec {
   return {
     title: ticket ? `Change ${ticket.name}` : 'Add a ticket', submit: ticket ? 'Save' : 'Add',

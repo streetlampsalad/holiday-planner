@@ -60,9 +60,11 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
     const places = new Map(trip.places.map((p) => [p.id, p]));
     return told.screens.flatMap((screen, index) => {
       const here = screen.screen === 'stop' ? told.stops[screen.number - 1] : undefined;
+      const imageOf = (at: string, name: string) => activityPhoto(trip, at, name)?.photo?.image;
       const images = here && screen.screen === 'stop'
-        ? [places.get(here.place)?.photo?.image, ...(screen.activities ?? []).map((a) => activityPhoto(trip, here.place, a.name)?.photo?.image)]
-        : [];
+        ? [places.get(here.place)?.photo?.image, ...(screen.activities ?? []).map((a) => imageOf(here.place, a.name))]
+        : screen.screen === 'highlight' ? [imageOf(screen.at, screen.title)]
+          : screen.screen === 'highlights' ? screen.items.map((item) => imageOf(item.at, item.title)) : [];
       const map = screen.screen === 'stop' || screen.screen === 'route' ? told.map : undefined;
       const shows = [build, screen, index, told.screens.length, told.currency, told.travellers, map, here, images, told.stops.length];
       return Array.from({ length: stepsOf(told, screen) + 1 }, (_, step) => ({ key: hash([...shows, step]), screen: index, step }));

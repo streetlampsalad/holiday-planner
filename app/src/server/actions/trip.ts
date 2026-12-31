@@ -271,6 +271,8 @@ export const tripActions: Record<string, TripAction> = {
     const moved = target.from !== pair[0] || target.to !== pair[1];
     followTransport(trip, target.id, (leg) => {
       const ticket = leg.ticket;
+      // A journey's name stays only while the leg goes the same way (LIST-10).
+      if (moved || JSON.stringify(leg.segments) !== JSON.stringify(transportValues(target).segments)) delete leg.highlight;
       for (const key of TRANSPORT_EXTRAS) delete leg[key];
       Object.assign(leg, moved ? emptyLeg() : transportValues(target), ticket ? { ticket } : {});
       if (moved) {
@@ -282,7 +284,7 @@ export const tripActions: Record<string, TripAction> = {
   'transport.remove': action({ transport: s.name }, (_ctx, trip, input) => {
     if (!trip.shortlist.some((o) => o.id === input.transport)) fail(`There is no transport option ${input.transport}`);
     followTransport(trip, input.transport, (leg) => {
-      for (const key of [...TRANSPORT_EXTRAS, 'option', 'paid_total'] as const) delete leg[key];
+      for (const key of [...TRANSPORT_EXTRAS, 'option', 'paid_total', 'highlight'] as const) delete leg[key];
       Object.assign(leg, emptyLeg());
     });
     trip.shortlist = trip.shortlist.filter((o) => o.id !== input.transport);

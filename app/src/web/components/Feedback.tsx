@@ -1,5 +1,5 @@
 // What the travellers think, where the planning happens (specs/0009, SHOW-9).
-import { REACTIONS, shownFeedback } from '../../core/feedback.ts';
+import { highlightOf, REACTIONS, shownFeedback } from '../../core/feedback.ts';
 import type { Feedback } from '../../core/types.ts';
 import type { TripView } from '../../server/views.ts';
 import { day } from '../format.ts';
@@ -8,13 +8,14 @@ import { Badge, Icon, IconButton } from './ui.tsx';
 
 const said = (item: Feedback) => [item.reaction && REACTIONS[item.reaction], item.note].filter(Boolean).join('. ');
 
-/** The open feedback about a place, under its stop in the plan grid. */
+/** The open feedback about a place and its highlights, under its stop in the plan grid. */
 export function StopFeedback({ trip, place }: { trip: TripView; place: string }) {
-  const items = shownFeedback(trip.feedback).filter((f) => !f.done && f.on.kind === 'place' && f.on.id === place);
+  const items = shownFeedback(trip.feedback).filter((f) => !f.done
+    && ((f.on.kind === 'place' && f.on.id === place) || (f.on.kind === 'highlight' && highlightOf(f.on.id!).place === place)));
   if (!items.length) return null;
   return (
     <ul className="plain stop-feedback" aria-label="Feedback">
-      {items.map((f) => <li key={f.id}><Badge kind="info">{f.traveller}</Badge> {said(f)}</li>)}
+      {items.map((f) => <li key={f.id}><Badge kind="info">{f.traveller}</Badge> {f.on.kind === 'highlight' ? `${highlightOf(f.on.id!).name}: ` : ''}{said(f)}</li>)}
     </ul>
   );
 }
@@ -29,7 +30,7 @@ interface Props {
 export function FeedbackList({ trip, openForm, send, run }: Props) {
   const items = [...shownFeedback(trip.feedback)].reverse();
   const about = (on: Feedback['on']) =>
-    on.kind === 'place' ? (trip.places.find((p) => p.id === on.id)?.name ?? 'A place') : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? 'An option') : 'The whole trip';
+    on.kind === 'place' ? (trip.places.find((p) => p.id === on.id)?.name ?? 'A place') : on.kind === 'highlight' ? highlightOf(on.id!).name : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? 'An option') : 'The whole trip';
 
   const add: FormSpec = {
     title: 'Add feedback', submit: 'Add',
@@ -47,7 +48,8 @@ export function FeedbackList({ trip, openForm, send, run }: Props) {
       { key: 'note', label: 'Note', type: 'textarea' },
     ],
     run: (v) => {
-      const [kind, id] = String(v.on).split(':');
+      const [kind, ...rest] = String(v.on).split(':');
+      const id = rest.join(':');
       return send('feedback.add', { traveller: v.traveller, on: { kind, ...(id ? { id } : {}) }, reaction: v.reaction || undefined, note: String(v.note).trim() || undefined });
     },
   };

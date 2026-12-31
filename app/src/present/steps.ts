@@ -25,7 +25,8 @@ export interface Picture {
 export function picturesOf(story: Story, screen: StopScreen): Picture[] {
   const here = story.stops[screen.number - 1];
   const place: Picture[] = here.photo ? [{ place: here.place, credit: here.photo.credit }] : [];
-  return place.concat((screen.activities ?? []).filter((a) => a.photo).map((a) => ({ place: here.place, activity: a.name, credit: a.photo!.credit })));
+  // A highlight's photo is kept for its own screen (SHOW-4).
+  return place.concat((screen.activities ?? []).filter((a) => a.photo && !a.highlight).map((a) => ({ place: here.place, activity: a.name, credit: a.photo!.credit })));
 }
 
 /** How many presses of next a screen takes before the following one (SHOW-19). */
@@ -50,5 +51,6 @@ export function moved(story: Story, at: At, by: 1 | -1, reducedMotion = false): 
 export function screenTitle(screen: Screen): string {
   if (screen.screen === 'cover') return screen.name;
   if (screen.screen === 'stop') return screen.place;
-  return { route: 'The route', comparison: 'Side by side', numbers: 'In numbers', wrap_up: 'What do you think?' }[screen.screen];
+  if (screen.screen === 'highlight') return screen.title;
+  return { highlights: 'The highlights', route: 'The route', comparison: 'Side by side', numbers: 'In numbers', wrap_up: 'What do you think?' }[screen.screen];
 }

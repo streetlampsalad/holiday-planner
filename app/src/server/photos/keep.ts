@@ -1,6 +1,7 @@
 // Finds photos in the background for whatever has none (specs/0014, PIC-2). It compares the trips with
 // the photos they have, so it does not matter who added something or how, and it never touches a plan.
 // Then it fetches larger copies of the photos there are, for presenting (PIC-8).
+import { journeys } from '../../core/highlights.ts';
 import { activityPhoto, setActivityPhoto } from '../../core/photos.ts';
 import type { Photo, Trip } from '../../core/types.ts';
 import type { Store } from '../store.ts';
@@ -17,19 +18,24 @@ interface Wanted {
   subject: Subject;
 }
 
-/** Each stop's place and activity without a photo, the plans being worked on first. */
+/** Each stop's place, activity and journey highlight without a photo, the plans being worked on first. */
 export function wanted(trip: Trip): Wanted[] {
   const plans = [...trip.options.flatMap((o) => (o.draft ? [o.draft.plan] : [])), ...trip.options.flatMap((o) => [...o.versions].reverse())];
   const list = new Map<string, Wanted>();
-  for (const stop of plans.flatMap((p) => p.stops)) {
-    const place = trip.places.find((p) => p.id === stop.place)!;
+  const placeOf = (id: string) => trip.places.find((p) => p.id === id)!;
+  const add = (id: string, activity?: string) => {
+    const place = placeOf(id);
     const at = { name: place.name, lat: place.lat, lon: place.lon > 180 ? place.lon - 360 : place.lon };
-    const add = (activity?: string) => {
-      const key = JSON.stringify([trip.id, place.id, place.name.toLowerCase(), activity?.trim().toLowerCase() ?? null]);
-      if (!list.has(key)) list.set(key, { trip: trip.id, place: place.id, activity, key, subject: { name: activity ?? place.name, activity: activity !== undefined, place: at } });
-    };
-    if (place.photo === undefined) add();
-    for (const { name } of stop.activities ?? []) if (!activityPhoto(trip, place.id, name)) add(name);
+    const key = JSON.stringify([trip.id, place.id, place.name.toLowerCase(), activity?.trim().toLowerCase() ?? null]);
+    if (!list.has(key)) list.set(key, { trip: trip.id, place: place.id, activity, key, subject: { name: activity ?? place.name, activity: activity !== undefined, place: at } });
+  };
+  for (const plan of plans) {
+    for (const stop of plan.stops) {
+      if (placeOf(stop.place).photo === undefined) add(stop.place);
+      for (const { name } of stop.activities ?? []) if (!activityPhoto(trip, stop.place, name)) add(stop.place, name);
+    }
+    // A journey's photo goes with its name and where it ends (PIC-9).
+    for (const { place, name } of journeys(trip.home, plan)) if (!activityPhoto(trip, place, name)) add(place, name);
   }
   return [...list.values()];
 }
