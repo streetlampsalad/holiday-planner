@@ -1,0 +1,25 @@
+{
+  "note": "Made up for testing. Not real weather, crowds, holidays, events or prices.",
+  "departures": ["2027-05-14", "2027-09-10"],
+  "places": {
+    "melbourne": {"holiday_years": [2027], "months": {}},
+    "krakow": {"holiday_years": [2027], "months": {"5": {"avg_high_c": 19, "avg_low_c": 9, "wet_days": 12, "crowds": "moderate", "cost": "mid"}, "9": {"avg_high_c": 20, "avg_low_c": 10, "wet_days": 5, "crowds": "moderate", "cost": "low"}}},
+    "salzburg": {"holiday_years": [2027], "months": {"5": {"avg_high_c": 19, "avg_low_c": 8, "wet_days": 15, "crowds": "moderate", "cost": "mid"}, "9": {"avg_high_c": 21, "avg_low_c": 11, "wet_days": 11, "crowds": "busy", "cost": "high"}}},
+    "cinque-terre": {"holiday_years": [2027], "months": {"5": {"avg_high_c": 21, "avg_low_c": 15, "wet_days": 6, "crowds": "busy", "cost": "high"}, "9": {"avg_high_c": 25, "avg_low_c": 19, "wet_days": 6, "crowds": "moderate", "cost": "mid"}}},
+    "florence": {"holiday_years": [2027], "months": {"5": {"avg_high_c": 24, "avg_low_c": 12, "wet_days": 6, "crowds": "busy", "cost": "high"}, "6": {"avg_high_c": 29, "avg_low_c": 16, "wet_days": 6, "crowds": "busy", "cost": "high"}, "9": {"avg_high_c": 27, "avg_low_c": 16, "wet_days": 5, "crowds": "moderate", "cost": "mid"}}},
+    "athens": {"holiday_years": [2027], "months": {"6": {"avg_high_c": 32, "avg_low_c": 22, "wet_days": 2, "crowds": "busy", "cost": "mid"}, "9": {"avg_high_c": 30, "avg_low_c": 21, "wet_days": 2, "crowds": "moderate", "cost": "mid"}}},
+    "rhodes": {"holiday_years": [], "months": {"6": {"avg_high_c": 30, "avg_low_c": 21, "wet_days": 0, "crowds": "moderate", "cost": "high", "weather_level": "ideal"}, "10": {"avg_high_c": 26, "avg_low_c": 19, "wet_days": 4, "crowds": "quiet", "cost": "low"}}},
+    "amsterdam": {"holiday_years": [2027], "months": {"6": {"avg_high_c": 20, "avg_low_c": 12, "wet_days": 10, "crowds": "busy", "cost": "high"}, "10": {"avg_high_c": 15, "avg_low_c": 9, "wet_days": 10, "crowds": "quiet"}}}
+  },
+  "dated": [
+    {"place": "melbourne", "kind": "school_holiday", "name": "Made-up school break", "from": "2027-09-08", "to": "2027-09-12"},
+    {"place": "krakow", "kind": "quiet", "name": "Made-up low week", "from": "2027-09-10", "to": "2027-09-12"},
+    {"place": "salzburg", "kind": "public_holiday", "name": "Made-up public holiday", "from": "2027-05-20", "to": "2027-05-20"},
+    {"place": "cinque-terre", "kind": "busy", "name": "Made-up cruise day", "from": "2027-05-25", "to": "2027-05-25"},
+    {"place": "florence", "kind": "event", "name": "Made-up river race", "from": "2027-05-30", "to": "2027-05-30", "wanted": true},
+    {"place": "athens", "kind": "school_holiday", "name": "Made-up summer break", "from": "2027-06-04", "to": "2027-09-10"},
+    {"place": "rhodes", "kind": "closed", "name": "Made-up works at the old town", "from": "2027-10-01", "to": "2027-10-31"},
+    {"place": "amsterdam", "kind": "event", "name": "Made-up light show", "from": "2027-10-07", "to": "2027-10-07"}
+  ],
+  "fares": [{"month": 5, "price_per_person": 5500}, {"month": 9, "price_per_person": 5100}]
+}
