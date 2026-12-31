@@ -7,6 +7,7 @@ import { compareMapData, mapData } from '../core/mapdata.ts';
 import type { Option, Plan, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest, planOf } from './actions/draft.ts';
+import { periodsView } from './when-views.ts';
 
 export const versionId = (trip: Trip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
 
@@ -174,7 +175,10 @@ export function planByKey(trip: Trip, key: string): { plan: Plan; title: string 
 
 export function comparison(trip: Trip, keys: string[]) {
   if (keys.length < 2 || keys.length > 4) throw new ActionError('Compare two to four versions');
-  return compare(trip, keys.map((key) => ({ key, ...planByKey(trip, key) })));
+  const plans = keys.map((key) => ({ key, ...planByKey(trip, key) }));
+  const compared = compare(trip, plans);
+  // Each column's own departure date, with what is for and against it (VER-7, WHEN-14).
+  return { ...compared, when: plans.map(({ plan }) => periodsView(trip, plan, []).periods[0] ?? null) };
 }
 
 export function versionMap(trip: Trip, key: string, other?: string) {

@@ -1,6 +1,6 @@
 // The shapes of values the actions accept and the export file holds.
 import { z } from 'zod';
-import { MODES } from '../core/types.ts';
+import { DATE_KINDS, MODES } from '../core/types.ts';
 
 export const text = z.string().trim().min(1, 'cannot be empty').max(2000);
 export const name = z.string().trim().min(1, 'cannot be empty').max(200);
@@ -12,6 +12,8 @@ export const halfDays = z.number().min(0, 'cannot be negative').max(1000).refine
 export const split = z.array(z.number().min(0).max(100)).min(1);
 export const currency = z.string().regex(/^[A-Z]{3}$/, 'must be a three letter code such as AUD');
 export const isoDate = z.iso.date('must be a date such as 2026-05-14');
+export const country = z.string().regex(/^[A-Z]{2}$/, 'must be a two letter code such as AU');
+export const region = z.string().regex(/^[A-Z0-9-]{2,12}$/, 'must be a region code such as AU-VIC');
 export const mode = z.enum(MODES);
 export const lat = z.number().min(-90).max(90);
 export const lon = z.number().min(-180).max(360);
@@ -69,6 +71,7 @@ const version = z.strictObject({
   number: position,
   reason: z.string().max(2000).nullable(),
   saved_on: isoDate.optional(),
+  start_date: isoDate.optional(),
   daily_spend_per_person: money.nullable(),
   daily_spend_provenance: provenance.optional(),
   tickets: z.array(ticket),
@@ -80,6 +83,22 @@ export const photo = z.strictObject({ mime: z.enum(['image/jpeg', 'image/png', '
 export const reaction = z.enum(['love', 'unsure', 'change']);
 export const subject = z.strictObject({ kind: z.enum(['place', 'option', 'trip']), id: name.optional() });
 
+const month = z.number().int().min(1).max(12);
+const condition = z.strictObject({
+  id: name, place: name, month,
+  avg_high_c: z.number().optional(), avg_low_c: z.number().optional(), wet_days: z.number().min(0).max(31).optional(),
+  crowds: z.enum(['quiet', 'moderate', 'busy']).optional(), cost: z.enum(['low', 'mid', 'high']).optional(),
+  weather_level: z.enum(['ideal', 'fair', 'poor']).optional(),
+  provenance: figures.optional(),
+  weather_years: z.tuple([z.number().int(), z.number().int()]).optional(),
+  crowds_from: z.strictObject({ region: name, year: z.number().int() }).optional(),
+});
+const themePark = z.strictObject({ id: name, name });
+const datedEntry = z.strictObject({
+  id: name, place: name, kind: z.enum(DATE_KINDS), name, from: isoDate, to: isoDate,
+  about: name.optional(), wanted: z.boolean().optional(), park: themePark.optional(), provenance: provenance.optional(),
+});
+
 /** The import and export file (DATA-9). */
 export const exported = z.strictObject({
   name,
@@ -89,11 +108,19 @@ export const exported = z.strictObject({
   length_limit_nights: nights.nullable(),
   travellers: z.array(name).min(1).max(20),
   split_percent: split,
-  places: z.array(z.strictObject({ id: name, name, lat, lon, photo: photo.optional() })),
+  places: z.array(z.strictObject({ id: name, name, lat, lon, photo: photo.optional(), country: country.optional(), school_region: region.optional(), statistical_region: region.optional() })),
   options: z.array(z.strictObject({ label: z.string().regex(/^[A-Z]{1,2}$/), name, versions: z.array(version) })).min(1),
   shortlist: z.array(z.strictObject({ ...legFields, transit_nights: nights })).optional(),
   notes: z.array(note).optional(),
   chosen: z.string().optional(),
+  conditions: z.array(condition).optional(),
+  dates: z.array(datedEntry).optional(),
+  fares: z.array(z.strictObject({ id: name, month, price_per_person: money, provenance: figures.optional() })).optional(),
+  holidays_checked: z.array(z.strictObject({ id: name, place: name, year: z.number().int(), school: z.enum(['found', 'no_source', 'no_region', 'failed']) })).optional(),
+  parks: z.array(z.strictObject({
+    id: name, place: name, park: themePark, checked_on: isoDate,
+    days: z.array(z.strictObject({ date: isoDate, opens: z.string().optional(), closes: z.string().optional(), closed: z.boolean().optional(), event: z.string().optional() })),
+  })).optional(),
   archived: z.boolean().optional(),
   conversations: z.array(z.strictObject({
     id: name, title: name, source_link: z.string().optional(), added_at: z.string(), text: z.string(),

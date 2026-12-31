@@ -111,6 +111,14 @@ const costShape = {
 };
 
 export const draftActions: Record<string, DraftAction> = {
+  'plan.set_start_date': action({ start_date: s.isoDate.nullable().describe('This option\'s own departure date, or null to use the trip\'s') }, (_ctx, _trip, plan, input) => {
+    if (input.start_date === null) {
+      delete plan.start_date;
+      return 'Took the departure date off this option';
+    }
+    plan.start_date = input.start_date;
+    return `Set this option to leave on ${input.start_date}`;
+  }),
   'stop.add': action({ place: placeRef, at: s.position.optional(), nights: s.nights.default(1), nightly_rate: s.money.nullable().optional(), ...meta }, (ctx, trip, plan, input) => {
     const place = resolvePlace(trip, input.place);
     const index = input.at === undefined ? plan.stops.length : input.at - 1;
@@ -326,8 +334,8 @@ export const revision = z.number().int().min(0).describe('The state of the draft
 export const latest = (option: Option): Version | undefined => option.versions.at(-1);
 
 export function planOf(version: Version): Plan {
-  const { daily_spend_per_person, daily_spend_provenance, tickets, cost_items, stops, legs } = clone(version);
-  return { daily_spend_per_person, ...(daily_spend_provenance ? { daily_spend_provenance } : {}), tickets, cost_items, stops, legs };
+  const { start_date, daily_spend_per_person, daily_spend_provenance, tickets, cost_items, stops, legs } = clone(version);
+  return { ...(start_date ? { start_date } : {}), daily_spend_per_person, ...(daily_spend_provenance ? { daily_spend_provenance } : {}), tickets, cost_items, stops, legs };
 }
 
 /** A new draft of a saved version. A leg stays linked to its option only while they still match. */

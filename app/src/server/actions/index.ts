@@ -6,8 +6,11 @@ import { ActionError, fail } from '../errors.ts';
 import { exported, firstProblem, name as nameSchema } from '../schemas.ts';
 import { importTrip } from '../exchange.ts';
 import type { Store } from '../store.ts';
+import { askTheNetwork, type Net } from '../sources.ts';
+import { conditionActions } from './conditions.ts';
 import type { Ctx } from './context.ts';
 import { checkRevision, controlActions, draftActions, draftOf, getOption, latest, revision } from './draft.ts';
+import { lookupActions } from './lookups.ts';
 import { removal } from './removed.ts';
 import { describe } from './words.ts';
 import { newTrip, tripActions } from './trip.ts';
@@ -17,13 +20,16 @@ const optionLabel = nameSchema.describe('The option, such as A');
 const inTrip = (shape: z.ZodObject) => z.strictObject({ trip: tripId, ...shape.shape });
 const inDraft = (shape: z.ZodObject) => z.strictObject({ trip: tripId, option: optionLabel, revision, ...shape.shape });
 
+/** Actions on the whole trip, which take effect at once. */
+const atOnce = { ...tripActions, ...conditionActions };
+
 const createInput = z.strictObject({ name: nameSchema.optional(), data: z.unknown().describe('A trip export file, to import it').optional() });
 const deleteInput = z.strictObject({ trip: tripId });
 
 export const inputs: Record<string, z.ZodType> = {
   'trip.create': createInput,
   'trip.delete': deleteInput,
-  ...Object.fromEntries(Object.entries(tripActions).map(([n, a]) => [n, inTrip(a.input)])),
+  ...Object.fromEntries(Object.entries({ ...atOnce, ...lookupActions }).map(([n, a]) => [n, inTrip(a.input)])),
   ...Object.fromEntries(Object.entries(draftActions).map(([n, a]) => [n, inDraft(a.input)])),
   ...Object.fromEntries(Object.entries(controlActions).map(([n, a]) => [n, inDraft(a.input)])),
 };
@@ -50,10 +56,11 @@ type Data = { trip: string; option: string; revision: number; [key: string]: unk
 type Outcome = { summary?: string; revision?: number; [key: string]: unknown };
 
 /** One action on a trip that has been read. Changes the trip, and the caller stores it. */
-function apply(ctx: Ctx, trip: Trip, action: string, data: Data): Outcome {
+function apply(ctx: Ctx, trip: Trip, action: string, data: Data, gathered?: unknown): Outcome {
   const own: Record<string, unknown> = { ...data };
   delete own.trip;
-  if (Object.hasOwn(tripActions, action)) return { ...tripActions[action].run(ctx, trip, own as never) };
+  if (Object.hasOwn(atOnce, action)) return { ...atOnce[action].run(ctx, trip, own as never) };
+  if (Object.hasOwn(lookupActions, action)) return lookupActions[action].run(ctx, trip, own as never, gathered as never);
   const { option: label, revision: given, ...rest } = own as Data;
   const option = getOption(trip, label);
   checkRevision(option, given);
@@ -82,7 +89,7 @@ function apply(ctx: Ctx, trip: Trip, action: string, data: Data): Outcome {
 }
 
 /** Runs an action, keeping what an assistant removed and what came from a conversation. */
-function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data): Result {
+function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data, gathered?: unknown): Result {
   const assistant = ctx.actor === 'assistant';
   if (action === 'trip.delete') {
     if (assistant) store.keep(removal(trip, null, action, data, ctx.now)!);
@@ -90,9 +97,9 @@ function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data)
     store.delete(trip.id);
     return { trip: trip.id };
   }
-  const words = Object.hasOwn(tripActions, action) ? describe(trip, action, data) : undefined;
+  const words = Object.hasOwn(atOnce, action) || Object.hasOwn(lookupActions, action) ? describe(trip, action, data) : undefined;
   const before = clone(trip);
-  const result = apply(ctx, trip, action, data);
+  const result = apply(ctx, trip, action, data, gathered);
   const changed = JSON.stringify(trip) !== JSON.stringify(before);
   if (changed && assistant) {
     const kept = removal(before, trip, action, data, ctx.now);
@@ -106,12 +113,30 @@ function perform(ctx: Ctx, store: Store, trip: Trip, action: string, data: Data)
   return { ...result, trip: trip.id };
 }
 
-export function runAction(store: Store, action: string, input: unknown, request: Request = {}): Result {
+function read(action: string, input: unknown): Data {
   const schema = Object.hasOwn(inputs, action) ? inputs[action] : undefined;
   if (!schema) throw new ActionError(`There is no action called ${action}`, 404);
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new ActionError(firstProblem(parsed.error));
-  const data = parsed.data as Data;
+  return parsed.data as Data;
+}
+
+export const isLookup = (action: string) => Object.hasOwn(lookupActions, action);
+
+/**
+ * A lookup asks its source first, which takes a while, and changes the trip afterwards, in one
+ * transaction like any other action.
+ */
+export async function runLookup(store: Store, action: string, input: unknown, request: Request, net: Net = askTheNetwork): Promise<Result> {
+  const { trip: id, ...own } = read(action, input);
+  const trip: Trip = store.get(id) ?? fail('There is no such trip');
+  const gathered = await lookupActions[action].gather(trip, own as never, net, new Date());
+  return runAction(store, action, input, request, gathered);
+}
+
+export function runAction(store: Store, action: string, input: unknown, request: Request = {}, gathered?: unknown): Result {
+  const data = read(action, input);
+  if (isLookup(action) && gathered === undefined) throw new Error(`${action} has to ask its source first`);
   const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date() };
 
   return store.transaction(() => {
@@ -125,7 +150,7 @@ export function runAction(store: Store, action: string, input: unknown, request:
     }
     const trip: Trip = store.get(data.trip) ?? fail('There is no such trip');
     if (ctx.conversation && !trip.conversations.some((c) => c.id === ctx.conversation)) fail('There is no such conversation in this trip');
-    return perform(ctx, store, trip, action, data);
+    return perform(ctx, store, trip, action, data, gathered);
   });
 }
 

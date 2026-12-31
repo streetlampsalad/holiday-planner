@@ -12,7 +12,9 @@ import { describe, undone } from './words.ts';
 
 const SETTINGS = ['name', 'home', 'currency', 'start_date', 'length_limit_nights', 'travellers', 'split_percent', 'archived', 'chosen'] as const;
 type Setting = (typeof SETTINGS)[number];
-const LISTS = ['places', 'shortlist', 'conversations', 'feedback'] as const;
+const LISTS = ['places', 'shortlist', 'conversations', 'feedback', 'conditions', 'dates', 'fares'] as const;
+/** Lists whose ids name what they are, so one put back takes the place of one added since. */
+const NAMED: readonly string[] = ['places', 'conditions', 'fares'];
 type List = (typeof LISTS)[number];
 type Item = { id: string; [key: string]: unknown };
 
@@ -50,8 +52,12 @@ function plain(list: List, item: Item): Item {
   return rest;
 }
 
-/** Adding a photo where there was none removes nothing. */
-const onlyAddsPhoto = (before: Item, after: Item) => !before.photo && same(before, { ...after, photo: undefined });
+/** Adding a photo, a country or a figure where there was none removes nothing. */
+function onlyAdds(before: unknown, after: unknown): boolean {
+  if (!before || typeof before !== 'object' || Array.isArray(before)) return same(before, after);
+  const now = after as Record<string, unknown> | undefined;
+  return Object.entries(before).every(([key, value]) => onlyAdds(value, now?.[key]));
+}
 
 function parts(before: Trip, after: Trip, action: string, input: Record<string, unknown>): Part[] {
   const out: Part[] = [];
@@ -71,9 +77,9 @@ function parts(before: Trip, after: Trip, action: string, input: Record<string, 
     if (!empty(before[key]) && !same(before[key], after[key])) out.push({ kind: 'setting', key, before: before[key], after: after[key] });
   }
   for (const list of LISTS) {
-    (before[list] as unknown as Item[]).forEach((item, index) => {
-      const now = (after[list] as unknown as Item[]).find((i) => i.id === item.id) ?? null;
-      if (now && (same(plain(list, item), plain(list, now)) || (list === 'places' && onlyAddsPhoto(item, now)))) return;
+    ((before[list] ?? []) as unknown as Item[]).forEach((item, index) => {
+      const now = ((after[list] ?? []) as unknown as Item[]).find((i) => i.id === item.id) ?? null;
+      if (now && (same(plain(list, item), plain(list, now)) || (NAMED.includes(list) && onlyAdds(item, now)))) return;
       out.push({ kind: 'item', list, index, before: item, after: now });
     });
   }
@@ -154,7 +160,7 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       return changed;
     }
     case 'item': {
-      const list = trip[part.list] as unknown as Item[];
+      const list = ((trip as unknown as Record<List, Item[]>)[part.list] ??= []);
       const at = list.findIndex((i) => i.id === part.before.id);
       const current = at < 0 ? null : list[at];
       const before = clone(part.before);
@@ -164,7 +170,7 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
         const transport = before as unknown as Trip['shortlist'][number];
         needPlaces(trip, kept, transport.segments.flatMap((s) => [s.from, s.to]));
       }
-      if (current && !part.after && part.list !== 'places') {
+      if (current && !part.after && !NAMED.includes(part.list)) {
         // Its id has gone to something added since, which stays.
         const id = nextId(before.id.replace(/\d+$/, ''), list);
         ids.set(before.id, id);

@@ -1,7 +1,7 @@
 // The HTTP server: reads, the actions, and the built screens.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { isHomeAddress } from '../cast/find.ts';
-import { describeActions, runAction, type Result } from './actions/index.ts';
+import { describeActions, isLookup, runAction, runLookup, type Result } from './actions/index.ts';
 import { listRemoved, putBack } from './actions/removed.ts';
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
@@ -10,8 +10,10 @@ import { changePresentCode, presentCode, tvCode } from './present-app.ts';
 import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
 import { createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
+import { askTheNetwork, findParks, holidayRegions, regionsOf, type Net } from './sources.ts';
 import type { Store } from './store.ts';
 import { comparison, planByKey, planView, tripSummary, tripView, versionMap } from './views.ts';
+import { periodsView, wantedView, yearView } from './when-views.ts';
 
 export interface Settings {
   basemapStyleUrl: string;
@@ -19,6 +21,8 @@ export interface Settings {
   /** This computer's address on the home network, when the user has turned sharing on (SHOW-7). */
   presentBind?: string;
   presentPort?: number;
+  /** How the lookups ask their sources; tests give their own. */
+  net?: Net;
 }
 
 export function createApp(store: Store, settings: Settings) {
@@ -59,7 +63,9 @@ export function createApp(store: Store, settings: Settings) {
       if (second === 'conversation.add' && typeof input === 'object' && 'share_link' in input) {
         ({ input, extra } = await fromShareLink(input as Record<string, unknown>, settings.readShare));
       }
-      return changed(res, { ...runAction(store, second, input, { actor, request_id, conversation, replace_typed: body.replace_typed === true }), ...extra });
+      const request = { actor, request_id, conversation, replace_typed: body.replace_typed === true } as const;
+      if (isLookup(second)) return changed(res, await runLookup(store, second, input, request, settings.net));
+      return changed(res, { ...runAction(store, second, input, request), ...extra });
     }
     // The person putting back something an assistant removed or replaced (AI-11).
     if (req.method === 'POST' && first === 'removed' && second) {
@@ -84,6 +90,19 @@ export function createApp(store: Store, settings: Settings) {
     if (first === 'actions') return send(res, 200, describeActions());
     if (first === 'removed') return send(res, 200, listRemoved(store));
     if (first === 'places') return send(res, 200, searchPlaces(url.searchParams.get('q') ?? ''));
+    // Lists to choose from for the lookups (specs/0011). A source that cannot be reached says so.
+    if (first === 'parks' || first === 'regions') {
+      const net = settings.net ?? askTheNetwork;
+      const country = url.searchParams.get('country') ?? '';
+      try {
+        if (first === 'parks') return send(res, 200, await findParks(net, url.searchParams.get('q') ?? ''));
+        if (!/^[A-Z]{2}$/.test(country)) throw new ActionError('Give a two letter country code such as AT');
+        return send(res, 200, { statistical: regionsOf(country), holiday: await holidayRegions(net, country).catch(() => null) });
+      } catch (error) {
+        if (error instanceof ActionError) throw error;
+        throw new ActionError((error as Error).message, 502);
+      }
+    }
     if (first === 'events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
       res.write(': ready\n\n');
@@ -97,6 +116,12 @@ export function createApp(store: Store, settings: Settings) {
       const trip = getTrip(second);
       if (!third) return send(res, 200, tripView(trip));
       if (third === 'compare') return send(res, 200, comparison(trip, url.searchParams.getAll('v')));
+      if (third === 'when') {
+        const { plan } = planByKey(trip, url.searchParams.get('v') ?? '');
+        if (!fourth) return send(res, 200, periodsView(trip, plan, url.searchParams.getAll('d')));
+        if (fourth === 'year') return send(res, 200, yearView(trip, plan, url.searchParams.has('year') ? Number(url.searchParams.get('year')) : null));
+        if (fourth === 'events') return send(res, 200, wantedView(trip, plan));
+      }
       if (third === 'conversations' && fourth) {
         const conversation = trip.conversations.find((c) => c.id === fourth);
         if (!conversation) throw new ActionError('There is no such conversation', 404);

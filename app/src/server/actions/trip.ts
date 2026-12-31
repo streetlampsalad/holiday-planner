@@ -141,8 +141,16 @@ export const tripActions: Record<string, TripAction> = {
   'trip.restore': action({}, (_ctx, trip) => { trip.archived = false; }),
 
   'place.add': action({ id: s.name.optional(), name: s.name, lat: s.lat, lon: s.lon }, (_ctx, trip, input) => ({ place: addPlace(trip, input) })),
-  'place.update': action({ place: s.name, name: s.name.optional(), lat: s.lat.optional(), lon: s.lon.optional() }, (_ctx, trip, input) => {
+  'place.update': action({
+    place: s.name, name: s.name.optional(), lat: s.lat.optional(), lon: s.lon.optional(),
+    country: s.country.nullable().optional(), school_region: s.region.nullable().optional(), statistical_region: s.region.nullable().optional(),
+  }, (_ctx, trip, input) => {
     const place = getPlace(trip, input.place);
+    for (const key of ['country', 'school_region', 'statistical_region'] as const) {
+      if (input[key] === undefined) continue;
+      if (input[key]) place[key] = input[key];
+      else delete place[key];
+    }
     if (input.name) place.name = input.name;
     if (input.lat !== undefined) place.lat = input.lat;
     if (input.lon !== undefined) place.lon = input.lon;
@@ -156,6 +164,10 @@ export const tripActions: Record<string, TripAction> = {
       || trip.feedback.some((f) => f.on.kind === 'place' && f.on.id === place.id);
     if (used) fail(`${place.name} is still used by this trip, so it cannot be removed`);
     trip.places = trip.places.filter((p) => p.id !== place.id);
+    // What was known about when to go there goes with it (specs/0011).
+    for (const key of ['conditions', 'dates', 'holidays_checked', 'parks'] as const) {
+      if (trip[key]) Object.assign(trip, { [key]: trip[key].filter((item) => item.place !== place.id) });
+    }
   }),
   'place.set_photo': action({ place: s.name, ...s.photo.shape }, (_ctx, trip, input) => {
     const { place, ...photo } = input;
