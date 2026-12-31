@@ -1,0 +1,72 @@
+// What the app's two addresses share: reading a request, answering, and the things both may show.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ActionError } from './errors.ts';
+import { story } from './story.ts';
+import type { Store } from './store.ts';
+
+const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
+const types: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.geojson': 'application/geo+json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png',
+};
+const MAX_BODY = 30 * 1024 * 1024;
+
+export function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
+  res.end(JSON.stringify(body));
+}
+
+export async function readBody(req: IncomingMessage): Promise<unknown> {
+  // Only a JSON request, which another website cannot send here without permission.
+  if (!req.headers['content-type']?.startsWith('application/json')) throw new ActionError('Send JSON', 415);
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY) throw new ActionError('That is too large', 413);
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new ActionError('That is not valid JSON');
+  }
+}
+
+function sendFile(res: ServerResponse, file: string, headers: Record<string, string>) {
+  if (!existsSync(file)) return send(res, 404, { error: 'The screens are not built' });
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': file.includes(`${sep}assets${sep}`) ? 'max-age=31536000, immutable' : 'no-cache', ...headers });
+  res.end(readFileSync(file));
+}
+
+/** A built screen file, or the app's page when there is no such file. */
+export function serveFile(res: ServerResponse, path: string, headers: Record<string, string> = {}) {
+  const requested = join(dist, 'web', normalize(path));
+  const found = requested.startsWith(join(dist, 'web') + sep) && existsSync(requested) && statSync(requested).isFile();
+  if (found) return sendFile(res, requested, headers);
+  if (path.startsWith('assets/')) return send(res, 404, { error: 'Not found' });
+  return sendFile(res, join(dist, 'web', 'index.html'), headers);
+}
+
+export const serveOutline = (res: ServerResponse) => sendFile(res, join(dist, 'data', 'outline.geojson'), {});
+
+function tripOf(store: Store, id: string) {
+  const trip = store.get(id);
+  if (!trip) throw new ActionError('There is no such trip', 404);
+  return trip;
+}
+
+export function serveStory(res: ServerResponse, store: Store, version: string, url: URL) {
+  const trip = tripOf(store, version.split('.')[0]);
+  send(res, 200, story(trip, version, { others: url.searchParams.getAll('with'), costs: url.searchParams.get('costs') !== 'off' }));
+}
+
+export function servePhoto(res: ServerResponse, store: Store, trip: string, place: string) {
+  const photo = tripOf(store, trip).places.find((p) => p.id === place)?.photo;
+  if (!photo) throw new ActionError('There is no photo for that place', 404);
+  res.writeHead(200, { 'content-type': photo.mime, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.end(Buffer.from(photo.data_base64, 'base64'));
+}

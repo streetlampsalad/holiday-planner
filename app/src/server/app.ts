@@ -1,49 +1,22 @@
 // The HTTP server: reads, the actions, and the built screens.
-import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, normalize, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isHomeAddress } from '../cast/find.ts';
 import { answerRequest, describeActions, runAction, type Result } from './actions/index.ts';
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
+import { changePresentCode, presentCode } from './present-app.ts';
+import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
-import { story } from './story.ts';
 import type { Store } from './store.ts';
 import { comparison, planByKey, planView, tripSummary, tripView, versionMap } from './views.ts';
 
 export interface Settings {
   basemapStyleUrl: string;
   readShare: ShareReader;
-}
-
-const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
-const types: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.geojson': 'application/geo+json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png',
-};
-const MAX_BODY = 30 * 1024 * 1024;
-
-function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
-  res.end(JSON.stringify(body));
-}
-
-async function readBody(req: IncomingMessage): Promise<unknown> {
-  // Only a JSON request, which another website cannot send here without permission.
-  if (!req.headers['content-type']?.startsWith('application/json')) throw new ActionError('Send JSON', 415);
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_BODY) throw new ActionError('That is too large', 413);
-    chunks.push(chunk as Buffer);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new ActionError('That is not valid JSON');
-  }
+  /** This computer's address on the home network, when the user has turned sharing on (SHOW-7). */
+  presentBind?: string;
+  presentPort?: number;
 }
 
 export function createApp(store: Store, settings: Settings) {
@@ -54,9 +27,17 @@ export function createApp(store: Store, settings: Settings) {
     return trip;
   };
 
+  const announce = (trip: string | undefined) => {
+    for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip })}\n\n`);
+  };
   const changed = (res: ServerResponse, result: Result) => {
-    for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip: result.trip })}\n\n`);
+    announce(result.trip);
     send(res, 200, result);
+  };
+  /** How another device at home opens a presentation (SHOW-7). */
+  const sharing = () => {
+    const address = (settings.presentBind ?? '').trim();
+    return { code: presentCode(store), address: isHomeAddress(address) ? address : null, port: settings.presentPort ?? 8081 };
   };
 
   async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
@@ -82,7 +63,14 @@ export function createApp(store: Store, settings: Settings) {
       if (decision !== 'confirm' && decision !== 'decline') throw new ActionError('Say "confirm" or "decline"');
       return changed(res, answerRequest(store, second, fourth, decision));
     }
+    // Not an action: the code is no part of a trip, and the assistant has no use for it.
+    if (req.method === 'POST' && first === 'present' && second === 'code') {
+      await readBody(req);
+      changePresentCode(store);
+      return send(res, 200, sharing());
+    }
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
+    if (first === 'present' && !second) return send(res, 200, sharing());
 
     if (first === 'health') return send(res, 200, { ok: true });
     if (first === 'config') return send(res, 200, { basemapStyleUrl: settings.basemapStyleUrl });
@@ -95,12 +83,7 @@ export function createApp(store: Store, settings: Settings) {
       req.on('close', () => listeners.delete(res));
       return;
     }
-    if (first === 'photos' && second && third) {
-      const photo = getTrip(second).places.find((p) => p.id === third)?.photo;
-      if (!photo) throw new ActionError('There is no photo for that place', 404);
-      res.writeHead(200, { 'content-type': photo.mime, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-      return res.end(Buffer.from(photo.data_base64, 'base64'));
-    }
+    if (first === 'photos' && second && third) return servePhoto(res, store, second, third);
     if (first === 'trips' && !second) return send(res, 200, store.all().map(tripSummary));
     if (first === 'trips' && second) {
       const trip = getTrip(second);
@@ -124,24 +107,13 @@ export function createApp(store: Store, settings: Settings) {
         const other = url.searchParams.get('compare');
         return send(res, 200, versionMap(trip, key, other ? other.slice(other.indexOf('.') + 1) : undefined));
       }
-      if (third === 'story') {
-        return send(res, 200, story(trip, second, { others: url.searchParams.getAll('with'), costs: url.searchParams.get('costs') !== 'off' }));
-      }
+      if (third === 'story') return serveStory(res, store, second, url);
       if (!third) {
         const { plan, title } = planByKey(trip, key);
         return send(res, 200, { id: second, title, plan: planView(trip, plan) });
       }
     }
     throw new ActionError('Not found', 404);
-  }
-
-  function files(res: ServerResponse, url: URL) {
-    const requested = url.pathname === '/data/outline.geojson' ? join(dist, 'data', 'outline.geojson') : join(dist, 'web', normalize(decodeURIComponent(url.pathname)));
-    const inside = requested.startsWith(join(dist, 'web') + sep) || requested === join(dist, 'data', 'outline.geojson');
-    const file = inside && existsSync(requested) && statSync(requested).isFile() ? requested : join(dist, 'web', 'index.html');
-    if (!existsSync(file)) return send(res, 404, { error: 'The screens are not built' });
-    res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': file.includes(`${sep}assets${sep}`) ? 'max-age=31536000, immutable' : 'no-cache' });
-    res.end(readFileSync(file));
   }
 
   const server = createServer((req, res) => {
@@ -152,7 +124,8 @@ export function createApp(store: Store, settings: Settings) {
         const host = (req.headers.host ?? '').replace(/:\d+$/, '');
         if (!['localhost', '127.0.0.1', '[::1]'].includes(host)) return send(res, 403, { error: 'Open the app as http://localhost' });
         if (url.pathname.startsWith('/api/')) await api(req, res, url);
-        else files(res, url);
+        else if (url.pathname === '/data/outline.geojson') serveOutline(res);
+        else serveFile(res, decodeURIComponent(url.pathname.slice(1)));
       } catch (error) {
         if (error instanceof ActionError) return send(res, error.status, { error: error.message });
         if (error instanceof URIError) return send(res, 400, { error: 'Bad address' });
@@ -162,5 +135,5 @@ export function createApp(store: Store, settings: Settings) {
     })();
   });
   server.on('close', () => listeners.forEach((l) => l.end()));
-  return server;
+  return Object.assign(server, { announce });
 }

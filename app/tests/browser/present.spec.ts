@@ -188,3 +188,58 @@ test('SHOW-2: the wrap-up shows the feedback so far and takes an idea about the 
   await page.getByRole('button', { name: 'Leave the presentation' }).click();
   await expect(page.getByRole('region', { name: 'Feedback' })).toContainText('What about Siena?');
 });
+
+test.describe('with home network sharing on', () => {
+  test.use({ presentBind: '192.168.1.9' });
+
+  test('SHOW-8: the link opens the presentation on another device, and feedback given there is kept', async ({ page, app, context }) => {
+    const id = await app.load('europe-2026.json');
+    await page.goto(`${app.url}/#/trip/${id}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    await page.getByText('Open on a phone or another device at home').click();
+    await expect(page.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
+    const link = (await page.locator('.present__link').getAttribute('href'))!;
+    expect(link).toMatch(/^http:\/\/192\.168\.1\.9:\d+\/\?code=/);
+
+    const phone = await context.newPage();
+    await phone.setViewportSize({ width: 844, height: 390 });
+    const errors: string[] = [];
+    phone.on('pageerror', (e) => errors.push(e.message));
+    await phone.goto(link.replace('192.168.1.9', '127.0.0.1'));
+    await phone.getByRole('button', { name: 'Start presenting' }).click();
+    const heading = phone.locator('.hp-story h1');
+    await expect(heading).toHaveText('Europe 2026');
+    for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await next(phone);
+    await phone.getByRole('button', { name: 'React', exact: true }).click();
+    await phone.getByRole('button', { name: 'Traveller B' }).click();
+    await phone.getByRole('textbox', { name: 'Note' }).fill('Six nights?');
+    await phone.getByRole('button', { name: 'Not sure' }).click();
+    await expect(phone.getByRole('status')).toHaveText('Saved for Traveller B');
+    expect(errors).toEqual([]);
+
+    const trip = await app.get(`/api/trips/${id}`);
+    expect(trip.feedback).toMatchObject([{ traveller: 'Traveller B', on: { kind: 'place', id: salzburgOf(trip) }, reaction: 'unsure', note: 'Six nights?', version: `${id}.A.2` }]);
+    expect(Date.parse(trip.feedback[0].at)).toBeGreaterThan(0);
+  });
+
+  test('SHOW-7: making a new link stops the old one working', async ({ page, app, context }) => {
+    await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
+    await page.getByRole('button', { name: 'Present', exact: true }).click();
+    await page.getByText('Open on a phone or another device at home').click();
+    const shown = page.locator('.present__link');
+    const old = (await shown.getAttribute('href'))!;
+    await page.getByRole('button', { name: /Make a new link/ }).click();
+    await expect(shown).not.toHaveAttribute('href', old);
+    const phone = await context.newPage();
+    const answer = await phone.goto(old.replace('192.168.1.9', '127.0.0.1'));
+    expect(answer!.status()).toBe(403);
+  });
+});
+
+test('SHOW-7: with sharing off, the app says how to turn it on instead of showing a link', async ({ page, app }) => {
+  await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByText('Open on a phone or another device at home').click();
+  await expect(page.getByText('Home network sharing is off')).toBeVisible();
+  await expect(page.locator('.present__link')).toHaveCount(0);
+});

@@ -1,0 +1,14 @@
+{
+ "first": [
+  {"date": "2026-10-01", "base": "AUD", "quote": "CAD", "rate": 0.9012},
+  {"date": "2026-10-01", "base": "AUD", "quote": "EUR", "rate": 0.5571},
+  {"date": "2026-10-01", "base": "AUD", "quote": "NZD", "rate": 1.1384},
+  {"date": "2026-10-01", "base": "AUD", "quote": "USD", "rate": 0.65128}
+ ],
+ "second": [
+  {"date": "2026-12-30", "base": "AUD", "quote": "CAD", "rate": 0.9351},
+  {"date": "2026-12-30", "base": "AUD", "quote": "EUR", "rate": 0.56612},
+  {"date": "2026-12-30", "base": "AUD", "quote": "NZD", "rate": 1.2102},
+  {"date": "2026-12-30", "base": "AUD", "quote": "USD", "rate": 0.61017}
+ ]
+}
