@@ -19,6 +19,7 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0011-when-to-go.md](0011-when-to-go.md) | Weather, crowds, holidays and events for a period, and comparing periods | Approved |
 | [0012-estimates.md](0012-estimates.md) | Daily costs by place, and rough estimates for blank prices | Approved |
 | [0013-currencies.md](0013-currencies.md) | Prices in their own currency, totals in one, exchange rates | Approved |
+| [0014-photos.md](0014-photos.md) | Photos of places and activities in the plan | Approved |
 | [0015-travel-and-time-in-places.md](0015-travel-and-time-in-places.md) | How much of a trip is travelling and how much is in places | Approved |
 
 ## Build order [Decided]

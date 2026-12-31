@@ -1,0 +1,970 @@
+{
+  "matches": [
+    {"place":"Toronto","at":[43.65,-79.38],"picture":"Toronto Skyline from q1 Island, September 11 2026 (01).jpg"},
+    {"place":"Toronto","at":[43.65,-79.38],"activity":"Raptors game","picture":"Toronto Raptors (4218023880).jpg"},
+    {"place":"Toronto","at":[43.65,-79.38],"activity":"CN Tower","picture":"CN Tower, Toronto, Canada (q53 q54 q55).jpg"},
+    {"place":"Toronto","at":[43.65,-79.38],"activity":"Blue Jays game","picture":"Toronto Blue Jays Game, Canada 2012 Travel.jpg"},
+    {"place":"Toronto","at":[43.65,-79.38],"activity":"Royal Ontario Museum","picture":"Royal Ontario Museum in q96 2021.jpg"},
+    {"place":"Toronto","at":[43.65,-79.38],"activity":"Kensington Market food tour","picture":"Kensington Market Toronto August 2017 01.jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"picture":"Hollywood sign (8485145044).jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"activity":"Disneyland","picture":"Sleeping Beauty Castle Disneyland q122 2013.jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"activity":"Universal Studios","picture":"Universal archway 2019.jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"activity":"Lakers game","picture":"1985 NBA preseason - q187 q188 vs. Los Angeles Lakers, October 21, 1985 (q187).jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"activity":"Griffith Observatory","picture":"Griffith observatory 2006.jpg"},
+    {"place":"Los Angeles","at":[34.05,-118.24],"activity":"Rams game at SoFi Stadium","picture":"SoFi Stadium 2023.jpg"},
+    {"place":"Matamata","at":[-37.81,175.77],"activity":"Hobbiton","picture":"q218 Lake Front.jpg"},
+    {"place":"Matamata","at":[-37.81,175.77],"picture":"Matamata q219-q220.jpg"},
+    {"place":"Niagara Falls","at":[43.09,-79.08],"picture":"q257 Niagara.jpg"},
+    {"place":"Niagara Falls","at":[43.09,-79.08],"activity":"Boat tour to the falls","picture":"Niagara Falls in Ontario with Maid of the Mist boat 01.jpg"},
+    {"place":"Niagara Falls","at":[43.09,-79.08],"activity":"Maid of the Mist","picture":"Maid of the Mist 8 1 20.jpg"},
+    {"place":"New York City","at":[40.71,-74],"picture":"View of q304 q275 Building from q305 Center New York City q306 (cropped).jpg"},
+    {"place":"New York City","at":[40.71,-74],"activity":"Broadway show","picture":null},
+    {"place":"New York City","at":[40.71,-74],"activity":"Statue of Liberty","picture":"Front view of Statue of Liberty (cropped).jpg"},
+    {"place":"New York City","at":[40.71,-74],"activity":"Central Park","picture":"q348 q349 q350 Central Park New York City from q351 (15351915006).jpg"},
+    {"place":"Banff","at":[51.18,-115.57],"picture":"Town of Banff viewed from Sulphur Mountain.jpg"},
+    {"place":"Banff","at":[51.18,-115.57],"activity":"Lake Louise","picture":"1 lake louise pano 2019.jpg"},
+    {"place":"Banff","at":[51.18,-115.57],"activity":"Banff Gondola","picture":"Banff-National-Park q403 Banff-Gondola 2022-09-25.jpg"},
+    {"place":"Banff","at":[51.18,-115.57],"activity":"Skiing","picture":null},
+    {"place":"Vancouver","at":[49.28,-123.12],"picture":"Skyline of Vancouver, Canada.jpg"},
+    {"place":"Vancouver","at":[49.28,-123.12],"activity":"Stanley Park","picture":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1981.jpg"},
+    {"place":"Vancouver","at":[49.28,-123.12],"activity":"Rest day","picture":null},
+    {"place":"Vancouver","at":[49.28,-123.12],"activity":"Whale watching","picture":null},
+    {"place":"Dallas","at":[32.78,-96.8],"picture":"Dallas skyline 2025.jpg"},
+    {"place":"Dallas","at":[32.78,-96.8],"activity":"JFK museum","picture":null},
+    {"place":"Dallas","at":[32.78,-96.8],"activity":"Cowboys game","picture":"Dallas Cowboys Offensive Line vs q542 2017.jpg"},
+    {"place":"Salzburg","at":[47.8,13.04],"picture":"Salzburg (48489551981).jpg"},
+    {"place":"Salzburg","at":[47.8,13.04],"activity":"Sound of Music tour","picture":"Sound of music.jpg"},
+    {"place":"Cinque Terre","at":[44.12,9.71],"picture":"Cinque Terre (Italy, October 2020) - 24 (50543603956).jpg"},
+    {"place":"Krakow","at":[50.06,19.94],"picture":"Krakow Rynek Glowny panorama 2.jpg"},
+    {"place":"Krakow","at":[50.06,19.94],"activity":"Auschwitz","picture":"Auschwitz q219 (22 May 2010) q141.jpg"},
+    {"place":"Krakow","at":[50.06,19.94],"activity":"Salt mine","picture":"q645 q646 5021.jpg"},
+    {"place":"Florence","at":[43.77,11.25],"picture":"Florence Skyline (19708789432).jpg"},
+    {"place":"Florence","at":[43.77,11.25],"activity":"Uffizi","picture":"Florence, Italy - q418 (125).jpg"},
+    {"place":"Florence","at":[43.77,11.25],"activity":"Day trip to Pisa","picture":"Italy - Pisa.jpg"},
+    {"place":"Athens","at":[37.98,23.73],"picture":"Athens Acropolis at Daybreak.jpg"},
+    {"place":"Athens","at":[37.98,23.73],"activity":"Acropolis","picture":"1029 Acropolis of Athens in Greece at night Photo by q772 q773.jpg"},
+    {"place":"Rhodes","at":[36.43,28.22],"picture":"Glystra Beach, September 2023, Rhodes (12).jpg"},
+    {"place":"Amsterdam","at":[52.37,4.9],"picture":"Distant view of Amsterdam Skyline at night.jpg"},
+    {"place":"Amsterdam","at":[52.37,4.9],"activity":"Canal cruise","picture":"q903, Canal Cruise, Amsterdam, Netherlands (339042208).jpg"},
+    {"place":"Honolulu","at":[21.3,-157.86],"picture":"2022 Views from q913 q914 02.jpg"},
+    {"place":"Honolulu","at":[21.3,-157.86],"activity":"Pearl Harbor","picture":"q930 Island aerial photo q931 1986.JPEG"},
+    {"place":"Honolulu","at":[21.3,-157.86],"activity":"Snorkelling at Hanauma Bay","picture":"Hanauma Bay.JPG"}
+  ],
+  "answers": {
+    "wikipedia: Toronto": [
+      {"title":"Toronto","image":"Toronto_Skyline_from_q1_Island,_September_11_2026_(01).jpg","at":[43.653,-79.382]},
+      {"title":"Toronto q2"},
+      {"title":"University of Toronto","at":[43.662,-79.395]},
+      {"title":"Toronto q3"},
+      {"title":"q4'q5'q6 Toronto","at":[43.741,-79.64]},
+      {"title":"Toronto Blue Jays"},
+      {"title":"Toronto q7"},
+      {"title":"2018 Toronto q8 q9","image":"2018_Toronto_q8_q9.png"},
+      {"title":"Toronto q10"},
+      {"title":"q11 Toronto q12","image":"q13_q14_Centre_Skyline,_August_7_2025.jpg","at":[43.642,-79.387]}
+    ],
+    "commons: File:Toronto_Skyline_from_q1_Island,_September_11_2026_(01).jpg": [
+      {"file":"Toronto Skyline from q1 Island, September 11 2026 (01).jpg","type":"image/jpeg","size":[6736,4042]}
+    ],
+    "wikipedia: raptors toronto": [
+      {"title":"Toronto Raptors"},
+      {"title":"Raptors 905"},
+      {"title":"2026–27 Toronto Raptors season"},
+      {"title":"q15 of Toronto Raptors seasons","image":"q16_Arena_-_2018_(cropped).jpg"},
+      {"title":"2025–26 Toronto Raptors season"},
+      {"title":"Toronto Raptors q17 q18","image":"q19_q20.JPG"},
+      {"title":"Toronto Raptors q21 and q22"},
+      {"title":"2018–19 Toronto Raptors season","image":"q23_q24_2019_q25.jpg"},
+      {"title":"1995–96 Toronto Raptors season"},
+      {"title":"2023–24 Toronto Raptors season"}
+    ],
+    "commons: Toronto Raptors game": [
+      {"file":"q26 at Raptors q27-game at the q28 Canada Centre in Toronto (10584986303).jpg","type":"image/jpeg","size":[4352,7712]},
+      {"file":"Toronto Raptors (4218023880).jpg","type":"image/jpeg","size":[4000,2671]},
+      {"file":"Toronto Raptors (46961409654).jpg","type":"image/jpeg","size":[1704,1083]},
+      {"file":"Toronto Raptors vs q29 q30 q31 022 (3174154431).jpg","type":"image/jpeg","size":[1200,1600]},
+      {"file":"Toronto Raptors vs q29 q30 q31 210 (3174991188).jpg","type":"image/jpeg","size":[1600,1200]},
+      {"file":"Toronto raptors 2008 2009 q29 q30.jpg","type":"image/jpeg","size":[1600,1200]},
+      {"file":"Toronto Raptors Court.jpg","type":"image/jpeg","size":[1920,1080]},
+      {"file":"Toronto Raptors vs q29 q30 q31 145 (3174991102).jpg","type":"image/jpeg","size":[1600,1200]},
+      {"file":"NBA basketball, Raptors in q32.jpg","type":"image/jpeg","size":[4032,3024]},
+      {"file":"Raptors vs q33 2.jpg","type":"image/jpeg","size":[1024,765]},
+      {"file":"q34 q35, Toronto Raptors (41708749222).jpg","type":"image/jpeg","size":[3750,3853]},
+      {"file":"q36 vs Raptors Game 2 2014 q37.jpg","type":"image/jpeg","size":[4672,3104]}
+    ],
+    "wikipedia: cn tower toronto": [
+      {"title":"CN Tower","image":"CN_Tower_logo.svg","at":[43.643,-79.387]},
+      {"title":"CN Tower (q38)","image":"CN_Tower,_q38,_Alberta,_2026-09-27_02.jpg","at":[53.547,-113.491]},
+      {"title":"q15 of q39 buildings in Toronto","image":"q40_Street_2022.jpg"},
+      {"title":"CN Tower (q41)"},
+      {"title":"q42 Towers","image":"The_q42_Towers.jpg","at":[43.707,-79.341]},
+      {"title":"q43 Tower","image":"q43_Tower_20241027_(cropped).jpg","at":[23.109,113.319]},
+      {"title":"q44 Toronto Centre","image":"q45.JPG"},
+      {"title":"q46 Toronto q47 Centre","image":"q48.jpg","at":[43.644,-79.387]},
+      {"title":"q15 of q49 q50"},
+      {"title":"Toronto-q51 Centre","image":"Toronto_q51_Centre,_January_26_2026_(cropped).jpg","at":[43.648,-79.381]}
+    ],
+    "commons: File:CN_Tower_logo.svg": [
+      {"file":"CN Tower logo.svg","type":"image/svg+xml","size":[512,524]}
+    ],
+    "commons: CN Tower nearcoord:3km,43.643,-79.387": [
+      {"file":"Toronto - ON - Toronto q52.jpg","type":"image/jpeg","size":[2434,3834]},
+      {"file":"CN Tower, Toronto, Canada (q53 q54 q55).jpg","type":"image/jpeg","size":[5582,3721]},
+      {"file":"Toronto - ON - CN Tower q56 q57.jpg","type":"image/jpeg","size":[2848,4288]},
+      {"file":"CN Tower, Toronto, Ontario, 2025-08-25 02.jpg","type":"image/jpeg","size":[4000,6000]},
+      {"file":"CN Tower, Toronto, Ontario, 2025-08-25 04.jpg","type":"image/jpeg","size":[2517,2517]},
+      {"file":"CN Tower from q58 q59 q60, Toronto, Ontario, 2025-08-25 01.jpg","type":"image/jpeg","size":[9871,25148]},
+      {"file":"CN Tower, Toronto, Ontario, 2025-08-25 03.jpg","type":"image/jpeg","size":[5176,4000]},
+      {"file":"CN Tower 2003-07-13.jpg","type":"image/jpeg","size":[1704,2272]},
+      {"file":"Toronto - ON - CN q61.jpg","type":"image/jpeg","size":[2142,3828]},
+      {"file":"Toronto - ON - Toronto q62.jpg","type":"image/jpeg","size":[2338,3430]},
+      {"file":"Toronto CN Tower (10727811685).jpg","type":"image/jpeg","size":[1840,3264]},
+      {"file":"q63 and q64 CN tower (q53).jpg","type":"image/jpeg","size":[3024,4032]}
+    ],
+    "wikipedia: blue jays toronto": [
+      {"title":"Toronto Blue Jays"},
+      {"title":"2026 Toronto Blue Jays season"},
+      {"title":"Toronto Blue Jays mascots","image":"q65_(7952158058).jpg"},
+      {"title":"q15 of Toronto Blue Jays q66"},
+      {"title":"2019 Toronto Blue Jays season"},
+      {"title":"q18 of the Toronto Blue Jays","image":"Blue_Jays_v_q64_q67_1977.jpg"},
+      {"title":"1994 Toronto Blue Jays season"},
+      {"title":"2025 Toronto Blue Jays season"},
+      {"title":"q15 of Toronto Blue Jays seasons","image":"q68_Centre_(500_q69)_-_Toronto,_ON.jpg"},
+      {"title":"2027 Toronto Blue Jays season"}
+    ],
+    "commons: Toronto Blue Jays game": [
+      {"file":"Toronto Blue Jays Game, Canada 2012 Travel.jpg","type":"image/jpeg","size":[1900,1267]},
+      {"file":"Toronto Blue Jays game at the q68 Centre 2015.jpg","type":"image/jpeg","size":[2048,1536]},
+      {"file":"q70 q71 with the Toronto Blue Jays in 2019 (Cropped).jpg","type":"image/jpeg","size":[3926,3456]},
+      {"file":"Toronto Blue Jays coaches (29353120555).jpg","type":"image/jpeg","size":[3683,1150]},
+      {"file":"Toronto Blue Jays q72 & q73 q68 Centre 2022.jpg","type":"image/jpeg","size":[5152,3864]},
+      {"file":"q74 q75 q76 on q77 q78 MLB q79 game with the Toronto Blue Jays on April 18, 2015 (Cropped).jpg","type":"image/jpeg","size":[2565,2667]},
+      {"file":"q80 q81 q76 for the Toronto Blue Jays in 2017 (1) (Cropped).jpg","type":"image/jpeg","size":[2648,2729]},
+      {"file":"q82 q83 vs. Toronto Blue Jays (cropped).jpg","type":"image/jpeg","size":[3153,3671]},
+      {"file":"q84 q85 of q86 Field q87 to Toronto Blue Jays game, July 16, 2021.jpg","type":"image/jpeg","size":[5472,3648]},
+      {"file":"q88 q89 with the Toronto Blue Jays in 2017 q90 q91 (Cropped).jpg","type":"image/jpeg","size":[2007,2719]},
+      {"file":"Toronto Blue Jays q92 q93 q94 q95 (24).jpg","type":"image/jpeg","size":[2343,2250]},
+      {"file":"q86 Field - Toronto Blue Jays - 51325049960.jpg","type":"image/jpeg","size":[5472,3648]}
+    ],
+    "wikipedia: royal ontario museum toronto": [
+      {"title":"Royal Ontario Museum","image":"Royal_Ontario_Museum_in_q96_2021.jpg","at":[43.668,-79.395]},
+      {"title":"Museum station (Toronto)","image":"Museum_q97_01.jpg","at":[43.667,-79.393]},
+      {"title":"q98 Gallery of Ontario","image":"q98_Gallery_of_Ontario_2023.jpg","at":[43.654,-79.393]},
+      {"title":"Ontario q99","image":"q100_Toronto_q101.jpg","at":[43.629,-79.417]},
+      {"title":"q15 of museums in Toronto"},
+      {"title":"Ontario","image":"Flag_of_Ontario.svg","at":[49.25,-84.5]},
+      {"title":"q102 Toronto","image":"q102_Toronto_(aerial)_2026-10-31.jpg","at":[43.65,-79.383]},
+      {"title":"Museum q103"},
+      {"title":"Ontario q104 Centre","image":"Ontario_q104_Centre_at_q105_Centre.jpg","at":[43.639,-79.383]},
+      {"title":"Toronto","image":"Toronto_Skyline_from_q1_Island,_September_11_2026_(01).jpg","at":[43.653,-79.382]}
+    ],
+    "commons: File:Royal_Ontario_Museum_in_q96_2021.jpg": [
+      {"file":"Royal Ontario Museum in q96 2021.jpg","type":"image/jpeg","size":[9197,5632]}
+    ],
+    "wikipedia: kensington market toronto": [
+      {"title":"Kensington Market","image":"Kensington_Market_Toronto_August_2017_01.jpg","at":[43.655,-79.401]},
+      {"title":"Kensington Market (q106)"},
+      {"title":"q107 of Kensington"},
+      {"title":"q108 q109 (q110)","at":[43.654,-79.401]},
+      {"title":"q111 q111 q112","at":[43.654,-79.401]},
+      {"title":"q113","image":"The_q114_q115.jpg"},
+      {"title":"Kensington (q116)"},
+      {"title":"Toronto","image":"Toronto_Skyline_from_q1_Island,_September_11_2026_(01).jpg","at":[43.653,-79.382]},
+      {"title":"q102 Toronto","image":"q102_Toronto_(aerial)_2026-10-31.jpg","at":[43.65,-79.383]},
+      {"title":"Kensington Sound"}
+    ],
+    "commons: File:Kensington_Market_Toronto_August_2017_01.jpg": [
+      {"file":"Kensington Market Toronto August 2017 01.jpg","type":"image/jpeg","size":[5748,3233]}
+    ],
+    "wikipedia: Los Angeles": [
+      {"title":"Los Angeles","image":"Hollywood_sign_(8485145044).jpg","at":[34.05,-118.25]},
+      {"title":"Los Angeles Rams"},
+      {"title":"q11 Los Angeles","image":"q117_morning_q118_(cropped).jpg"},
+      {"title":"Los Angeles q119","image":"Los_Angeles_q119_logo.svg"},
+      {"title":"Los Angeles q120","image":"Los_Angeles_q120_Logo.svg"},
+      {"title":"Los Angeles q121","image":"Los_Angeles_q121_of_q122.svg"},
+      {"title":"Los Angeles Lakers","image":"Los_Angeles_Lakers_logo.svg"},
+      {"title":"Los Angeles q123, California","image":"q117_morning_q118_(cropped).jpg","at":[34.05,-118.25]},
+      {"title":"Hollywood, Los Angeles","image":"View_from_q124_Hollywood_Sign_q125_q118.jpg","at":[34.102,-118.327]},
+      {"title":"University of California, Los Angeles","image":"The_University_of_California_q126.svg","at":[34.072,-118.443]}
+    ],
+    "commons: File:Hollywood_sign_(8485145044).jpg": [
+      {"file":"Hollywood sign (8485145044).jpg","type":"image/jpeg","size":[3888,2592]}
+    ],
+    "wikipedia: disneyland los angeles": [
+      {"title":"q15 of q127 at Disneyland q128"},
+      {"title":"Disneyland","image":"Sleeping_Beauty_Castle_-_February_2024.png","at":[33.81,-117.92]},
+      {"title":"Los Angeles q129 q130 417","image":"6308-q131-q132.jpg","at":[33.9,-118.2]},
+      {"title":"Disneyland q128","image":"Sleeping_Beauty_Castle_-_February_2024_(square).png","at":[33.809,-117.919]},
+      {"title":"q133 q134 (Los Angeles)","image":"q135.JPG"},
+      {"title":"Los q136, Los Angeles","image":"q137_q138_q139,_q140_q141._q142,_q143_1927_(cropped).jpg","at":[34.112,-118.285]},
+      {"title":"Disneyland q144"},
+      {"title":"Los Angeles q129"},
+      {"title":"q15 of airports in the Los Angeles q12"},
+      {"title":"q102 q145","image":"q102_q145,_2025.jpg","at":[33.809,-117.924]}
+    ],
+    "commons: File:Sleeping_Beauty_Castle_-_February_2024.png": [
+      {"file":"Sleeping Beauty Castle - February 2024.png","type":"image/png","size":[3571,3026]}
+    ],
+    "commons: Disneyland nearcoord:3km,33.810,-117.920": [
+      {"file":"Sleeping Beauty Castle Disneyland q122 2013.jpg","type":"image/jpeg","size":[2172,1868]},
+      {"file":"Disneyland Entrance.jpg","type":"image/jpeg","size":[3180,2385]},
+      {"file":"q146 Street Station - Disneyland, California (497056220).jpg","type":"image/jpeg","size":[1704,1176]},
+      {"file":"q146 Street USA, 1991 - Disneyland, California (497055618).jpg","type":"image/jpeg","size":[1710,1170]},
+      {"file":"Disneyland Town Square.jpg","type":"image/jpeg","size":[1342,980]},
+      {"file":"Disneyland at q147.JPG","type":"image/jpeg","size":[4032,3024]},
+      {"file":"q122, Disneyland, the q148 q149.jpg","type":"image/jpeg","size":[2551,1749]},
+      {"file":"Disneyland, June 1962.jpg","type":"image/jpeg","size":[1500,1116]},
+      {"file":"Disneyland at q150 (24739274296).jpg","type":"image/jpeg","size":[3456,4608]},
+      {"file":"q122, Disneyland, the q146 street.jpg","type":"image/jpeg","size":[2520,1749]},
+      {"file":"Disneyland 12 2015-01-11.JPG","type":"image/jpeg","size":[3264,2448]},
+      {"file":"1982-07 q151 USA - Disneyland, q122, q152 q112.jpg","type":"image/jpeg","size":[4000,3588]}
+    ],
+    "wikipedia: universal studios los angeles": [
+      {"title":"Universal Studios Hollywood","image":"Universal_archway_2019.jpg","at":[34.137,-118.356]},
+      {"title":"Universal City, California","image":"Universal_City_from_q153_q154.jpg","at":[34.139,-118.353]},
+      {"title":"Universal Studios q155","image":"Universal_Studios_q155_Logo.png"},
+      {"title":"Universal City/q156 City station","image":"Universal_City_q156_City_station_q97,_October_2023.jpg","at":[34.139,-118.362]},
+      {"title":"q157: The Ride – q158","image":"q159.JPG"},
+      {"title":"Universal q160 Studios"},
+      {"title":"Universal q161 Hollywood","image":"Universal_Studios_q161.jpg"},
+      {"title":"2008 Universal Studios q162","image":"Universal_q162_q163.jpg","at":[34.141,-118.351]},
+      {"title":"Universal Studios q164","image":"Universal_Studios_in_q164.jpg","at":[34.665,135.433]},
+      {"title":"Universal Studios q165","image":"q166_Entrance.jpg","at":[28.475,-81.467]}
+    ],
+    "commons: File:Universal_archway_2019.jpg": [
+      {"file":"Universal archway 2019.jpg","type":"image/jpeg","size":[896,641]}
+    ],
+    "wikipedia: lakers los angeles": [
+      {"title":"Los Angeles Lakers","image":"Los_Angeles_Lakers_logo.svg"},
+      {"title":"2026–27 Los Angeles Lakers season"},
+      {"title":"2003–04 Los Angeles Lakers season","image":"Lakers_q167_200304.jpg"},
+      {"title":"q168 Lake, Los Angeles","image":"q168_Lake_q169.jpg","at":[34.094,-118.267]},
+      {"title":"2001–02 Los Angeles Lakers season"},
+      {"title":"2012–13 Los Angeles Lakers season"},
+      {"title":"1999–2000 Los Angeles Lakers season"},
+      {"title":"1998–99 Los Angeles Lakers season"},
+      {"title":"2002–03 Los Angeles Lakers season"},
+      {"title":"Los Angeles Lakers q17 q18","image":"q170_\"q171\"_q172_on_'07.jpg"}
+    ],
+    "commons: File:Los_Angeles_Lakers_logo.svg": [
+      {"file":"Los Angeles Lakers logo.svg","type":"image/svg+xml","size":[291,180]}
+    ],
+    "commons: Los Angeles Lakers game": [
+      {"file":"q173 Los Angeles Lakers vs q174 q26 Game 7 (4711327342).jpg","type":"image/jpeg","size":[3800,2052]},
+      {"file":"1991 NBA q175 - Game 4 - q176 q177 at Los Angeles Lakers 1991-06-09 (ticket).JPG","type":"image/jpeg","size":[448,256]},
+      {"file":"1988 NBA q175 - Game 1 - q178 q179 at Los Angeles Lakers 1988-06-07 (ticket).JPG","type":"image/jpeg","size":[1530,874]},
+      {"file":"q32 q180 at Los Angeles Lakers, December 8, 1982.png","type":"image/png","size":[926,1218]},
+      {"file":"1988 NBA q181 q182 q175 - Game 1 - Dallas q183 at Los Angeles Lakers 1988-05-23 (ticket).jpg","type":"image/jpeg","size":[286,872]},
+      {"file":"1985 NBA q181 q182 q184 - Game 2 - q185 q186 at Los Angeles Lakers 1985-04-30 (ticket).JPG","type":"image/jpeg","size":[1092,376]},
+      {"file":"Los Angeles Lakers at Dallas q183 1981-03-17 (ticket).jpg","type":"image/jpeg","size":[641,370]},
+      {"file":"1985 NBA preseason - q187 q188 vs. Los Angeles Lakers, October 21, 1985 (q187).jpg","type":"image/jpeg","size":[2592,1936]},
+      {"file":"Los Angeles q189 q106.jpg","type":"image/jpeg","size":[1000,666]},
+      {"file":"q190 q191 Lakers q180 Game 5 q192 2010.jpg","type":"image/jpeg","size":[2595,1730]},
+      {"file":"q193 q194 q27-game (cropped).jpg","type":"image/jpeg","size":[1545,2101]},
+      {"file":"Lakers (cropped).jpg","type":"image/jpeg","size":[758,306]}
+    ],
+    "wikipedia: griffith observatory los angeles": [
+      {"title":"Griffith Observatory","image":"Griffith_observatory_2006.jpg","at":[34.118,-118.3]},
+      {"title":"Griffith Park","image":"q195_griffith_park.jpg","at":[34.133,-118.3]},
+      {"title":"Griffith q196. Griffith","image":"Griffith_q197_Griffith.jpg"},
+      {"title":"q198 q199. q200","image":"q198_q199._q200,_1931.jpg"},
+      {"title":"Los q136, Los Angeles","image":"q137_q138_q139,_q140_q141._q142,_q143_1927_(cropped).jpg","at":[34.112,-118.285]},
+      {"title":"q201 q202","image":"q201_q202_2017.jpg"},
+      {"title":"q203 q204","image":"q205_to_the_q206_at_the_q203_q204,_Griffith_Observatory_2018.jpg"},
+      {"title":"Griffith"},
+      {"title":"City of Los Angeles q207 of q208 and Parks","image":"LOGO_City_of_Los_Angeles_q207_of_q208_and_Parks.png"},
+      {"title":"Los Angeles q123, California","image":"q117_morning_q118_(cropped).jpg","at":[34.05,-118.25]}
+    ],
+    "commons: File:Griffith_observatory_2006.jpg": [
+      {"file":"Griffith observatory 2006.jpg","type":"image/jpeg","size":[2000,970]}
+    ],
+    "wikipedia: rams sofi stadium los angeles": [
+      {"title":"SoFi Stadium","image":"SoFi_Stadium_2023.jpg","at":[33.953,-118.339]},
+      {"title":"Los Angeles Rams"},
+      {"title":"2026 Los Angeles q119 season","image":"Los_Angeles_q119_Uniforms_2025.png"},
+      {"title":"2025 Los Angeles Rams season","image":"Los_Angeles_Rams_Uniforms_2025.png"},
+      {"title":"2026 Los Angeles Rams season","image":"Los_Angeles_Rams_Uniforms_(2026).png"},
+      {"title":"q18 of the Los Angeles Rams"},
+      {"title":"2022 Los Angeles Rams season","image":"Los_Angeles_Rams_Uniforms_2022-q209.png"},
+      {"title":"q210–Rams q211","image":"Frank_q138_q212_q213_from_q214_q215_in_2007.jpg"},
+      {"title":"2021 Los Angeles Rams season","image":"Los_Angeles_Rams_Uniforms_2021.png"},
+      {"title":"2024–25 NFL q37"}
+    ],
+    "commons: File:SoFi_Stadium_2023.jpg": [
+      {"file":"SoFi Stadium 2023.jpg","type":"image/jpeg","size":[4954,2256]}
+    ],
+    "wikipedia: hobbiton matamata": [
+      {"title":"Hobbiton q216 q217","image":"q218_Lake_Front.jpg","at":[-37.858,175.68]},
+      {"title":"Matamata","image":"Matamata_q219-q220.jpg","at":[-37.817,175.767]},
+      {"title":"The q221 (film q222)"},
+      {"title":"The q223 of the q224: The q225 of the q226"},
+      {"title":"q227 My q206"},
+      {"title":"The q228","image":"q221_q229_q230_in_q231.jpg"},
+      {"title":"q232 q233","image":"q234_q139_'q232_q233'_with_q235_sign.jpg"},
+      {"title":"q236 q237 q238","image":"Hollywood_Walk_of_q239.jpg"},
+      {"title":"The q223 of the q224"},
+      {"title":"New Zealand q99 q240","image":"q241_new_zealand.jpg"}
+    ],
+    "commons: File:q218_Lake_Front.jpg": [
+      {"file":"q218 Lake Front.jpg","type":"image/jpeg","size":[3264,2448]}
+    ],
+    "wikipedia: Matamata": [
+      {"title":"Matamata","image":"Matamata_q219-q220.jpg","at":[-37.817,175.767]},
+      {"title":"Matamata (q116)"},
+      {"title":"q242 q243 q243","image":"q244_q245_-_q246_-_q247_q248.jpg"},
+      {"title":"q249 Matamata"},
+      {"title":"Matamata, New Zealand (q116)"},
+      {"title":"Matamata-q250 q251 q252","at":[-37.812,175.493]},
+      {"title":"q244","image":"q244_q245_-_q246_-_q247_q248.jpg"},
+      {"title":"Matamata Airport","image":"q253_q254_at_q255.jpg"},
+      {"title":"Matamata (q256)"},
+      {"title":"Hobbiton q216 q217","image":"q218_Lake_Front.jpg","at":[-37.858,175.68]}
+    ],
+    "commons: File:Matamata_q219-q220.jpg": [
+      {"file":"Matamata q219-q220.jpg","type":"image/jpeg","size":[4160,3120]}
+    ],
+    "wikipedia: Niagara Falls": [
+      {"title":"Niagara Falls","image":"q257_Niagara.jpg","at":[43.08,-79.075]},
+      {"title":"Niagara Falls, Ontario","image":"Niagara_Falls_Ontario_Canada_aerial_view.jpg","at":[43.06,-79.107]},
+      {"title":"Niagara Falls, New York","image":"Niagara_Falls_001.JPG","at":[43.1,-79.017]},
+      {"title":"q15 of q258 q259 q260 q261 q262 Niagara Falls","image":"q257_Niagara.jpg"},
+      {"title":"Niagara q263","image":"Niagara_Falls_q263_by_night_03.jpg","at":[43.091,-79.076]},
+      {"title":"q264–Niagara Falls q14 q12","image":"q265.jpg","at":[42.9,-78.85]},
+      {"title":"q266 Bridge (Niagara Falls)","image":"q266_Bridge_from_Niagara_Falls_q267_Tower.jpeg","at":[43.09,-79.068]},
+      {"title":"q268 Falls","image":"Aerial_view_of_the_q269_Falls_(q268_Falls)_and_the_q270_Niagara_Cruises_boat;_Niagara_Falls.JPG","at":[43.077,-79.076]},
+      {"title":"Niagara Falls q271 Bridge","image":"q272_q273_q271_Bridge_Near_Niagara_Falls_q274.jpg","at":[43.109,-79.058]},
+      {"title":"Niagara Falls q275 Park","image":"Niagara_Falls_2009.jpg","at":[43.08,-79.07]}
+    ],
+    "commons: File:q257_Niagara.jpg": [
+      {"file":"q257 Niagara.jpg","type":"image/jpeg","size":[3008,2000]}
+    ],
+    "wikipedia: boat falls niagara": [
+      {"title":"Niagara Falls","image":"q257_Niagara.jpg","at":[43.08,-79.075]},
+      {"title":"Niagara q276","image":"Niagara_Falls_q277_q278.jpg","at":[43.073,-79.071]},
+      {"title":"q268 Falls","image":"Aerial_view_of_the_q269_Falls_(q268_Falls)_and_the_q270_Niagara_Cruises_boat;_Niagara_Falls.JPG","at":[43.077,-79.076]},
+      {"title":"Niagara (1953 film)"},
+      {"title":"Niagara Falls, New York","image":"Niagara_Falls_001.JPG","at":[43.1,-79.017]},
+      {"title":"Niagara Falls q275 Park","image":"Niagara_Falls_2009.jpg","at":[43.08,-79.07]},
+      {"title":"Maid of the Mist","image":"Maid_of_the_Mist_8_1_20.jpg","at":[43.087,-79.068]},
+      {"title":"q15 of q258 q259 q260 q261 q262 Niagara Falls","image":"q257_Niagara.jpg"},
+      {"title":"Niagara q279","image":"Niagara_q280_2.JPG","at":[43.121,-79.071]},
+      {"title":"q281 Niagara Falls","image":"q282_Niagara_Falls_q283-q284-3.jpg"}
+    ],
+    "commons: boat falls niagara": [
+      {"file":"Niagara Falls 001.JPG","type":"image/jpeg","size":[3072,2304]},
+      {"file":"Niagara Falls with City Cruises Canada boat in Ontario.jpg","type":"image/jpeg","size":[4272,2848]},
+      {"file":"Niagara Falls in Ontario with Maid of the Mist boat 01.jpg","type":"image/jpeg","size":[4272,2848]},
+      {"file":"Niagara Falls in Ontario with Maid of the Mist boat 02.jpg","type":"image/jpeg","size":[2720,4125]},
+      {"file":"q285 Falls skyline from Niagara City Cruises boat.jpg","type":"image/jpeg","size":[1833,795]},
+      {"file":"q270 Niagara Cruise q286 q268 Falls.jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q268 Falls, Niagara, Ontario, Canada.jpg","type":"image/jpeg","size":[2048,1536]},
+      {"file":"q287 q288 the boat ride on the q289 of Niagara falls,.jpg","type":"image/jpeg","size":[559,419]},
+      {"file":"q268 Falls Niagara City Cruises.jpg","type":"image/jpeg","size":[3618,2920]},
+      {"file":"q290 Falls Niagara City Cruises.jpg","type":"image/jpeg","size":[3127,2166]},
+      {"file":"Boats q291 the Falls Niagara Falls q292 2025-09-06 14-50-36 1.jpg","type":"image/jpeg","size":[8256,5504]},
+      {"file":"Aerial view of the q269 Falls (q268 Falls) and the q270 Niagara Cruises boat; Niagara Falls.JPG","type":"image/jpeg","size":[3966,2974]}
+    ],
+    "wikipedia: maid mist niagara falls": [
+      {"title":"Maid of the Mist","image":"Maid_of_the_Mist_8_1_20.jpg","at":[43.087,-79.068]},
+      {"title":"q270 Niagara q293","image":"q270_Niagara_q293_20260626.jpg","at":[43.089,-79.073]},
+      {"title":"Niagara Falls","image":"q257_Niagara.jpg","at":[43.08,-79.075]},
+      {"title":"q268 Falls","image":"Aerial_view_of_the_q269_Falls_(q268_Falls)_and_the_q270_Niagara_Cruises_boat;_Niagara_Falls.JPG","at":[43.077,-79.076]},
+      {"title":"Maid of the Mist (q116)"},
+      {"title":"q294 q295 Falls (Niagara Falls)","image":"q290_Falls,_Niagara_Falls_(470659)_(9447307187).jpg","at":[43.083,-79.071]},
+      {"title":"q296 Niagara","image":"q296_Tower,_q297_q298_q299.jpg","at":[43.092,-79.071]},
+      {"title":"Niagara Falls, New York","image":"Niagara_Falls_001.JPG","at":[43.1,-79.017]},
+      {"title":"Niagara q300","image":"Niagara-q300_q301.svg","at":[43.079,-79.091]},
+      {"title":"q302 q303 q267 Tower","image":"Niagara_Falls_observatory_tower.JPG","at":[43.086,-79.068]}
+    ],
+    "commons: File:Maid_of_the_Mist_8_1_20.jpg": [
+      {"file":"Maid of the Mist 8 1 20.jpg","type":"image/jpeg","size":[750,463]}
+    ],
+    "wikipedia: New York City": [
+      {"title":"New York City","image":"View_of_q304_q275_Building_from_q305_Center_New_York_City_q306_(cropped).jpg","at":[40.713,-74.006]},
+      {"title":"q307 of New York City","image":"5_q307_q308_New_York_City_Map.svg"},
+      {"title":"q309 of New York City","image":"Flag_of_the_q309_of_New_York_City.svg"},
+      {"title":"New York (q275)","image":"Flag_of_New_York.svg","at":[43,-76]},
+      {"title":"New York City q310","image":"q311_q312_q310_1_q313_q314_q315_q316.jpg"},
+      {"title":"New York City q2","image":"Logo_New_York_City_q2_2025.svg"},
+      {"title":"q317 of New York City","image":"New_York_city_q318_q319_in_2021.svg"},
+      {"title":"New York City q320 q207","image":"q321_of_the_New_York_City_q320_q207.svg"},
+      {"title":"q15 of q39 buildings in New York City","image":"View_of_q304_q275_Building_from_q305_Center_New_York_City_q306_(cropped).jpg"},
+      {"title":"New York City q322 q323","image":"q324_Street_q325_q326_9187.JPG"}
+    ],
+    "commons: File:View_of_q304_q275_Building_from_q305_Center_New_York_City_q306_(cropped).jpg": [
+      {"file":"View of q304 q275 Building from q305 Center New York City q306 (cropped).jpg","type":"image/jpeg","size":[8207,4616]}
+    ],
+    "wikipedia: broadway new york city": [
+      {"title":"Broadway"},
+      {"title":"Broadway (q325)","image":"Times_Square,_Broadway,_May_2016.jpg"},
+      {"title":"26 Broadway","image":"26_Broadway_004.JPG","at":[40.706,-74.013]},
+      {"title":"1 (New York City q310 q327)","image":"q102_1_q313_q286_q315_Street_station_June_2026_2_(cropped).jpg"},
+      {"title":"Broadway–q328 Street/q329 Street station","image":"q330_q328_q329_Street_q331.jpg","at":[40.726,-73.995]},
+      {"title":"q332 Street station (New York City q310)","image":"The_New_q332_Center_(15194095504).jpg","at":[40.71,-74.008]},
+      {"title":"140 Broadway","image":"140_Broadway_001.jpg","at":[40.709,-74.01]},
+      {"title":"1 Broadway","image":"1_Broadway_(55313999313).jpg","at":[40.705,-74.014]},
+      {"title":"q333 (New York City q310 q327)","image":"q334_q333_at_West_q335.jpg"},
+      {"title":"New York City","image":"View_of_q304_q275_Building_from_q305_Center_New_York_City_q306_(cropped).jpg","at":[40.713,-74.006]}
+    ],
+    "wikipedia: statue liberty new york city": [
+      {"title":"Statue of Liberty","image":"Front_view_of_Statue_of_Liberty_(cropped).jpg","at":[40.689,-74.044]},
+      {"title":"q336 of the Statue of Liberty","image":"Statue_of_Liberty_q337_2007-05-29.jpg"},
+      {"title":"Statue of Liberty Museum","image":"Statue_of_Liberty_Museum_20240521.jpg","at":[40.69,-74.046]},
+      {"title":"Liberty Island","image":"Liberty_Island_photo_q338_q339_q340.jpg","at":[40.69,-74.045]},
+      {"title":"Statue of Liberty National q204","image":"Liberty_and_q341_Island.jpg","at":[40.694,-74.043]},
+      {"title":"New York Liberty"},
+      {"title":"Statue of Liberty (q116)"},
+      {"title":"The New q342","image":"New_q342_q343_q344.jpg"},
+      {"title":"Statue of Liberty in q345 q237","image":"Statue_of_Liberty_q346_2.jpg"},
+      {"title":"Statue of Liberty q347","image":"Statue_of_Liberty_q347_diagram.jpg"}
+    ],
+    "commons: File:Front_view_of_Statue_of_Liberty_(cropped).jpg": [
+      {"file":"Front view of Statue of Liberty (cropped).jpg","type":"image/jpeg","size":[2498,3828]}
+    ],
+    "wikipedia: central park new york city": [
+      {"title":"Central Park","image":"q348_q349_q350_Central_Park_New_York_City_from_q351_(15351915006).jpg","at":[40.782,-73.965]},
+      {"title":"New York City q207 of Parks and q208","at":[40.768,-73.971]},
+      {"title":"q15 of parks in New York City","image":"Parks_and_q352_New_York_City_Map.png"},
+      {"title":"q353 in the Park (New York City)","image":"q353_in_the_Park_July_2021.jpg"},
+      {"title":"Central Park q354","image":"Central_Park_q354_(49019860351).jpg","at":[40.77,-73.975]},
+      {"title":"New York City","image":"View_of_q304_q275_Building_from_q305_Center_New_York_City_q306_(cropped).jpg","at":[40.713,-74.006]},
+      {"title":"Central Park q355","at":[40.782,-73.965]},
+      {"title":"New York City q356","image":"New_York_City_q356_q84,_October_2016.jpg","at":[40.713,-74.006]},
+      {"title":"Central Park q357","image":"Central_Park_q357_q12.jpg","at":[40.768,-73.972]},
+      {"title":"q358 Central q359","image":"Image-q358_central_Station_q360_Night_2.jpg","at":[40.753,-73.977]}
+    ],
+    "commons: File:q348_q349_q350_Central_Park_New_York_City_from_q351_(15351915006).jpg": [
+      {"file":"q348 q349 q350 Central Park New York City from q351 (15351915006).jpg","type":"image/jpeg","size":[5369,3579]}
+    ],
+    "wikipedia: Banff": [
+      {"title":"Banff, Alberta","image":"Town_of_Banff_viewed_from_Sulphur_Mountain.jpg","at":[51.178,-115.574]},
+      {"title":"Banff National Park","image":"q361_Lake_17092005.jpg","at":[51.5,-116]},
+      {"title":"Banff"},
+      {"title":"Banff q362"},
+      {"title":"Banff q363 q364","image":"Banff_q90_q364_Alberta_q365_q366_02.jpg","at":[51.164,-115.562]},
+      {"title":"Banff, q367","image":"q368.jpg","at":[57.667,-2.524]},
+      {"title":"Banff Centre for q369 and q370","image":"q371.jpg","at":[51.172,-115.562]},
+      {"title":"Banff q363"},
+      {"title":"Banff q372","image":"q372_q373_06.jpg","at":[51.079,-115.782]},
+      {"title":"Banff and q374","image":"q375.png"}
+    ],
+    "commons: File:Town_of_Banff_viewed_from_Sulphur_Mountain.jpg": [
+      {"file":"Town of Banff viewed from Sulphur Mountain.jpg","type":"image/jpeg","size":[4928,3264]}
+    ],
+    "wikipedia: lake louise banff": [
+      {"title":"q376 Lake Louise","image":"q377_in_the_Evening_at_the_q376_(50005960142).jpg","at":[51.418,-116.217]},
+      {"title":"Lake Louise (Alberta)","image":"1_lake_louise_pano_2019.jpg","at":[51.412,-116.228]},
+      {"title":"Lake Louise q378 q128","image":"Lake-louise-q378-q128-logo.jpg","at":[51.442,-116.161]},
+      {"title":"Banff National Park","image":"q361_Lake_17092005.jpg","at":[51.5,-116]},
+      {"title":"Lake Louise, Alberta","image":"Lake_Louise_17092005_(cropped).jpg","at":[51.425,-116.181]},
+      {"title":"Banff, Alberta","image":"Town_of_Banff_viewed_from_Sulphur_Mountain.jpg","at":[51.178,-115.574]},
+      {"title":"q361 Lake","image":"q361_Lake_17092005.jpg","at":[51.322,-116.186]},
+      {"title":"q379 (q380 q381)","image":"Banff_Alberta_q382_q383_q384.jpg"},
+      {"title":"Banff–q385 q386"},
+      {"title":"Alberta q386 93","image":"q387_q388_from_an_q389_q390,_q391_National_Park,_Alberta,_Canada.jpg"}
+    ],
+    "commons: File:1_lake_louise_pano_2019.jpg": [
+      {"file":"1 lake louise pano 2019.jpg","type":"image/jpeg","size":[14102,7912]}
+    ],
+    "wikipedia: banff gondola": [
+      {"title":"Banff q372","image":"q372_q373_06.jpg","at":[51.079,-115.782]},
+      {"title":"Banff, Alberta","image":"Town_of_Banff_viewed_from_Sulphur_Mountain.jpg","at":[51.178,-115.574]},
+      {"title":"q392 (q393)"},
+      {"title":"Banff National Park","image":"q361_Lake_17092005.jpg","at":[51.5,-116]},
+      {"title":"Sulphur Mountain (Alberta)","image":"q394.JPG","at":[51.124,-115.556]},
+      {"title":"Gondola q395","image":"q396_q397.jpg"},
+      {"title":"q398 q399","at":[50.108,-122.942]},
+      {"title":"q15 of gondola q400"},
+      {"title":"Lake Louise q378 q128","image":"Lake-louise-q378-q128-logo.jpg","at":[51.442,-116.161]},
+      {"title":"The q401 q128 q364","image":"q402.JPG","at":[51.151,-115.559]}
+    ],
+    "commons: banff gondola": [
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25.jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (13).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (9).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (7).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (12).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (8).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (3).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (2).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (15).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (14).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (16).jpg","type":"image/jpeg","size":[6016,4016]},
+      {"file":"Banff-National-Park q403 Banff-Gondola 2022-09-25 (18).jpg","type":"image/jpeg","size":[6016,4016]}
+    ],
+    "wikipedia: skiing banff": [
+      {"title":"Banff q372","image":"q372_q373_06.jpg","at":[51.079,-115.782]},
+      {"title":"Banff National Park","image":"q361_Lake_17092005.jpg","at":[51.5,-116]},
+      {"title":"Banff, Alberta","image":"Town_of_Banff_viewed_from_Sulphur_Mountain.jpg","at":[51.178,-115.574]},
+      {"title":"Mount q404","image":"q405.JPG","at":[51.204,-115.599]},
+      {"title":"Lake Louise q378 q128","image":"Lake-louise-q378-q128-logo.jpg","at":[51.442,-116.161]},
+      {"title":"q15 of q378 q406 and q407 in Canada","image":"q408.jpg"},
+      {"title":"Banff Mountain Film q350"},
+      {"title":"q409 q410","image":"q409_q410.jpg"},
+      {"title":"q376 Lake Louise","image":"q377_in_the_Evening_at_the_q376_(50005960142).jpg","at":[51.418,-116.217]},
+      {"title":"Banff-q411","image":"q412_in_Alberta.jpg"}
+    ],
+    "wikipedia: Vancouver": [
+      {"title":"Vancouver","image":"Skyline_of_Vancouver,_Canada.jpg","at":[49.261,-123.114]},
+      {"title":"Vancouver Island","image":"q413.q414.1930.q415.cropped.jpg","at":[49.6,-125.5]},
+      {"title":"Vancouver q416 q2"},
+      {"title":"Vancouver q417 Airport","image":"Vancouver_-_q418_(30).jpg","at":[49.195,-123.183]},
+      {"title":"q419 (Vancouver)","at":[49.283,-123.037]},
+      {"title":"Vancouver, q34","image":"q420_q421-3.jpg","at":[45.631,-122.672]},
+      {"title":"Vancouver q422"},
+      {"title":"q423","image":"q424_q425_q426_Plan_q12.jpg"},
+      {"title":"North Vancouver"},
+      {"title":"Vancouver q167"}
+    ],
+    "commons: File:Skyline_of_Vancouver,_Canada.jpg": [
+      {"file":"Skyline of Vancouver, Canada.jpg","type":"image/jpeg","size":[7302,4381]}
+    ],
+    "wikipedia: stanley park vancouver": [
+      {"title":"Stanley Park","image":"Stanley_Park_q427_Aerial_Map.png","at":[49.3,-123.14]},
+      {"title":"q428 in the q429 q430 (Stanley Park)"},
+      {"title":"q431 (Vancouver)","image":"q432.jpg","at":[49.313,-123.146]},
+      {"title":"2011 Vancouver Stanley q433 q434","image":"q163_q262_Vancouver.jpg","at":[49.284,-123.121]},
+      {"title":"q435'q436 Island (Vancouver)","image":"q437_q438_677_136_q435'q436_Island_191.jpg","at":[49.295,-123.123]},
+      {"title":"q15 of q439 and q440 in Stanley Park"},
+      {"title":"q441 q442 the World q222 3","image":"q302_q303_q390.jpg"},
+      {"title":"Stanley Park q443 q444","image":"Stanley_Park_q445_01.jpg"},
+      {"title":"Vancouver q446"},
+      {"title":"Vancouver Park q447"}
+    ],
+    "commons: File:Stanley_Park_q427_Aerial_Map.png": [
+      {"file":"Stanley Park q427 Aerial Map.png","type":"image/png","size":[1047,699]}
+    ],
+    "commons: Stanley Park nearcoord:3km,49.300,-123.140": [
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1981.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1949.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1957.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q448 q303 -- 2022 -- 2116.jpg","type":"image/jpeg","size":[5293,2646]},
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1950.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q449 q450 q451 -- 2022 -- 2054.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q449 q450 q451 -- 2022 -- 2118.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1956.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park -- 2022 -- 1979.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q449 q450 q451 -- 2022 -- 2062.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q449 q450 q451 -- 2022 -- 2061.jpg","type":"image/jpeg","size":[6720,4480]},
+      {"file":"Vancouver (BC, Canada), Stanley Park, q449 q450 q451 -- 2022 -- 2023.jpg","type":"image/jpeg","size":[6720,4480]}
+    ],
+    "wikipedia: whale vancouver": [
+      {"title":"q452","image":"q453_q454.jpg"},
+      {"title":"Vancouver q455","image":"Vancouver_q455_entrance_(2026).jpg","at":[49.301,-123.131]},
+      {"title":"q456 whale","image":"q457_and_q458_q456_whale.jpg"},
+      {"title":"q459 q460 whale","image":"q461_q462_-_q459_q460_Whale.jpg"},
+      {"title":"q15 of q463 q464","image":"0703_q465_q466.jpg"},
+      {"title":"q467'q436 whale","image":"q468_q469_-_q470_q471_-_436623523.jpeg"},
+      {"title":"q472 q473"},
+      {"title":"q474 the Whale","image":"q474_the_Whale,_q108_q433_2012_street_q235.png"},
+      {"title":"q475 whale","image":"q476_q477.png"},
+      {"title":"q478 whale","image":"q478_whale.jpg"}
+    ],
+    "wikipedia: Dallas": [
+      {"title":"Dallas","image":"Dallas_Texas_skyline_from_q479_Tower_September_2025_(cropped).png","at":[32.779,-96.809]},
+      {"title":"Dallas Cowboys","image":"Dallas_Cowboys.svg"},
+      {"title":"q2 Dallas"},
+      {"title":"Dallas q183"},
+      {"title":"q480 Dallas q481","image":"q480_Dallas_q481_q482_q483_12-5-2026_0002.JPG"},
+      {"title":"Dallas q484"},
+      {"title":"Dallas q485 q486"},
+      {"title":"q487 q488 Dallas","image":"q489.jpg"},
+      {"title":"Dallas (q116)"},
+      {"title":"Dallas–q490 q491 q492","image":"q493_June_2020_4_(AT&q283_Stadium).jpg","at":[32.763,-97.033]}
+    ],
+    "commons: File:Dallas_Texas_skyline_from_q479_Tower_September_2025_(cropped).png": [
+      {"file":"Dallas Texas skyline from q479 Tower September 2025 (cropped).png","type":"image/png","size":[6002,3058]}
+    ],
+    "commons: Dallas skyline nearcoord:15km,32.779,-96.809": [
+      {"file":"Dallas skyline 2025.jpg","type":"image/jpeg","size":[3362,1305]},
+      {"file":"q494 q495 q496 at the Dallas skyline from q479 Tower.png","type":"image/png","size":[5184,3456]},
+      {"file":"View of Dallas skyline q125 q64 q298 Lake from q497 q498 Hill.png","type":"image/png","size":[32132,9157]},
+      {"file":"q499 view of Dallas skyline from the q500 River q501 on December q502 2026.png","type":"image/png","size":[18848,3428]},
+      {"file":"Dallas Skyline with q369 q251.jpg","type":"image/jpeg","size":[4032,2268]},
+      {"file":"Dallas Skyline q503 North.jpg","type":"image/jpeg","size":[2448,3264]},
+      {"file":"Dallas Skyline with q369 q251 at night.jpg","type":"image/jpeg","size":[4032,2268]},
+      {"file":"Dallas skyline (8413072802).jpg","type":"image/jpeg","size":[2448,3264]},
+      {"file":"Dallas skyline in 2016 cropped.png","type":"image/png","size":[2048,740]},
+      {"file":"Dallas-Skyline-6463.jpg","type":"image/jpeg","size":[2798,1574]},
+      {"file":"q479 Tower - Dallas Skyline (48850331256).jpg","type":"image/jpeg","size":[6003,2685]},
+      {"file":"Dallas Texas skyline q125 the q500 River in q90 2024.png","type":"image/png","size":[15890,5150]}
+    ],
+    "wikipedia: jfk museum dallas": [
+      {"title":"q504 q505 Museum at q506 q507","image":"Dallas_July_2015_08_(Texas_q508_q509_q510).jpg","at":[32.78,-96.808]},
+      {"title":"q511 of q198 q512. q513","image":"JFK_q514_q515-517330536.jpg","at":[32.779,-96.808]},
+      {"title":"q506 q507","image":"q506_q507_2003.jpg","at":[32.779,-96.809]},
+      {"title":"q198 q512. q513 q511 q516 q517","image":"q518_photo_of_JFK_q511.jpg"},
+      {"title":"Dallas","image":"Dallas_Texas_skyline_from_q479_Tower_September_2025_(cropped).png","at":[32.779,-96.809]},
+      {"title":"q198 q512. q513 q519 q520 and Museum","image":"JFK_q520_q521_q25.jpg","at":[42.316,-71.034]},
+      {"title":"q198 q512. q513","image":"q198_q512._q513,_q64_House_q522_photo_q523.jpg"},
+      {"title":"Texas q508 q509 q510","image":"Dallas_July_2015_08_(Texas_q508_q509_q510).jpg","at":[32.78,-96.808]},
+      {"title":"q524 q525"},
+      {"title":"q198 q512. q513 q417 Airport","image":"JFK_Aerial_q526_14_2018.jpg","at":[40.64,-73.779]}
+    ],
+    "commons: jfk museum dallas": [
+      {"file":"q504 q505 Museum, Dallas (15398603979).jpg","type":"image/jpeg","size":[3240,4320]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (09).jpg","type":"image/jpeg","size":[1000,676]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (10).jpg","type":"image/jpeg","size":[1000,666]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (01).jpg","type":"image/jpeg","size":[1000,716]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (08).jpg","type":"image/jpeg","size":[1000,675]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (07).jpg","type":"image/jpeg","size":[1000,675]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (03).jpg","type":"image/jpeg","size":[1000,675]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (02).jpg","type":"image/jpeg","size":[1000,678]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (05).jpg","type":"image/jpeg","size":[1000,677]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (06).jpg","type":"image/jpeg","size":[1000,701]},
+      {"file":"q527 JFK'q436 q528 q529 q530 to q28 q531 q532 at Dallas q533 Field (04).jpg","type":"image/jpeg","size":[1000,672]},
+      {"file":"JFK-q534 q535 0.jpg","type":"image/jpeg","size":[612,380]}
+    ],
+    "wikipedia: cowboys dallas": [
+      {"title":"Dallas Cowboys","image":"Dallas_Cowboys.svg"},
+      {"title":"Dallas Cowboys Cheerleaders","image":"Dallas_Cowboys_Cheerleaders_-_q536_q537.jpg"},
+      {"title":"q15 of Dallas Cowboys seasons","image":"q493_June_2020_4_(AT&q283_Stadium).jpg"},
+      {"title":"q18 of the Dallas Cowboys"},
+      {"title":"q15 of Dallas Cowboys q92 q538","image":"q338_q539_cowboys.jpg"},
+      {"title":"2026 Dallas Cowboys season","image":"Dallas_Cowboys_Uniforms_2022.png"},
+      {"title":"2024 Dallas Cowboys season","image":"Dallas_Cowboys_Uniforms_2022.png"},
+      {"title":"Dallas Cowboys q17 q18"},
+      {"title":"2016 Dallas Cowboys season","image":"Dallas_Cowboys_Uniforms_2015-2021.png"},
+      {"title":"2025 Dallas Cowboys season","image":"Dallas_Cowboys_Uniforms_2022.png"}
+    ],
+    "commons: File:Dallas_Cowboys.svg": [
+      {"file":"Dallas Cowboys.svg","type":"image/svg+xml","size":[432,411]}
+    ],
+    "commons: Dallas Cowboys game": [
+      {"file":"q34 q540 at Dallas Cowboys, 2022.jpg","type":"image/jpeg","size":[2767,3459]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 48 (Dallas Cowboys Cheerleaders).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 47 (Dallas Cowboys Cheerleaders).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 26 (Dallas Cowboys Flag Team).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"Dallas Cowboys Offensive Line vs q542 2017.jpg","type":"image/jpeg","size":[4974,2914]},
+      {"file":"The Dallas Cowboys Cheerleaders q543 the q544 at a National Football q545 game at the Cowboys' q546 field AT&q283 Stadium in q493, Texas q547.tif","type":"image/tiff","size":[7360,4912]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 10 (Dallas entrance).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 12 (Dallas entrance).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q29 q541 vs. Dallas Cowboys 2019 11 (Dallas entrance).jpg","type":"image/jpeg","size":[6000,4000]},
+      {"file":"q548 q549 Dallas Cowboys q550.jpg","type":"image/jpeg","size":[3486,5229]},
+      {"file":"q551 q552 Dallas Cowboys 2021.jpg","type":"image/jpeg","size":[4000,6000]},
+      {"file":"The Dallas Cowboys Cheerleaders q543 the q544 at a National Football q545 game at the Cowboys' q546 field AT&q283 Stadium in q493, Texas q553.tif","type":"image/tiff","size":[7360,4912]}
+    ],
+    "wikipedia: Salzburg": [
+      {"title":"Salzburg","image":"Salzburg_(48489551981).jpg","at":[47.8,13.045]},
+      {"title":"q2 q554 q555 Salzburg"},
+      {"title":"Salzburg (q275)","image":"Flag_of_Salzburg,_q556,_q557.svg","at":[47.42,13.22]},
+      {"title":"Salzburg (q116)"},
+      {"title":"University of Salzburg","image":"University_of_Salzburg_wordmark.svg","at":[47.797,13.048]},
+      {"title":"q558 Salzburg"},
+      {"title":"q256 of Salzburg","image":"Flag_of_Salzburg,_q556,_q557.svg"},
+      {"title":"Salzburg Airport","image":"Salzburg_Airport_q559_q560_check_q561_q562_q563_q564_q565.jpg"},
+      {"title":"Salzburg q350"},
+      {"title":"q566 Austria Salzburg"}
+    ],
+    "commons: File:Salzburg_(48489551981).jpg": [
+      {"file":"Salzburg (48489551981).jpg","type":"image/jpeg","size":[4410,2940]}
+    ],
+    "wikipedia: sound music salzburg": [
+      {"title":"The Sound of Music (film)","image":"Sound_of_music.jpg"},
+      {"title":"The Sound of Music"},
+      {"title":"Salzburg","image":"Salzburg_(48489551981).jpg","at":[47.8,13.045]},
+      {"title":"Salzburg q350"},
+      {"title":"Salzburg (q275)","image":"Flag_of_Salzburg,_q556,_q557.svg","at":[47.42,13.22]},
+      {"title":"q567 (q41)","image":"q568_q569_q570.jpg"},
+      {"title":"The q571 of the q572 q573 q574"},
+      {"title":"q575 q576 q577 q572","image":"q575_q576_q577_q572_in_1948.jpg"},
+      {"title":"q578-q579-q580"},
+      {"title":"q572 q573","image":"Music._The_q572_q573_q581_q582.jpg"}
+    ],
+    "commons: File:Sound_of_music.jpg": [
+      {"file":"Sound of music.jpg","type":"image/jpeg","size":[1200,1800]}
+    ],
+    "wikipedia: Cinque Terre": [
+      {"title":"Cinque Terre","image":"Cinque_Terre_(Italy,_October_2020)_-_24_(50543603956).jpg","at":[44.119,9.717]},
+      {"title":"Cinque Terre q583"},
+      {"title":"Cinque Terre National Park","image":"q584_q585_q586_q587_q588_Cinque_Terre_q589_q590_06872.jpg","at":[44.1,9.75]},
+      {"title":"q591 q592'q593","image":"q591_q592'q594.jpg","at":[44.102,9.733]},
+      {"title":"q595 q596","image":"q595_q596_from_q597.jpg"},
+      {"title":"q598 q599","image":"q600_-_q597,_q118_q601,_Italy_-_August_16,_2020.jpg","at":[44.393,8.755]},
+      {"title":"q584","image":"q584_q585_Cinque_Terre_q589_q590_07233.jpg","at":[44.1,9.75]},
+      {"title":"q588 q602 q603","image":"q588_q602_q603-panorama-q604.jpg","at":[44.146,9.654]},
+      {"title":"q605","image":"q605_in_Italy.svg","at":[44.45,8.767]},
+      {"title":"q606","image":"q606_and_the_q607,_Cinque_Terre,_Italy.jpg","at":[44.133,9.683]}
+    ],
+    "commons: File:Cinque_Terre_(Italy,_October_2020)_-_24_(50543603956).jpg": [
+      {"file":"Cinque Terre (Italy, October 2020) - 24 (50543603956).jpg","type":"image/jpeg","size":[5438,3626]}
+    ],
+    "wikipedia: Krakow": [
+      {"title":"Kraków","image":"Krakow_Rynek_Glowny_panorama_2.jpg","at":[50.061,19.937]},
+      {"title":"2026 Kraków q608","image":"Krakow_2026_q134-by_q608_q609.gif","at":[50.063,19.937]},
+      {"title":"Krakow (q116)"},
+      {"title":"q610 Kraków"},
+      {"title":"q611 Krakow","image":"q611_Krakow_on_q612_q613.jpg"},
+      {"title":"q614 Kraków"},
+      {"title":"q615 University","at":[50.062,19.934]},
+      {"title":"Kraków q616","image":"q617_q618_to_q619_q620_from_the_street_in_Kraków.jpg","at":[50.045,19.955]},
+      {"title":"Kraków q198 q621 q622 q417 Airport","image":"q359,_Kraków_Airport,_2024_(01).jpg","at":[50.078,19.785]},
+      {"title":"q146 Square, Kraków","image":"q623_and_q146_Market_Square_Krakow_Poland.JPG","at":[50.062,19.937]}
+    ],
+    "commons: File:Krakow_Rynek_Glowny_panorama_2.jpg": [
+      {"file":"Krakow Rynek Glowny panorama 2.jpg","type":"image/jpeg","size":[7505,3690]}
+    ],
+    "wikipedia: auschwitz krakow": [
+      {"title":"Auschwitz-q624 q275 Museum","image":"Auschwitz_q219_(22_May_2010)_q141.jpg","at":[50.036,19.178]},
+      {"title":"Auschwitz concentration camp","image":"Auschwitz_q219_(22_May_2010)_q141.jpg","at":[50.036,19.178]},
+      {"title":"Auschwitz q625","image":"Auschwitz_q625_1947_2.q626"},
+      {"title":"q358 q627 of Kraków","image":"Flag_of_the_q358_q627_of_q628.svg","at":[50.067,19.933]},
+      {"title":"q629 q630"},
+      {"title":"q631 q632","image":"q631_q632_1.jpg"},
+      {"title":"Kraków-q633 concentration camp","image":"q634-q635_concentration_camp_near_Krakow_q636.jpg"},
+      {"title":"Kraków","image":"Krakow_Rynek_Glowny_panorama_2.jpg","at":[50.061,19.937]},
+      {"title":"q627 of q637","image":"q638_1309-1311.svg","at":[50.034,19.238]},
+      {"title":"q639 q640","image":"q639_q641,_Auschwitz._q642_q643_(cropped)(2).jpg"}
+    ],
+    "commons: File:Auschwitz_q219_(22_May_2010)_q141.jpg": [
+      {"file":"Auschwitz q219 (22 May 2010) q141.jpg","type":"image/jpeg","size":[3872,2592]}
+    ],
+    "wikipedia: salt mine krakow": [
+      {"title":"q644 Salt Mine","image":"q645_q646_5021.jpg","at":[49.979,20.064]},
+      {"title":"q647 Salt Mine","image":"q316._q648_q649.jpg","at":[49.969,20.418]},
+      {"title":"Kraków","image":"Krakow_Rynek_Glowny_panorama_2.jpg","at":[50.061,19.937]},
+      {"title":"q644","image":"q644_q650_q651_q652_q653_q654_Rynek_q655_q656_q657.jpg","at":[49.989,20.066]},
+      {"title":"Kraków q658 q356","image":"20200516_q623_q656_q659_0909_9963.jpg"},
+      {"title":"Salt Cathedral of q660","image":"The_q661_of_q494_-_q660.JPG","at":[5.019,-74.009]},
+      {"title":"q15 of q662 of Kraków-q633","image":"q663_q664_q665.jpg"},
+      {"title":"q666"},
+      {"title":"q358 q667","at":[45.266,6.688]},
+      {"title":"Kraków q198 q621 q622 q417 Airport","image":"q359,_Kraków_Airport,_2024_(01).jpg","at":[50.078,19.785]}
+    ],
+    "commons: File:q645_q646_5021.jpg": [
+      {"file":"q645 q646 5021.jpg","type":"image/jpeg","size":[4443,2962]}
+    ],
+    "wikipedia: Florence": [
+      {"title":"Florence","image":"Florence_Collage.png","at":[43.771,11.254]},
+      {"title":"Florence q668","image":"Florence_q668_(q669_q670_q671_q672).jpg"},
+      {"title":"q673 Florence","image":"Florence_q674.jpg","at":[38.356,-105.095]},
+      {"title":"Florence (q675)","image":"Florence_q676.svg"},
+      {"title":"Florence (q116)"},
+      {"title":"Florence q677","image":"q678_(68_of_76)_(53989416201)_(cropped).jpg"},
+      {"title":"Florence and the q679","image":"Florence_and_the_q679_12_09_2018_-11_(32834296408)_(cropped).jpg"},
+      {"title":"Florence q680","image":"Florence_q680_2026.jpg"},
+      {"title":"q681 Florence q682'q683","image":"q684_q681_Florence_q682'q683_1801-1854,_q685.JPG"},
+      {"title":"Florence Cathedral","image":"q686_q687_q688_q575_q689_q690_–_q691_q692_q687_q693.jpg","at":[43.773,11.257]}
+    ],
+    "commons: File:Florence_Collage.png": [
+      {"file":"Florence Collage.png","type":"image/png","size":[1600,2400]}
+    ],
+    "commons: Florence skyline nearcoord:15km,43.771,11.254": [
+      {"file":"Florence Skyline (19708789432).jpg","type":"image/jpeg","size":[5962,3975]},
+      {"file":"Panorama of the Florence skyline at sunset.jpg","type":"image/jpeg","size":[16500,3000]},
+      {"file":"Florence skyline at dusk (3867485023).jpg","type":"image/jpeg","size":[1600,1067]},
+      {"file":"Florence Skyline q521 - July 2006 - q694 Panorama.jpg","type":"image/jpeg","size":[4560,1477]},
+      {"file":"Florence skyline (27407894606).jpg","type":"image/jpeg","size":[6016,4000]},
+      {"file":"q695 q696 q697 and the Florence skyline from the east, November 2025.jpg","type":"image/jpeg","size":[3072,4080]},
+      {"file":"Florence'q436 skyline.jpg","type":"image/jpeg","size":[8240,3680]},
+      {"file":"Florence At Dusk (209116879).jpeg","type":"image/jpeg","size":[2048,1334]},
+      {"file":"Florence Sunset - q246 - q698.jpg","type":"image/jpeg","size":[5788,3256]},
+      {"file":"q699 q440 q59 Florence.jpg","type":"image/jpeg","size":[5780,2030]},
+      {"file":"Italy - Tuscany (14550252275).jpg","type":"image/jpeg","size":[5184,3456]},
+      {"file":"Italy - Tuscany (14527175356).jpg","type":"image/jpeg","size":[5184,3456]}
+    ],
+    "wikipedia: uffizi florence": [
+      {"title":"Uffizi","image":"Florence,_Italy_-_q418_(125).jpg","at":[43.768,11.255]},
+      {"title":"The q700 of the Uffizi (q701)","image":"q702_q701_-_q700_of_the_Uffizi_-_q703_q98_q704.jpg"},
+      {"title":"q700 of the Uffizi","image":"q700_uffizi.jpg","at":[43.768,11.256]},
+      {"title":"q705 (q706)","image":"q706_q707_q708_-_q709_-_q703_q98_q704.jpg"},
+      {"title":"q710 of the q711 (q706)","image":"q710_of_the_q711_(q706).jpg"},
+      {"title":"q712","image":"q713_q714,_q715_q716,_1567-1571_q717,_q718_q719_q720,_q712_(cropped).jpg"},
+      {"title":"q721 q722","image":"q721_q722_007.jpg"},
+      {"title":"q723 q724 q725 (q726 q727, Florence)","image":"q728_q729_a_q725,_q730_q726_q727.jpg"},
+      {"title":"q731 q722","image":"q722_q732.jpg"},
+      {"title":"q19 q689 q733","image":"q733,_q19_q689_-_q734-q523_-_Uffizi.jpg"}
+    ],
+    "commons: File:Florence,_Italy_-_q418_(125).jpg": [
+      {"file":"Florence, Italy - q418 (125).jpg","type":"image/jpeg","size":[3456,2304]}
+    ],
+    "wikipedia: pisa florence": [
+      {"title":"Pisa q417 Airport","image":"Pisa_q417_Airport_q735_q736,_Italy.JPG","at":[43.684,10.393]},
+      {"title":"q737 of Pisa","image":"Flag_of_the_q737_of_Pisa.svg"},
+      {"title":"Pisa–Florence q738","image":"q739_q740.png"},
+      {"title":"Florence q741 q262 Pisa","image":"Florence_q741_q262_Pisa,_q742.jpg"},
+      {"title":"Pisa","image":"Italy_-_Pisa.jpg","at":[43.717,10.4]},
+      {"title":"Pisa q743 q738 station","image":"q744_Pisa_q743.jpg","at":[43.708,10.398]},
+      {"title":"q745 Tower of Pisa","image":"Italy_-_Pisa_-_q745_Tower.jpg","at":[43.723,10.396]},
+      {"title":"Travels q746 q747 and Italy","image":"Travels_q746_q747_and_Italy_-_q748_q749.jpg"},
+      {"title":"Florence Airport","image":"q750_q687_q693_-_q146_building_q751_from_q110_at_the_q752_q505.jpg"},
+      {"title":"q753 q754 q755","image":"q756_logo_q757.svg","at":[43.72,10.4]}
+    ],
+    "commons: File:Italy_-_Pisa.jpg": [
+      {"file":"Italy - Pisa.jpg","type":"image/jpeg","size":[5221,3357]}
+    ],
+    "wikipedia: Athens": [
+      {"title":"Athens","image":"Athens_Acropolis_at_Daybreak.jpg","at":[37.984,23.728]},
+      {"title":"Athens (q116)"},
+      {"title":"Athens, q758","image":"Athens_q758_City_q356_1.jpg","at":[33.95,-83.383]},
+      {"title":"The q508 of Athens","image":"\"The_q508_of_Athens\"_by_q759_q760_q707_q761.jpg"},
+      {"title":"Athens q46","image":"20140622-q762-q763_(7872).jpg"},
+      {"title":"q764 Athens","image":"Map_q765_q304_431_BC-q766.svg","at":[37.97,23.72]},
+      {"title":"Athens q417 Airport","image":"Athens_q417_Airport_\"q767_q768\".jpg","at":[37.936,23.947]},
+      {"title":"q18 of Athens","image":"q769_by_q770_q577_q771.jpg"},
+      {"title":"Acropolis of Athens","image":"1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_q772_q773.jpg","at":[37.972,23.726]},
+      {"title":"Athens, q774","at":[40.583,-91.699]}
+    ],
+    "commons: File:Athens_Acropolis_at_Daybreak.jpg": [
+      {"file":"Athens Acropolis at Daybreak.jpg","type":"image/jpeg","size":[6004,3377]}
+    ],
+    "wikipedia: acropolis athens": [
+      {"title":"Acropolis of Athens","image":"1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_q772_q773.jpg","at":[37.972,23.726]},
+      {"title":"Acropolis","image":"The_Acropolis_of_Athens_on_June_1,_2021.jpg"},
+      {"title":"q775 (Acropolis of Athens)","image":"Acropolis_in_Athens,_q775.jpg","at":[37.972,23.725]},
+      {"title":"Acropolis Museum","image":"Acropolis_Museum_Logo_(2011).svg","at":[37.969,23.728]},
+      {"title":"q776 Tower (Acropolis of Athens)","image":"Acropolis_q776_tower.jpg","at":[37.972,23.725]},
+      {"title":"q777 of the Acropolis (1687)","image":"q778_q689_q779_q780'q781,_q512.q782_1707.jpg","at":[37.972,23.726]},
+      {"title":"q783 of the Acropolis of Athens"},
+      {"title":"q764 Athens","image":"Map_q765_q304_431_BC-q766.svg","at":[37.97,23.72]},
+      {"title":"q784 (Acropolis of Athens)","image":"Plan_Acropolis_of_Athens_q785.svg","at":[37.972,23.729]},
+      {"title":"q777 of the Acropolis (1826–1827)","image":"q777_q59_q786'q787.jpg","at":[37.979,23.716]}
+    ],
+    "commons: File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_q772_q773.jpg": [
+      {"file":"1029 Acropolis of Athens in Greece at night Photo by q772 q773.jpg","type":"image/jpeg","size":[8640,5760]}
+    ],
+    "wikipedia: Rhodes": [
+      {"title":"Rhodes","image":"Rhodes_sentinel2_(cropped).jpg","at":[36.17,27.92]},
+      {"title":"q788 Rhodes","image":"q788_Rhodes_q490_q789_q790_250_q791_q792_(q793).jpg"},
+      {"title":"q794 Rhodes","image":"q794_q198_Rhodes_(Cropped).jpg"},
+      {"title":"Rhodes q795","image":"Rhodes_q796_q797_88_1970.jpg"},
+      {"title":"q798 Rhodes","image":"q798_Rhodes_as_q799_q800,_q717_1979_to_1981.jpg"},
+      {"title":"q801 Rhodes","image":"q801_Rhodes_q802_2019_(cropped).jpg"},
+      {"title":"Rhodes q803"},
+      {"title":"Rhodes (q116)"},
+      {"title":"q804 Rhodes"},
+      {"title":"q805 Rhodes"}
+    ],
+    "commons: File:Rhodes_sentinel2_(cropped).jpg": [
+      {"file":"Rhodes sentinel2 (cropped).jpg","type":"image/jpeg","size":[5283,6768]}
+    ],
+    "commons: Rhodes skyline nearcoord:15km,36.170,27.920": [],
+    "commons: Rhodes nearcoord:15km,36.170,27.920": [
+      {"file":"Glystra Beach, September 2023, Rhodes (12).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (08).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (05).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (06).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (11).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (14).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (10).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (01).jpg","type":"image/jpeg","size":[5684,2784]},
+      {"file":"Glystra Beach, September 2023, Rhodes (02).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (03).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (13).jpg","type":"image/jpeg","size":[4640,3472]},
+      {"file":"Glystra Beach, September 2023, Rhodes (09).jpg","type":"image/jpeg","size":[4640,3472]}
+    ],
+    "wikipedia: Amsterdam": [
+      {"title":"Amsterdam","image":"q806_q59_los_q807_q808_q766_Ámsterdam.png","at":[52.373,4.894]},
+      {"title":"Amsterdam (q116)"},
+      {"title":"q809 Amsterdam","image":"20220525.Amsterdam.-028.jpg","at":[52.369,4.901]},
+      {"title":"q810 Amsterdam","image":"q810_Amsterdam_q811-q812-99-00637.jpg"},
+      {"title":"New Amsterdam","image":"q813_Amsterdam_in_q814_q815_(City_Amsterdam_in_New_q816)_q779_Plan_1660.jpg"},
+      {"title":"q817 Amsterdam","image":"Amsterdam_q818_a_q819_in_q820_(2024).png"},
+      {"title":"1666: Amsterdam"},
+      {"title":"q821 Amsterdam","image":"2020-11_Amsterdam_Island_-_from_the_q607_01.jpg","at":[-37.833,77.55]},
+      {"title":"New Amsterdam (q116)"},
+      {"title":"Amsterdam q822"}
+    ],
+    "commons: File:q806_q59_los_q807_q808_q766_Ámsterdam.png": [
+      {"file":"q806 q59 los q807 q808 q766 Ámsterdam.png","type":"image/png","size":[2480,1654]}
+    ],
+    "commons: Amsterdam skyline nearcoord:15km,52.373,4.894": [
+      {"file":"Distant view of Amsterdam Skyline at night.jpg","type":"image/jpeg","size":[4032,2268]},
+      {"file":"q823 Amsterdam - q824 - q825 q826 q827 from q828 to West on the Skyline of Old Amsterdam q219.jpg","type":"image/jpeg","size":[6995,519]},
+      {"file":"q823 Amsterdam - q824 - q825 q826 q827 from q828 to West on the Skyline of Old Amsterdam q622.jpg","type":"image/jpeg","size":[8817,2221]},
+      {"file":"Amsterdam - q829 - Skyline Panorama of Amsterdam from a q830 in Amsterdam-q831, q832 q833 on the q834 q835 and q836 q837 from the q838 east to the q838 west - q839 the q840-q841 of Amsterdam q842 q843.jpg","type":"image/jpeg","size":[31752,1519]},
+      {"file":"Amsterdam Skyline - q418.jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"Amsterdam skyline from q844 (27436046155).jpg","type":"image/jpeg","size":[4583,3437]},
+      {"file":"Photo-q845-q846-2005-Amsterdam-q847-q840-q848.jpg","type":"image/jpeg","size":[2048,1536]},
+      {"file":"q849 visiting the q220 of the new q850-q3 q851 q852 q853 a q854 Amsterdam skyline q855 - q418.jpg","type":"image/jpeg","size":[3648,2432]},
+      {"file":"Free photo of Amsterdam q856 of an old q857 q858 near the q859 q860 from the ferry, q262 the q834-q231, Amsterdam city (34116578081).png","type":"image/png","size":[4592,3448]},
+      {"file":"Photo-q861-q862-Amsterdam-q844-2005-q840-q848-image.jpg","type":"image/jpeg","size":[2048,1536]},
+      {"file":"2005.04 - Amsterdam photo of a q863 of a building q864 q844 in Amsterdam, 2005; view q262 the q865 q220 near Central q866 city photo + q867, q868 q869, The Netherlands (27440032866).jpg","type":"image/jpeg","size":[2048,1536]},
+      {"file":"Amsterdam - q829 (cropped q563).jpg","type":"image/jpeg","size":[14597,1441]}
+    ],
+    "wikipedia: anne frank house amsterdam": [
+      {"title":"Anne Frank House","image":"Amsterdam_(q870),_Anne-Frank-q871_--_2015_--_7185.jpg","at":[52.375,4.884]},
+      {"title":"Anne Frank","image":"Anne_Frank_q872_photo,_May_1942_(cropped).jpg"},
+      {"title":"Anne Frank q873","image":"q874.jpg"},
+      {"title":"q875 Frank","image":"q875_Frank_(1961).jpg"},
+      {"title":"q15 of q258 q876 with Anne Frank"},
+      {"title":"q877 Frank","image":"q877_Frank,_1942.jpg"},
+      {"title":"Anne Frank q878","image":"q879_q880.jpg","at":[52.375,4.885]},
+      {"title":"Anne Frank q881"},
+      {"title":"The q882 of a q883 q884"},
+      {"title":"q885 Frank","image":"q885_Frank,_1935_-_31955614731.jpg"}
+    ],
+    "wikipedia: canal cruise amsterdam": [
+      {"title":"Amsterdam","image":"q806_q59_los_q807_q808_q766_Ámsterdam.png","at":[52.373,4.894]},
+      {"title":"q600 of Amsterdam","image":"Amsterdam_q886.jpg"},
+      {"title":"q887 q888 Line"},
+      {"title":"q889 q814 Amsterdam (1937)","image":"q890_q814_Amsterdam_q891_q892_q8_q887,_q893_903-4077.jpg"},
+      {"title":"q894 Canal","image":"q894_Canal_2023_(cropped).jpg"},
+      {"title":"Amsterdam q834 q895"},
+      {"title":"q896 (cruise line)"},
+      {"title":"q897 q898","image":"q897_q898_q314_q899_2026.jpg"},
+      {"title":"q900 Canal","image":"q901.jpg","at":[30.705,32.344]},
+      {"title":"q902 in Amsterdam"}
+    ],
+    "commons: canal cruise amsterdam": [
+      {"file":"q903, Canal Cruise, Amsterdam, Netherlands (339042208).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"Canal Cruise, Amsterdam, Netherlands (264656865).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"Canal Cruise, Amsterdam, Netherlands (264659901).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q904, Canal Cruise, Amsterdam, Netherlands (339015673).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q905, Canal Cruise, Amsterdam, Netherlands (339011373).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q906, Canal Cruise, Amsterdam, Netherlands (338962624).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q907, Canal Cruise, Amsterdam, Netherlands (338959154).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q908, Canal Cruise, Amsterdam, Netherlands (339013443).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q909, Canal Cruise, Amsterdam, Netherlands (339044233).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q910, Canal Cruise, Amsterdam, Netherlands (338987642).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q911, Canal Cruise, Amsterdam, Netherlands (338990738).jpg","type":"image/jpeg","size":[3072,2304]},
+      {"file":"q912, Canal Cruise, Amsterdam, Netherlands (339016934).jpg","type":"image/jpeg","size":[3072,2304]}
+    ],
+    "wikipedia: Honolulu": [
+      {"title":"Honolulu","image":"2022_Views_from_q913_q914_02.jpg","at":[21.3,-157.85]},
+      {"title":"Skyline (Honolulu)","image":"Skyline_(06)_q915_at_q916_Station_q917_2025-11-24.jpg"},
+      {"title":"Honolulu (q116)"},
+      {"title":"Honolulu q123, Hawaii","image":"q102_Honolulu_(16038342219).jpg","at":[21.467,-157.967]},
+      {"title":"Honolulu University"},
+      {"title":"Honolulu q918","image":"2015_Honolulu_q918_(23658768301).jpg"},
+      {"title":"q919 q920 of Honolulu","image":"'View_of_the_Honolulu_q490_-_q921',_q922_on_q923_painting_by_q621_q924,_q199._1853,_Hawaii_q925_q444.jpg"},
+      {"title":"Honolulu Harbor","image":"q130_from_Honolulu_to_q926._q262_q927_Island_and_Honolulu_(503729)_(20897376415).jpg","at":[21.306,-157.869]},
+      {"title":"Hawaii","image":"Flag_of_Hawaii.svg","at":[21.5,-158]},
+      {"title":"q681 q928. q929 q417 Airport","image":"Aerial_Photo_of_q681_q928._q929_q417_Airport.jpg","at":[21.319,-157.923]}
+    ],
+    "commons: File:2022_Views_from_q913_q914_02.jpg": [
+      {"file":"2022 Views from q913 q914 02.jpg","type":"image/jpeg","size":[6000,4000]}
+    ],
+    "wikipedia: pearl harbor honolulu": [
+      {"title":"Pearl Harbor","image":"q930_Island_aerial_photo_q931_1986.JPEG","at":[21.368,-157.977]},
+      {"title":"q281 q932 Memorial","image":"q281_q932_Memorial_(aerial_view).jpg","at":[21.365,-157.95]},
+      {"title":"q933 Station Pearl Harbor","image":"q930_Island_aerial_photo_q931_1986.JPEG"},
+      {"title":"Pearl Harbor (film)"},
+      {"title":"q281 Honolulu (q934-718)","image":"q281_Honolulu_(q934-718)_q935.jpg"},
+      {"title":"q9 on Pearl Harbor","image":"q9_on_Pearl_Harbor_q936_planes_view.jpg","at":[21.365,-157.95]},
+      {"title":"q281 q932","image":"q932_(q937)_q600_q938,_q935_-_q939_-_5900075_-_1930.jpg","at":[21.365,-157.95]},
+      {"title":"Pearl City, Hawaii","image":"Honolulu_q272_q940_Hawaii_(50068736847).jpg","at":[21.408,-157.967]},
+      {"title":"National Pearl Harbor q941 Day","image":"q942_q943_q944_q945_q946_q947_q948_q949_q950_q260_q951_in_q952..._q953_q954._q955!.jpg"},
+      {"title":"q933 q564 Hawaii","image":"Hawaii_q956.png","at":[21.356,-157.965]}
+    ],
+    "commons: File:q930_Island_aerial_photo_q931_1986.JPEG": [
+      {"file":"q930 Island aerial photo q931 1986.JPEG","type":"image/jpeg","size":[3000,2400]}
+    ],
+    "wikipedia: snorkelling hanauma bay honolulu": [
+      {"title":"Hanauma Bay","image":"Hanauma_Bay.JPG","at":[21.271,-157.694]},
+      {"title":"Honolulu q957","image":"q940_q958_(cropped).JPG"},
+      {"title":"q959 Bay","image":"q959_Bay_in_the_morning.jpg","at":[19.476,-155.927]},
+      {"title":"q960 Bay","image":"q960_Bay.jpg","at":[21.284,-157.718]},
+      {"title":"Plantation q961","image":"q962_signs_q963_q964.jpg","at":[21.423,-157.744]},
+      {"title":"q965 q303, q966","image":"q967_q303_Aerial.jpg","at":[21.575,-158.282]},
+      {"title":"Old q968 Airport q275 q208 q12","image":"Old_q968_Airport_Beach.jpg","at":[19.642,-156.005]},
+      {"title":"q969 q275 Park","image":"q970.png","at":[22.093,-159.75]},
+      {"title":"q15 of q519 trips q971 by q972 q962 (2016–17)","image":"q527_q962_With_q973_q527_q974_at_q975_q976_in_q977,_q978_(25370065553).jpg"}
+    ],
+    "commons: File:Hanauma_Bay.JPG": [
+      {"file":"Hanauma Bay.JPG","type":"image/jpeg","size":[1600,1200]}
+    ]
+  }
+}
