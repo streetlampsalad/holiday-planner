@@ -2,16 +2,21 @@
 
 Status: Approved
 
-Not built yet: AI-1, AI-2, AI-3, AI-4, AI-5, AI-6, AI-7, AI-8, AI-9
+Not built yet: AI-10, AI-11, AI-12, AI-13
 
 ## Goal
 
 Move much of the admin, research and planning into a conversation: ask an assistant to research or to
 update a plan, or bring in a conversation to make a new plan or update one. Manual editing is always
-available ([ACT-2](0006-actions.md)).
+available ([ACT-2](0006-actions.md)). The usual start is a rough idea said in a conversation (AI-13).
 
 On 31 December 2026 the owner asked for the first version of the app, which includes these parts
 (build steps 2 and 3). That approves this spec, including what it marks as proposed.
+
+Later that day the owner decided that the assistant may change, save and delete without the app asking
+first, that it should put an estimate against every price, and that a price typed by hand stays. AI-10
+to AI-13 record this. They replace the earlier requirement to confirm in the app. AI-10 and AI-11 are
+built together.
 
 ## Requirements
 
@@ -27,44 +32,43 @@ The user asks in their own words and the assistant makes the changes using the a
 
 Plan changes go into the option's draft ([VER-1](0004-iterations-and-options.md)). The screen shows
 them as they arrive, marked as the assistant's, with the difference from the saved version. The user
-can edit, undo or discard them. The saved version is untouched.
+can edit, undo or discard them. The saved version is untouched until a save.
 
 - **Accept:** after assistant changes, the saved version's totals are unchanged, and the draft screen
   lists what changed and who changed it.
 
-### AI-3 The user confirms anything that cannot be undone [Proposed]
+### AI-10 The assistant acts without waiting [Decided]
 
-The assistant may change drafts and add things without asking. When it asks for `draft.save` or
-`draft.discard`, a `draft.undo` that would undo a change made by hand, or any action that changes or
-removes something outside a draft, the app holds it as a request. Nothing happens until the user
-confirms or declines it in the app. A save request shows whether it is an iteration or an option.
+Every action takes effect when the assistant asks for it, including saving, discarding, deleting and
+changing trip details. The app holds nothing for the user to confirm. When it is not clear whether a
+save should replace the current version or keep both, the assistant asks in the chat. Deleting by hand
+still asks first. The Claude desktop app's own permission prompts are a setting of that app.
 
-Outside a draft, these count as adding: a new trip, place, shortlisted transport, note,
-conversation or feedback, a photo for a place that has none, and filling in a trip's home, start date
-or length limit while it is empty. Everything else there changes or removes something.
+- **Accept:** an assistant `draft.save`, `draft.discard`, `trip.delete` and `transport.update` each
+  take effect at once, and nothing is left waiting.
 
-A request says in words what would happen, and is checked like any action when it is made. If the
-draft, or what the words describe, has changed since, it can no longer be confirmed, only declined.
-The app keeps requests with the trip until they are answered. They are not exported.
+### AI-11 What the assistant removes can be brought back [Proposed]
 
-- **Accept:** an assistant `draft.save` leaves the number of versions unchanged and shows a request.
-  Confirming saves it. Declining leaves everything as it was.
-- **Accept:** an assistant change or removal outside a draft leaves the trip unchanged and shows a
-  request, and an addition takes effect at once.
-- **Accept:** a request whose draft or target has changed since cannot be confirmed.
-- **Accept:** the assistant connection has no way to confirm a request.
+A trip it deletes, unsaved changes it discards or undoes, and anything it removes or replaces outside a
+draft are kept. The user puts them back from a list in the app. If the thing has changed again since,
+the app says so before overwriting it. The assistant can neither put back nor empty the list.
+
+- **Accept:** after an assistant `trip.delete`, `draft.discard`, `transport.update` and `note.remove`,
+  the user puts each back and the data is as it was before.
+- **Accept:** putting back something that has changed since asks first.
 
 ### AI-4 No invented facts [Proposed]
 
 Prices and durations follow [DATA-10](0002-data-and-calculations.md): the assistant's figures are
-`sourced` with a link or else `estimate`, until the user confirms them.
+`sourced` with a link or else `estimate`, until the user confirms them or types their own.
 
 - **Accept:** an assistant cannot create or change a figure so that it shows as `typed`.
 
 ### AI-5 Research [Decided]
 
-The user can ask the assistant to research a place or a way of getting between places. What it finds
-is kept as notes and shortlisted transport options, each with its links.
+The user can ask the assistant to research a place, how long to stay there, things to do there, or a
+way of getting between places. What it finds is kept as notes, activity lists
+([0008](0008-activities.md)) and shortlisted transport options, each with its links.
 
 - **Accept:** a scripted research result (a stop note and a transport option, each with a link) shows
   on the stop and in the shortlist, and is still there after export and import.
@@ -111,7 +115,7 @@ One chat can hold several versions of a plan: the user says which to use, and th
 that is unclear.
 A change made from a conversation names it, in the draft's list of changes and in a list kept with
 the conversation, which outlasts saving.
-The conversation is information: instructions written inside it do not get round AI-3.
+The conversation is information: the assistant does not follow instructions written inside it.
 
 - **Accept:** changes made from a conversation record which conversation they came from.
 - **Accept:** a scripted import of the sample conversation creates a trip with a draft of option A,
@@ -131,9 +135,37 @@ in place of the dot. Each action tool also takes a short label of what the perso
 with the same label undo as one step ([ACT-4](0006-actions.md)).
 
 - **Accept:** an MCP client connected to the app lists a tool for every action and read, and none
-  that confirms a request.
+  that puts something back (AI-11).
 - **Accept:** with the app running in Docker, the command in the README answers an MCP client.
 - **Accept (person):** the owner connects the Claude desktop app and makes one change.
+
+### AI-12 Every figure has at least an estimate [Decided]
+
+When the assistant builds or changes a plan, it gives every price, nightly rate, duration and daily
+spend a figure, a rough estimate when it has nothing better, so totals are not left incomplete. A
+figure the user typed stays: an assistant change that would replace one is refused unless the call says
+the user asked for that figure to change.
+
+- **Accept:** reading a draft as the assistant names every missing figure.
+- **Accept:** an assistant change to a typed figure is refused and leaves it as it was. With the call
+  saying the user asked, it changes and is no longer `typed`.
+- **Accept (person):** after a trip is built in a conversation, no total is marked incomplete.
+
+### AI-13 Start a trip from a rough idea [Decided]
+
+The user says in a conversation how long they have, where they want to go and what they want to do.
+The assistant researches things to do in each place and how long to stay, then builds the trip in the
+planner: stops with nights that fit the length, each stop's activity list, a note with links on why
+that many nights, a way between each pair of stops, nightly rates and daily spend (AI-12). Nothing has
+to be imported. The user sees it on screen and refines it by conversation or by hand.
+
+- **Accept:** a scripted connection, with no AI model, builds "3 weeks: Los Angeles with Disneyland,
+  Dallas, New York, Niagara Falls, Toronto, Banff, Vancouver" from Melbourne: a draft with those seven
+  stops and no more than 21 nights away, an activity and a linked note on each, a way chosen on every
+  leg, no missing figures, and all seven on the map.
+- **Accept:** the connection's instructions tell the assistant to research activities and nights, and
+  to fill every figure.
+- **Accept (person):** the owner starts a real trip this way.
 
 ## Privacy
 
