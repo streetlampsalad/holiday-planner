@@ -1,0 +1,439 @@
+{
+ "name": "Europe 2026",
+ "home": "melbourne",
+ "currency": "AUD",
+ "start_date": "2026-05-14",
+ "length_limit_nights": null,
+ "travellers": [
+  "Traveller A",
+  "Traveller B"
+ ],
+ "split_percent": [
+  50,
+  50
+ ],
+ "places": [
+  {
+   "id": "melbourne",
+   "name": "Melbourne",
+   "lat": -37.81,
+   "lon": 144.96
+  },
+  {
+   "id": "amsterdam",
+   "name": "Amsterdam",
+   "lat": 52.37,
+   "lon": 4.9
+  },
+  {
+   "id": "krakow",
+   "name": "Krakow",
+   "lat": 50.06,
+   "lon": 19.94
+  },
+  {
+   "id": "salzburg",
+   "name": "Salzburg",
+   "lat": 47.8,
+   "lon": 13.04
+  },
+  {
+   "id": "cinque-terre",
+   "name": "Cinque Terre",
+   "lat": 44.13,
+   "lon": 9.71
+  },
+  {
+   "id": "florence",
+   "name": "Florence",
+   "lat": 43.77,
+   "lon": 11.26
+  },
+  {
+   "id": "pisa-airport",
+   "name": "Pisa Airport",
+   "lat": 43.68,
+   "lon": 10.39
+  },
+  {
+   "id": "athens",
+   "name": "Athens",
+   "lat": 37.98,
+   "lon": 23.73
+  },
+  {
+   "id": "rhodes",
+   "name": "Rhodes",
+   "lat": 36.43,
+   "lon": 28.22
+  }
+ ],
+ "options": [
+  {
+   "label": "A",
+   "name": "Main plan",
+   "versions": [
+    {
+     "number": 1,
+     "reason": null,
+     "daily_spend_per_person": 150,
+     "tickets": [
+      {
+       "id": "long-haul",
+       "name": "Return flights",
+       "price_per_person": 5500
+      }
+     ],
+     "cost_items": [
+      {
+       "name": "Activities",
+       "amount": 509,
+       "currency": "EUR",
+       "rate_to_trip_currency": 1.63715,
+       "per_person": false
+      }
+     ],
+     "stops": [
+      {
+       "place": "amsterdam",
+       "nights": 0,
+       "nightly_rate": 300
+      },
+      {
+       "place": "krakow",
+       "nights": 3,
+       "nightly_rate": 200
+      },
+      {
+       "place": "salzburg",
+       "nights": 6,
+       "nightly_rate": 300
+      },
+      {
+       "place": "florence",
+       "nights": 6,
+       "nightly_rate": 400
+      },
+      {
+       "place": "cinque-terre",
+       "nights": 3,
+       "nightly_rate": 500
+      },
+      {
+       "place": "athens",
+       "nights": 2,
+       "nightly_rate": 250
+      },
+      {
+       "place": "rhodes",
+       "nights": 5,
+       "nightly_rate": 500
+      },
+      {
+       "place": "amsterdam",
+       "nights": 4,
+       "nightly_rate": 300
+      }
+     ],
+     "legs": [
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1200,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "melbourne",
+         "to": "amsterdam"
+        }
+       ],
+       "ticket": "long-haul"
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 110,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "amsterdam",
+         "to": "krakow"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 510,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "krakow",
+         "to": "salzburg"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 490,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "salzburg",
+         "to": "florence"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 210,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "florence",
+         "to": "cinque-terre"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 360,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "cinque-terre",
+         "to": "pisa-airport"
+        },
+        {
+         "mode": "flight",
+         "from": "pisa-airport",
+         "to": "athens"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 165,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "athens",
+         "to": "rhodes"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 270,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "rhodes",
+         "to": "amsterdam"
+        }
+       ]
+      },
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1200,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "amsterdam",
+         "to": "melbourne"
+        }
+       ],
+       "ticket": "long-haul"
+      }
+     ]
+    },
+    {
+     "number": 2,
+     "reason": "Swap Florence and Cinque Terre to cut travel time",
+     "daily_spend_per_person": 150,
+     "tickets": [
+      {
+       "id": "long-haul",
+       "name": "Return flights",
+       "price_per_person": 5500
+      }
+     ],
+     "cost_items": [
+      {
+       "name": "Activities",
+       "amount": 509,
+       "currency": "EUR",
+       "rate_to_trip_currency": 1.63715,
+       "per_person": false
+      }
+     ],
+     "stops": [
+      {
+       "place": "amsterdam",
+       "nights": 0,
+       "nightly_rate": 300
+      },
+      {
+       "place": "krakow",
+       "nights": 3,
+       "nightly_rate": 200
+      },
+      {
+       "place": "salzburg",
+       "nights": 6,
+       "nightly_rate": 300
+      },
+      {
+       "place": "cinque-terre",
+       "nights": 3,
+       "nightly_rate": 500
+      },
+      {
+       "place": "florence",
+       "nights": 6,
+       "nightly_rate": 400
+      },
+      {
+       "place": "athens",
+       "nights": 2,
+       "nightly_rate": 250
+      },
+      {
+       "place": "rhodes",
+       "nights": 5,
+       "nightly_rate": 500
+      },
+      {
+       "place": "amsterdam",
+       "nights": 4,
+       "nightly_rate": 300
+      }
+     ],
+     "legs": [
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1200,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "melbourne",
+         "to": "amsterdam"
+        }
+       ],
+       "ticket": "long-haul"
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 110,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "amsterdam",
+         "to": "krakow"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 510,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "krakow",
+         "to": "salzburg"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 360,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "salzburg",
+         "to": "cinque-terre"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 210,
+       "price_per_person": 50,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "cinque-terre",
+         "to": "florence"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 240,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "florence",
+         "to": "pisa-airport"
+        },
+        {
+         "mode": "flight",
+         "from": "pisa-airport",
+         "to": "athens"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 165,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "athens",
+         "to": "rhodes"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 270,
+       "price_per_person": 400,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "rhodes",
+         "to": "amsterdam"
+        }
+       ]
+      },
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1200,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "amsterdam",
+         "to": "melbourne"
+        }
+       ],
+       "ticket": "long-haul"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
