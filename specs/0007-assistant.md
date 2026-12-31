@@ -103,6 +103,11 @@ the app says when it found none. If the page does not load, the app tries again,
 offers pasting or a file instead. It then reminds the user that anyone with the link can read the chat
 and that Gemini lets them delete it.
 
+Gemini does not give every visit the same page, so the app reads each layout it has seen. Where a
+report is closed behind a card, the app opens it and keeps it with the answer it belongs to. A report
+that will not open is never left out quietly: the app tries again, and if it still cannot, it keeps the
+rest of the chat, names the missing report in the kept text and tells the user.
+
 The browser runs in a container of its own, which cannot read the trips and publishes no port. The
 assistant can import a link too, by giving it to the app, so the text never passes through the model
 on its way in.
@@ -110,6 +115,13 @@ on its way in.
 - **Accept:** reading the saved, made-up page
   [fixtures/sample-share-page.html](fixtures/sample-share-page.html), with no network, gives the turns
   in [sample-share-page.expected.json](fixtures/sample-share-page.expected.json).
+- **Accept:** reading the saved, made-up page of the newer layout,
+  [fixtures/sample-share-page-2.html](fixtures/sample-share-page-2.html), with no network, gives the
+  turns and links in [sample-share-page-2.expected.json](fixtures/sample-share-page-2.expected.json),
+  blank lines aside: each report is with its own answer, and no button, icon name, source chip or
+  source list is in the text.
+- **Accept:** when a report on such a page never opens, the rest of the chat is kept, and both the
+  kept text and the app's answer name the report that is missing.
 - **Accept:** a page with no turns is retried, then reported with the paste and file choices, and
   nothing is saved.
 - **Accept:** only a Gemini share link is accepted.

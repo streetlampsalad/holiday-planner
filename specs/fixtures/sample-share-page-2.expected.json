@@ -1,0 +1,8 @@
+{
+ "turns": [
+  {"asked": "Where should we go for a week in Japan?", "answered": "Tokyo for 4 nights, then Kyoto for 3 nights."},
+  {"asked": "Write that up as a report.", "answered": "Here is the report.\nJapan in a week\nGetting there\nTake the train from Tokyo to Kyoto, about 2 hours 15 minutes.\nSpend the last day in Nara."},
+  {"asked": "Add Osaka.", "answered": "Here is the updated report.\nJapan with Osaka\nThe change\nTwo nights in Osaka replace two nights in Kyoto."}
+ ],
+ "links": ["https://example.com/japan-rail", "https://example.com/kyoto", "https://example.com/osaka"]
+}
