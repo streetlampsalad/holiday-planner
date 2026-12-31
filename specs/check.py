@@ -60,7 +60,7 @@ def calculate(trip, version, ticket_split=None):
     default = trip["split_percent"]
     check(sum(default) == 100, f"{trip['name']}: split does not add to 100")
     stops, legs = version["stops"], version["legs"]
-    lines = {k: [] for k in ("transport", "tickets", "stays", "daily_spend", "cost_items")}
+    lines = {k: [] for k in ("transport", "tickets", "stays", "daily_spend", "cost_items", "activities")}
     missing_prices = missing_durations = minutes = 0
     ticket_ids = {t["id"] for t in version["tickets"]}
     covered = set()
@@ -100,9 +100,18 @@ def calculate(trip, version, ticket_split=None):
         if item["currency"] != trip["currency"]:
             amount *= D(item["rate_to_trip_currency"])
         add("cost_items", amount, item.get("split_percent", default))
+    for item in (i for stop in stops for i in stop.get("activities", [])):
+        if item.get("price") is None:
+            continue
+        amount = D(item["price"]) * (travellers if item.get("per_person", True) else 1)
+        if item.get("currency", trip["currency"]) != trip["currency"]:
+            amount *= D(item["rate_to_trip_currency"])
+        add("activities", amount, item.get("split_percent", default))
 
     cost = {part: cents(sum((a for a, _ in rows), Decimal(0))) for part, rows in lines.items()}
     total = sum(cost.values(), Decimal(0))
+    if not lines["activities"]:
+        del cost["activities"]
     shares = [cents(sum((a * split[i] / 100 for rows in lines.values() for a, split in rows), Decimal(0)))
               for i in range(travellers - 1)]
     shares.append(total - sum(shares, Decimal(0)))
@@ -333,7 +342,10 @@ def apply_activity_step(plan, step):
     if name == "stop.update":
         stop["nights"] = step["nights"]
         return
-    changes = {k: step[k] for k in ("name", "days", "day") if k in step}
+    fields = ("name", "days", "day", "price", "per_person", "currency", "rate_to_trip_currency", "split_percent")
+    changes = {k: step[k] for k in fields if k in step}
+    if changes.get("price") is not None:
+        check(changes["price"] >= 0, f"activities script: negative price {step}")
     if "days" in changes:
         check(changes["days"] >= 0 and changes["days"] * 2 % 1 == 0, f"activities script: bad days {step}")
     if changes.get("day") is not None:
@@ -376,6 +388,43 @@ def check_activities(trip, europe):
     check(second_day.isoformat() == "2026-05-19", "LIST-3 date example")
 
 
+def check_activity_prices(trip, europe):
+    """The priced steps, and the worked example quoted in LIST-9."""
+    script = json.loads((FIXTURES / "us-canada.activity-prices.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "us-canada.activity-prices.expected.json").read_text(encoding="utf-8"))
+    version = trip["options"][0]["versions"][0]
+    plan = [{"place": s["place"], "nights": s["nights"], "list": []} for s in version["stops"]]
+
+    def totals(stops):
+        priced = {**version, "stops": [{**s, "nightly_rate": None, "activities": s["list"]} for s in stops]}
+        result = calculate(trip, priced)
+        return {"activities": result["cost"].get("activities", "0.00"), "shares": result["shares"]}
+
+    saved = {}
+    for step in script:
+        label, base = step["step"], step.get("compare_with")
+        target = json.loads(json.dumps(saved[base])) if base else plan
+        for action in step["actions"]:
+            apply_activity_step(target, action)
+        actual = totals(target)
+        if base:
+            before = {i["name"]: i for s in saved[base] for i in s["list"]}
+            differs = [i["name"] for s in target for i in s["list"] if i["name"] in before
+                       and any(i.get(k) != before[i["name"]].get(k)
+                               for k in ("price", "per_person", "currency", "rate_to_trip_currency"))]
+            actual = {"activities": [totals(saved[base])["activities"], actual["activities"]],
+                      "cost_differs": differs}
+        check(actual == expected.get(label), f"activity prices step '{label}': got {json.dumps(actual)}")
+        saved[label] = json.loads(json.dumps(target))
+    check(sorted(expected) == sorted(saved), "activity prices expected file does not match the steps")
+
+    v2 = json.loads(json.dumps(europe["options"][0]["versions"][1]))
+    v2["stops"][1]["activities"] = [{"name": "Tickets", "price": 120}]
+    result = calculate(europe, v2)
+    check(result["cost"].get("activities") == "240.00" and result["cost"]["total"] == "34773.31"
+          and result["shares"] == ["17386.66", "17386.65"], f"LIST-9 example: {result['cost']} {result['shares']}")
+
+
 count = check_documents()
 trips = check_fixtures()
 europe = trips["europe-2026"]
@@ -383,6 +432,7 @@ check_examples(europe)
 check_actions(europe)
 check_share_page()
 check_activities(trips["us-canada"], europe)
+check_activity_prices(trips["us-canada"], europe)
 check_story(europe)
 if failures:
     print("\n".join(failures))

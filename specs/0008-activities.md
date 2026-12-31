@@ -2,17 +2,19 @@
 
 Status: Approved
 
+Not built yet: LIST-9
+
 ## Goal
 
 Keep a loose list of things to do at each stop, each taking some time, so it is easy to see whether
-the nights are enough. It is not a day-by-day itinerary: most days stay empty, and nothing has to be
-given a day.
+the nights are enough. A price can be added to one, to count it in the trip's budget. It is not a
+day-by-day itinerary: most days stay empty, and nothing has to be given a day.
 
 ## Terms
 
 | Term | Meaning |
 | --- | --- |
-| **Activity** | Something to do at a stop, such as a theme park, with the time it needs |
+| **Activity** | Something to do at a stop, such as a theme park, with the time it needs and an optional price |
 | **Time needed** | In days, in halves: 0, 0.5, 1, 1.5 and so on. 0 is for reference only |
 | **Planned days** | The sum of the time needed by a stop's activities, with or without a day |
 | **Free days** | The stop's nights minus its planned days. Below zero the stop is **over** |
@@ -24,11 +26,12 @@ given a day.
 
 Each stop has its own list of activities, which may be empty. An activity needs only a name. It also
 takes a time needed (1 day when not given), a day, a note and a link. A place visited twice has a
-list for each visit. Activities change nothing else: not cost, travel time, nights or dates.
+list for each visit. Activities change no travel time, nights or dates, and change cost only through a
+price ([LIST-9](#list-9-an-activity-can-have-a-price-decided)).
 
 - **Accept:** an activity added with only a name has 1 day and no day number.
-- **Accept:** adding activities to Europe version 2 leaves its totals, dates and travel time as in
-  the expected file.
+- **Accept:** adding activities without a price to Europe version 2 leaves its totals, dates and travel
+  time as in the expected file.
 - **Accept:** a time needed that is negative or not a multiple of 0.5 is refused.
 
 ### LIST-2 See whether the nights are enough [Decided]
@@ -106,15 +109,38 @@ confirms a figure with an ordinary change.
 - **Accept:** a time needed given by the assistant with no link marks that stop's planned and free
   days, and changing it by hand removes the mark.
 
+### LIST-9 An activity can have a price [Decided]
+
+An activity may be given a price, for something worth counting such as theme park tickets. The price
+is per person unless marked as one price for everyone. As with a cost item, it may be in another
+currency with a typed rate, and may have its own split.
+
+Priced activities are the Activities part of the trip total and of each traveller's share
+([DATA-5](0002-data-and-calculations.md)), with or without a day, and whether or not they still fit.
+An activity without a price counts as nothing and is not a missing price. A price moves with its
+activity, leaves with it, and is kept in versions and options like the rest of the list. A price from
+the assistant follows [DATA-10](0002-data-and-calculations.md).
+
+Compare shows each activity's cost beside it and highlights one whose cost differs.
+
+- **Accept:** on Europe version 2, an activity priced at 120 per person gives activities 240.00, total
+  34773.31 and shares 17386.66 and 17386.65.
+- **Accept:** the steps in
+  [us-canada.activity-prices.json](fixtures/us-canada.activity-prices.json) give the costs and shares in
+  [us-canada.activity-prices.expected.json](fixtures/us-canada.activity-prices.expected.json), as the
+  person and as the assistant.
+- **Accept:** a negative price, and another currency without a rate, are refused.
+- **Accept:** an assistant price with no link marks the totals that use it, and changing it by hand
+  removes the mark.
+
 ## Screens
 
 Each stop in the plan grid ([PLAN-4](0003-planning.md)) shows its planned days and opens to its list.
-The list and the day meter come from the [design system](../design-system/README.md).
+A price is typed on the activity, and the version's totals show the Activities part. The list, the day
+meter and the price field come from the [design system](../design-system/README.md).
 
 ## Open questions
 
-- Should an activity carry a price that counts in the trip total? For now costs are entered
-  separately as cost items ([PLAN-9](0003-planning.md)).
 - Is there a need to copy activities from one option to another after they have split?
 
 ## Not included
