@@ -90,3 +90,5 @@
 .stop-feedback { padding: 0 var(--space-3) var(--space-1) var(--space-7); font: var(--text-small); }
 .removed summary { cursor: pointer; }
 .removed ul { max-height: calc(var(--size-control) * 8); overflow: auto; padding-top: var(--space-2); }
+.present__qr { width: 14rem; height: 14rem; }
+.present__link { overflow-wrap: anywhere; }

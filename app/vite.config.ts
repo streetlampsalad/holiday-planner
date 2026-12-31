@@ -9,6 +9,10 @@ export default defineConfig({
     outDir: fileURLToPath(new URL('./dist/web', import.meta.url)),
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      // The app, and the page other devices open on the presenting port.
+      input: ['index.html', 'present.html'].map((page) => fileURLToPath(new URL(`./src/web/${page}`, import.meta.url))),
+    },
   },
   // The design system sits beside the app.
   server: { fs: { allow: ['../../..'] }, proxy: { '/api': 'http://127.0.0.1:8080', '/data': 'http://127.0.0.1:8080' } },
