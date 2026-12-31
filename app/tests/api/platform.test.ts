@@ -29,7 +29,9 @@ test('PLAT-2: a trip is still there after the database is closed and opened agai
 
 test('PLAT-2: published ports are bound to this computer only, and exports are not committed', () => {
   const published = [...root('docker-compose.yml').matchAll(/^\s+ports:\n((?:\s+- .*\n)+)/gm)]
-    .flatMap((block) => block[1].trim().split('\n').map((line) => line.trim().replace(/^- "|"$/g, '')));
+    .flatMap((block) => block[1].trim().split('\n').map((line) => line.trim().replace(/^- "|"$/g, '')))
+    // With default settings: nothing set, so each ${NAME:-value} is its value.
+    .map((port) => port.replace(/\$\{\w+:-([^}]*)\}/g, '$1'));
   expect(published.length).toBeGreaterThan(0);
   for (const port of published) expect(port).toMatch(/^127\.0\.0\.1:/);
   const ignored = root('.gitignore').split('\n');
