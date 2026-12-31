@@ -1,6 +1,6 @@
 # 0004 Iterations, options and comparison
 
-Status: Draft
+Status: Approved
 
 ## Goal
 

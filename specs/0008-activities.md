@@ -1,6 +1,6 @@
 # 0008 Activity lists
 
-Status: Draft
+Status: Approved
 
 ## Goal
 

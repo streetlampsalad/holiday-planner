@@ -6,14 +6,14 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 
 | File | Covers | Status |
 | --- | --- | --- |
-| [0001-platform.md](0001-platform.md) | Running locally in Docker, how work is checked | Draft |
-| [0002-data-and-calculations.md](0002-data-and-calculations.md) | What a trip is made of, how totals are worked out | Draft |
-| [0003-planning.md](0003-planning.md) | Trips, stops, nights, legs and prices | Draft |
-| [0004-iterations-and-options.md](0004-iterations-and-options.md) | Iterations, A/B options, comparing | Draft |
-| [0005-map.md](0005-map.md) | The route map | Draft |
-| [0006-actions.md](0006-actions.md) | The actions a person and an AI assistant share, and undo | Draft |
+| [0001-platform.md](0001-platform.md) | Running locally in Docker, how work is checked | Approved |
+| [0002-data-and-calculations.md](0002-data-and-calculations.md) | What a trip is made of, how totals are worked out | Approved |
+| [0003-planning.md](0003-planning.md) | Trips, stops, nights, legs and prices | Approved |
+| [0004-iterations-and-options.md](0004-iterations-and-options.md) | Iterations, A/B options, comparing | Approved |
+| [0005-map.md](0005-map.md) | The route map | Approved |
+| [0006-actions.md](0006-actions.md) | The actions a person and an AI assistant share, and undo | Approved |
 | [0007-assistant.md](0007-assistant.md) | Asking AI to research and update, bringing in conversations | Draft |
-| [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Draft |
+| [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Approved |
 | [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Draft |
 
 ## Build order [Proposed]
@@ -42,6 +42,9 @@ Look and feel (colours, type, spacing, components, how each transport mode is dr
 - **Approved**: the owner has said so. A pull request that changes the status records it.
 
 Merging a draft does not approve it.
+
+On 31 December 2026 the owner asked for the first version of the app to be built. That approves
+0001 to 0006 and 0008, including what they mark as proposed. 0007 and 0009 are still drafts.
 
 ## Requirements
 
