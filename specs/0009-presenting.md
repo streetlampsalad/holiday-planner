@@ -1,6 +1,8 @@
 # 0009 Presenting a trip and collecting feedback
 
-Status: Draft
+Status: Approved
+
+Not built yet: SHOW-1, SHOW-2, SHOW-3, SHOW-4, SHOW-5, SHOW-6, SHOW-7, SHOW-8, SHOW-9, SHOW-10, SHOW-11, SHOW-12, SHOW-13, SHOW-14
 
 ## Goal
 
