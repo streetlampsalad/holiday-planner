@@ -157,7 +157,7 @@ test('SHOW-16: a device that refuses 4K gets the 1080p copy, and the command say
 });
 
 /** Runs the switching test, and presses the phone's buttons once it shows the link. */
-async function runSwitch(options: { castPort: number; playMs?: number }, presses: (phone: (path: string, body?: object) => Promise<Record<string, unknown>>) => Promise<void>) {
+async function runSwitch(options: { castPort: number; playMs?: number; stayMs?: number }, presses: (phone: (path: string, body?: object) => Promise<Record<string, unknown>>) => Promise<void>) {
   const lines: string[] = [];
   const stop = new AbortController();
   let linked: (url: string) => void;
@@ -202,6 +202,22 @@ test('SHOW-17: a player that will not jump has the screen loaded again, and it s
   });
   expect(output).toContain('did not move to screen 2. Loading it instead.');
   expect(stand.asked.filter((m) => m.type === 'QUEUE_LOAD')).toHaveLength(2);
+});
+
+test('SHOW-17: the picture is taken off the TV once the phone has not been pressed for a while', async () => {
+  const stand = await standIn();
+  const { passed, output } = await runSwitch({ castPort: stand.port, stayMs: 800 }, async (phone) => {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // A press starts the wait again, so this is still up well after the first 800 ms.
+    for (const by of [1, -1, 1]) {
+      await wait(500);
+      await phone('/move', { by });
+    }
+    expect(stand.asked.filter((m) => m.type === 'STOP')).toHaveLength(0);
+    await expect.poll(() => stand.asked.filter((m) => m.type === 'STOP').length, { timeout: 3000 }).toBe(1);
+  });
+  expect(passed).toBe(true);
+  expect(output).toContain('Nothing was pressed for');
 });
 
 test('SHOW-14: TV_NAME casts to the one device of that name', async () => {

@@ -139,7 +139,7 @@ $env:PRESENT_BIND = "192.168.x.x"
 docker compose run --rm --build --service-ports cast
 ```
 
-The page should appear on the TV and stay for 10 minutes. The command says what happened, so copy
+The page should appear on the TV and stay for 2 minutes. The command says what happened, so copy
 what it prints if you report a problem. Press Ctrl+C to stop sooner. If Windows asks whether Docker
 may accept connections, allow it on private networks. If more than one Cast device answers, the
 command lists each by address and name and casts to none. Run the command it prints, with the address
@@ -154,7 +154,7 @@ The page is on your home network only while the command runs.
 ### 4K video test
 
 A cast web page is drawn at 1080p at most. This test casts a still picture as video, to find out
-whether the TV can show 4K that way. It takes the same settings, and stays for 10 minutes:
+whether the TV can show 4K that way. It takes the same settings, and stays for 2 minutes:
 
 ```powershell
 docker compose run --rm --build --service-ports -e TV_NAME="Shield" cast4k
@@ -173,7 +173,9 @@ docker compose run --rm --build --service-ports -e TV_NAME="shield" cast4k-switc
 ```
 
 Scan the code it prints with your phone, on the same Wi-Fi. Press Next and Back, then switch to the
-other way. The command prints how long each move took. Press Ctrl+C when you are done.
+other way. The command prints how long each move took. Press Ctrl+C when you are done. It takes the
+picture off the TV by itself after 5 minutes without a press, because a still picture left long can
+burn into an OLED screen.
 
 ## How changes are checked
 
