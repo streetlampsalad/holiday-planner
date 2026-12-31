@@ -73,6 +73,7 @@ export function describe(trip: Trip, action: string, input: Input): string {
       const fields: [string, string, string][] = [];
       if (input.price_per_person !== undefined) fields.push(['price', price(transport?.price_per_person), price(input.price_per_person as number | null)]);
       if (input.duration_minutes !== undefined) fields.push(['duration', minutes(transport?.duration_minutes), minutes(input.duration_minutes as number | null)]);
+      if (input.extra_minutes !== undefined) fields.push(['extra time', shown(transport?.extra_minutes ?? null), shown(input.extra_minutes)]);
       if (input.segments !== undefined) fields.push(['route', route(transport), route(input as unknown as TransportOption)]);
       if (input.transit_nights !== undefined) fields.push(['nights on the way', shown(transport?.transit_nights), shown(input.transit_nights)]);
       if (input.split_percent !== undefined) fields.push(['split', shown(transport?.split_percent), shown(input.split_percent)]);

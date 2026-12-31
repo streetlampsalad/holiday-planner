@@ -126,7 +126,10 @@ export interface Segment {
 }
 export interface Leg {
   transit_nights: number;
+  /** Door to door. */
   duration_minutes: number | null;
+  /** The part of it spent getting to and from the station or airport and waiting (TIME-4). */
+  extra_minutes?: number;
   price_per_person: number | null;
   segments: Segment[];
   ticket?: string;
@@ -167,6 +170,9 @@ export interface Plan {
   start_date?: string;
   daily_spend_per_person: number | null;
   daily_spend_provenance?: Provenance;
+  /** Local times at home, such as 11:00 (TIME-2). */
+  leave_home_at?: string;
+  get_home_at?: string;
   tickets: Ticket[];
   cost_items: CostItem[];
   stops: Stop[];
@@ -182,7 +188,10 @@ export interface TransportOption {
   from: string;
   to: string;
   transit_nights: number;
+  /** Door to door. */
   duration_minutes: number | null;
+  /** The part of it spent getting to and from the station or airport and waiting (TIME-4). */
+  extra_minutes?: number;
   price_per_person: number | null;
   segments: Segment[];
   split_percent?: number[];
