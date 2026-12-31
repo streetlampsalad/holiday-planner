@@ -57,7 +57,7 @@ export function videoServer(code: string, onAsk: (name: string) => void) {
 }
 
 export async function runVideoTest(test: VideoTest): Promise<boolean> {
-  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 600_000, connectMs = 10_000, playMs = 30_000, askEveryMs = 5_000 } = test;
+  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 120_000, connectMs = 10_000, playMs = 30_000, askEveryMs = 5_000 } = test;
   const code = randomBytes(6).toString('hex');
   const asked = new Set<string>();
   const server = videoServer(code, (name) => asked.add(name));

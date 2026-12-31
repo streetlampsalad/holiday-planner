@@ -264,10 +264,14 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await page.getByRole('link', { name: 'Japan' }).first().click();
   await page.getByRole('link', { name: 'Holiday Planner' }).click();
   const menu = () => press(page, 'More for Japan');
+  // Each of these moves the trip's card to the other list, which closes a menu opened too soon.
+  const archived = page.getByRole('region', { name: 'Archived trips' });
   await menu();
   await press(page, 'Archive');
+  await expect(archived).toBeVisible();
   await menu();
   await press(page, 'Restore');
+  await expect(archived).toHaveCount(0);
   await menu();
   await press(page, 'Delete');
   await submit(page, 'Delete');

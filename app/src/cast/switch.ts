@@ -6,7 +6,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { renderUnicodeCompact } from 'uqr';
 import { CastDevice, CastError, DASHCAST, MEDIA_RECEIVER, type ReceiverApp } from './device.ts';
 import { CAST_PORT } from './find.ts';
-import { chooseDevice, explain, pause, type CastTest } from './run.ts';
+import { chooseDevice, explain, minutes, pause, type CastTest } from './run.ts';
 import { phonePage, tvPage } from './switch-pages.ts';
 import { readVideo, sendVideo } from './video.ts';
 
@@ -29,7 +29,7 @@ const plain = (value: unknown) => String(value).replace(/[^\x20-\x7e]/g, '').sli
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
 export async function runSwitchTest(test: SwitchTest): Promise<boolean> {
-  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 1_800_000, connectMs = 10_000, playMs = 20_000 } = test;
+  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 300_000, connectMs = 10_000, playMs = 20_000 } = test;
   const code = randomBytes(6).toString('hex');
   const videos = new Map(Array.from({ length: SCREENS }, (_, i) => [`/t/${code}/screen-${i + 1}.mp4`, readVideo(`screen-${i + 1}`)]));
   const took: Record<Way, number[]> = { 1: [], 2: [] };
@@ -43,6 +43,7 @@ export async function runSwitchTest(test: SwitchTest): Promise<boolean> {
   let last: string | undefined;
   let busy = false;
   let ready = false;
+  let pressedAt: number;
 
   // Way 1: what the player last said it is showing.
   let player: { session?: number; item?: number; playing?: boolean; failed?: string } = {};
@@ -191,6 +192,8 @@ export async function runSwitchTest(test: SwitchTest): Promise<boolean> {
         shown = { seq: Number(sent.seq), width: Number(sent.width), height: Number(sent.height), error: sent.error ? plain(sent.error) : undefined };
         return res.writeHead(204).end();
       }
+      // A still picture left long can burn into an OLED screen, so the wait runs from the last press.
+      pressedAt = Date.now();
       if (rest === '/move') await act(() => move(Number(sent.by) > 0 ? 1 : -1));
       else if (rest === '/way') await act(() => start(Number(sent.way) === 2 ? 2 : 1));
       else return res.writeHead(404).end();
@@ -214,8 +217,10 @@ export async function runSwitchTest(test: SwitchTest): Promise<boolean> {
     busy = false;
     log(`On your phone, on the same Wi-Fi, scan this or open ${base}`);
     log(renderUnicodeCompact(base, { border: 2 }));
-    log('Press Next and Back, then try the other way. Press Ctrl+C here when you are done.');
-    await pause(stayMs, stop);
+    log(`Press Next and Back, then try the other way. Press Ctrl+C here when you are done. The picture is taken off the TV after ${minutes(stayMs)} without a press.`);
+    pressedAt = Date.now();
+    while (Date.now() - pressedAt < stayMs) await pause(Math.min(200, stayMs), stop);
+    log(`Nothing was pressed for ${minutes(stayMs)}, so the picture is taken off the TV.`);
     return true;
   } catch (error) {
     if (stop?.aborted && ready) return true;
