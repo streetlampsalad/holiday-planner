@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Server } from 'castv2';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { DASHCAST } from '../../src/cast/device.ts';
+import { DASHCAST, MEDIA_RECEIVER } from '../../src/cast/device.ts';
 import { isHomeAddress, neighbours } from '../../src/cast/find.ts';
 import { runCastTest, type CastTest } from '../../src/cast/run.ts';
+import { runVideoTest, type VideoTest } from '../../src/cast/video.ts';
 
 let keys: { key: Buffer; cert: Buffer };
 beforeAll(() => {
@@ -24,11 +25,15 @@ interface Behaviour {
   refuseLaunch?: boolean;
   /** How many reports the pretend TV sends after it is asked to open a page. */
   reports?: number;
+  /** A device that cannot play 4K. */
+  refuse4k?: boolean;
 }
 
 /** A stand-in Cast device: it records what it is asked, and loads the page as a TV would. */
-async function standIn({ refuseLaunch = false, reports = Infinity }: Behaviour = {}) {
-  const asked: { namespace: string; type?: string; url?: string; force?: boolean; appId?: string }[] = [];
+async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = false }: Behaviour = {}) {
+  const asked: { namespace: string; type?: string; url?: string; force?: boolean; appId?: string; repeatMode?: string; items?: { media: { contentId: string; contentType: string } }[] }[] = [];
+  const pieces: { status: number; range: string | null }[] = [];
+  let showing = 0;
   const server = new Server(keys);
   stands.push(server);
   let timer: NodeJS.Timeout | undefined;
@@ -39,7 +44,21 @@ async function standIn({ refuseLaunch = false, reports = Infinity }: Behaviour =
     const reply = (body: object) => server.send(client, destination, source, namespace, JSON.stringify(body));
     if (message.type === 'LAUNCH') {
       if (refuseLaunch) return reply({ type: 'LAUNCH_ERROR', requestId: message.requestId, reason: 'NOT_FOUND' });
-      reply({ type: 'RECEIVER_STATUS', requestId: message.requestId, status: { applications: [{ appId: message.appId, sessionId: 's1', transportId: 'web-1', namespaces: [{ name: DASHCAST.namespace }] }] } });
+      reply({ type: 'RECEIVER_STATUS', requestId: message.requestId, status: { applications: [{ appId: message.appId, sessionId: 's1', transportId: 'web-1', namespaces: [{ name: message.appId === MEDIA_RECEIVER.appId ? MEDIA_RECEIVER.namespace : DASHCAST.namespace }] }] } });
+    }
+    const playing = () => reply({ type: 'MEDIA_STATUS', requestId: message.requestId, status: showing ? [{ playerState: 'PLAYING', videoInfo: { width: showing, height: (showing * 9) / 16 } }] : [] });
+    if (message.type === 'GET_STATUS') playing();
+    if (message.type === 'QUEUE_LOAD') {
+      const url = new URL(message.items[0].media.contentId);
+      url.hostname = '127.0.0.1';
+      void fetch(url, { headers: { range: 'bytes=4-7' } }).then(async (piece) => {
+        pieces.push({ status: piece.status, range: piece.headers.get('content-range') });
+        expect(Buffer.from(await piece.arrayBuffer()).toString()).toBe('ftyp');
+        const fourK = url.pathname.endsWith('4k.mp4');
+        if (fourK && refuse4k) return reply({ type: 'LOAD_FAILED', requestId: message.requestId });
+        showing = fourK ? 3840 : 1920;
+        playing();
+      });
     }
     if (message.type === 'STOP') clearInterval(timer);
     if (namespace === DASHCAST.namespace && !timer) {
@@ -59,7 +78,7 @@ async function standIn({ refuseLaunch = false, reports = Infinity }: Behaviour =
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.server.address() as { port: number }).port;
-  return { port, asked };
+  return { port, asked, pieces };
 }
 
 async function run(options: Partial<CastTest> & { castPort: number }) {
@@ -70,6 +89,65 @@ async function run(options: Partial<CastTest> & { castPort: number }) {
   });
   return { passed, output: lines.join('\n') };
 }
+
+async function runVideo(options: Partial<VideoTest> & { castPort: number }) {
+  const lines: string[] = [];
+  const passed = await runVideoTest({
+    ownAddress: '192.168.1.20', tvAddress: '127.0.0.1', port: 0, stayMs: 600, connectMs: 500, playMs: 1500, askEveryMs: 100,
+    log: (line) => lines.push(line), ...options,
+  });
+  return { passed, output: lines.join('\n') };
+}
+
+/** The picture size written in an MP4 file's track header. */
+function sizeOf(name: string) {
+  const file = readFileSync(new URL(`../../src/cast/video/test-${name}.mp4`, import.meta.url));
+  const at = file.indexOf('tkhd') - 4;
+  const end = at + file.readUInt32BE(at);
+  return [file.readUInt32BE(end - 8) / 65536, file.readUInt32BE(end - 4) / 65536];
+}
+
+test('SHOW-16: the device is asked to play the 4K video, served in pieces, and it is reported', async () => {
+  expect(sizeOf('4k')).toEqual([3840, 2160]);
+  const stand = await standIn();
+  const { passed, output } = await runVideo({ castPort: stand.port });
+  expect(output).toContain('Playing the 4K video (3840 x 2160).');
+  expect(output).toContain('The device says the video it is playing is 3840 x 2160.');
+  expect(output).toContain('PASS:');
+  expect(passed).toBe(true);
+  expect(stand.asked.find((m) => m.type === 'LAUNCH')?.appId).toBe(MEDIA_RECEIVER.appId);
+  const load = stand.asked.find((m) => m.type === 'QUEUE_LOAD');
+  expect(load?.repeatMode).toBe('REPEAT_SINGLE');
+  expect(load?.items?.[0].media.contentId).toMatch(/^http:\/\/192\.168\.1\.20:\d+\/t\/[0-9a-f]{12}\/4k\.mp4$/);
+  expect(stand.pieces[0]).toEqual({ status: 206, range: expect.stringMatching(/^bytes 4-7\/\d+$/) });
+  expect(stand.asked.some((m) => m.type === 'STOP')).toBe(true);
+});
+
+test('SHOW-16: a device that refuses 4K gets the 1080p copy, and the command says so', async () => {
+  expect(sizeOf('1080p')).toEqual([1920, 1080]);
+  const stand = await standIn({ refuse4k: true });
+  const { passed, output } = await runVideo({ castPort: stand.port });
+  expect(output).toContain('would not play the 4K video (3840 x 2160) (LOAD_FAILED)');
+  expect(output).toContain('Playing the 1080p copy (1920 x 1080).');
+  expect(passed).toBe(true);
+});
+
+test('SHOW-14: TV_NAME casts to the one device of that name', async () => {
+  const stand = await standIn();
+  const lounge = await named('127.0.0.1', 0, { '/setup/eureka_info?params=name': JSON.stringify({ name: 'Lounge Shield' }) });
+  const infoPort = (lounge.address() as { port: number }).port;
+  const kitchen = await named('127.0.0.2', infoPort, { '/setup/eureka_info?params=name': JSON.stringify({ name: 'Kitchen display' }) });
+  // The address left over from an earlier run gives way to the name.
+  const picked = await run({ castPort: stand.port, infoPort, tvAddress: '127.0.0.2', tvName: 'shield', scan: async () => ['127.0.0.2', '127.0.0.1'] });
+  expect(picked.output).toContain('"Lounge Shield" is at 127.0.0.1.');
+  expect(picked.passed).toBe(true);
+  const nobody = await run({ castPort: stand.port, infoPort, tvName: 'bedroom', scan: async () => ['127.0.0.1', '127.0.0.2'] });
+  lounge.close();
+  kitchen.close();
+  expect(nobody.passed).toBe(false);
+  expect(nobody.output).toContain('No Cast device is called something like "bedroom"');
+  expect(nobody.output).toContain('127.0.0.2  Kitchen display');
+});
 
 test('SHOW-14: the command asks the device to open the test page and reports success', async () => {
   const stand = await standIn();
