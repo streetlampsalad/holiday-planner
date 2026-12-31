@@ -72,7 +72,7 @@ async function follow(state: ShowState) {
       presentation = createPresentation(root, story, {
         outline,
         reducedMotion: false,
-        photoUrl: (place, activity) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}${activity ? `?activity=${encodeURIComponent(activity)}` : ''}`,
+        photoUrl: (place, activity, width) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}?w=${width}${activity ? `&activity=${encodeURIComponent(activity)}` : ''}`,
       });
     }
     shown = path;

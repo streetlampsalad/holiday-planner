@@ -12,7 +12,8 @@ export interface PresentationOptions {
   reducedMotion: boolean;
   /** A movement stays where it is put until told to end, as when it is being recorded (SHOW-20). */
   held?: boolean;
-  photoUrl(place: string, activity?: string): string;
+  /** A photo at least `width` pixels wide, where one that wide is kept. */
+  photoUrl(place: string, activity: string | undefined, width: number): string;
   onChange?(position: Position): void;
 }
 export interface Position {
@@ -43,6 +44,17 @@ const date = (value: string, year = false) =>
   new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 const span = (from: string, to: string, year = false) => `${date(from)} to ${date(to, year)}`;
 const days = (n: number) => plural(n, 'day');
+/** The most photos in a stop's collage (SHOW-24). */
+const IN_A_COLLAGE = 9;
+/** One photo of a collage, or a star where there is none. */
+interface Tile {
+  place: string;
+  activity?: string;
+  photo: boolean;
+  alt: string;
+  name?: string;
+  highlight?: boolean;
+}
 /** No writing on a presentation is under this share of the screen's shorter side (SHOW-18). */
 const SMALLEST = 0.028;
 const smallest = () => SMALLEST * Math.min(window.innerWidth, window.innerHeight);
@@ -162,42 +174,83 @@ export function createPresentation(container: HTMLElement, story: Story, options
     return [el('h1', 'hp-story__title', 'Side by side'), table];
   }
 
-  /** A photo filling its box, or a star where there is none. */
-  function highlightPicture(at: string, name: string, photo: { credit?: string } | undefined) {
-    if (!photo) return el('div', 'hp-highlight__none', icon('star-filled'));
-    const image = el('img', 'hp-highlight__photo') as HTMLImageElement;
-    image.alt = name;
-    image.src = options.photoUrl(at, name);
+  /** A photo to fill its box, or a star where there is none. It is asked for once its size is known. */
+  function photograph(tile: Tile, className = '') {
+    if (!tile.photo) return el('div', 'hp-highlight__none', icon('star-filled'));
+    const image = el('img', className) as HTMLImageElement;
+    image.alt = tile.alt;
+    image.setAttribute('data-place', tile.place);
+    if (tile.activity) image.setAttribute('data-activity', tile.activity);
     return image;
+  }
+
+  /** Asks for each photo at the size it is drawn, since larger ones make a small device stall (SHOW-20). */
+  function loadPhotos() {
+    (within(root, 'img[data-place]:not([src])') as HTMLImageElement[]).forEach((image) => {
+      // A photo cut to fill a tall box needs the width that gives it the height.
+      const width = Math.max(image.clientWidth, image.clientHeight * 1.5) * (window.devicePixelRatio || 1);
+      image.src = options.photoUrl(image.getAttribute('data-place')!, image.getAttribute('data-activity') ?? undefined, Math.ceil(width));
+    });
+  }
+
+  /** Photos filling a box together, the first larger than the rest (SHOW-22, SHOW-24). */
+  function collage(tiles: Tile[], className = '') {
+    const count = tiles.length;
+    const list = el('ul', `hp-collage ${className}`, ...tiles.map((tile, i) => {
+      const item = el('li', 'hp-photo', photograph(tile),
+        tile.name ? el('strong', '', tile.highlight && icon('star-filled'), tile.name) : null);
+      // One after another, the last still within a movement's time (SHOW-19).
+      item.style.animationDelay = `${Math.round((i * MOVING_MS) / 2 / Math.max(1, count - 1))}ms`;
+      return item;
+    }));
+    const items = Array.prototype.slice.call(list.children) as HTMLElement[];
+    const big = count > 3;
+    const rows = count === 1 || count === 2 ? 1 : count < 8 ? 2 : 3;
+    const columns = count < 4 ? Math.min(count, 2) : count < 8 ? Math.ceil((count + 3) / 2) : 4;
+    list.style.gridTemplateColumns = count === 2 || count === 3 ? 'minmax(0, 3fr) minmax(0, 2fr)' : `repeat(${columns}, minmax(0, 1fr))`;
+    list.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    if (count === 3) items[0].style.gridRow = 'span 2';
+    if (big) {
+      items[0].style.gridColumn = 'span 2';
+      items[0].style.gridRow = 'span 2';
+      // The first takes four places, so one may be left over at the end.
+      if (rows * columns - count - 3 === 1) items[count - 1].style.gridColumn = 'span 2';
+    }
+    return list;
   }
 
   /** One big thing: its photo over the whole screen, and a card saying what and where (SHOW-21). */
   function highlight(screen: HighlightScreen, box: HTMLElement) {
     const { journey } = screen;
     const how = journey && journey.modes.map((m) => MODE_NAMES[m]).join(' and ');
+    const where = journey ? `${how ? `${how} from` : 'From'} ${journey.from} to ${journey.to}` : screen.place;
     box.className += ' hp-highlight';
-    box.appendChild(highlightPicture(screen.at, screen.title, screen.photo));
+    box.appendChild(photograph({ place: screen.at, activity: screen.title, photo: Boolean(screen.photo), alt: screen.title }, 'hp-highlight__photo'));
     if (!screen.photo) box.className += ' hp-highlight--plain';
     box.appendChild(el('div', 'hp-highlight__card',
       el('p', 'hp-highlight__kicker', icon('star-filled'), 'Highlight'),
       el('h1', 'hp-story__title', screen.title),
-      el('p', 'hp-story__lead', journey ? `${how ? `${how} from` : 'From'} ${journey.from} to ${journey.to}` : screen.place),
-      screen.date ? el('p', 'hp-story__quiet', date(screen.date, true)) : null,
-      screen.photo && screen.photo.credit ? el('p', 'hp-highlight__credit', screen.photo.credit) : null));
+      el('p', 'hp-story__lead', [where, screen.date ? date(screen.date, true) : ''].filter(Boolean).join(', '))));
   }
 
   function highlights(screen: HighlightsScreen) {
-    const grid = el('ul', 'hp-highlights', ...screen.items.map((item) => el('li', '',
-      el('div', 'hp-highlights__frame', highlightPicture(item.at, item.title, item.photo)),
-      el('strong', '', item.title),
-      el('span', 'hp-story__quiet', item.place))));
-    // Up to four in one row, and more in two.
-    const columns = screen.items.length > 4 ? Math.ceil(screen.items.length / 2) : screen.items.length;
-    grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-    const credits = screen.items.map((item) => (item.photo ? item.photo.credit : '')).filter((c, i, all) => c && all.indexOf(c) === i);
-    return [el('h1', 'hp-story__title', 'The highlights'), grid,
-      screen.more ? el('p', 'hp-story__quiet', `and ${screen.more} more`) : null,
-      credits.length ? el('p', 'hp-highlight__credit', `Photos: ${credits.map((c) => c!.replace(/^Photo: /, '')).join('; ')}`) : null];
+    const tiles = screen.items.map((item) => ({ place: item.at, activity: item.title, photo: Boolean(item.photo), alt: item.title, name: item.title }));
+    return [el('div', 'hp-board__head', el('h1', 'hp-story__title', 'The highlights'), screen.more ? el('p', 'hp-story__quiet', `and ${screen.more} more`) : null),
+      collage(tiles, 'hp-highlights')];
+  }
+
+  /** Everything there is to see at a stop, filling the screen (SHOW-24). */
+  function board(screen: StopScreen) {
+    const pictures = picturesOf(story, screen);
+    if (!pictures.length) return null;
+    const more = pictures.length - IN_A_COLLAGE;
+    const tiles = pictures.slice(0, IN_A_COLLAGE).map((p) => ({ place: p.place, activity: p.activity, photo: true, alt: p.activity ?? screen.place, name: p.activity, highlight: p.highlight }));
+    return from(2, el('div', 'hp-board',
+      el('div', 'hp-board__head',
+        el('h2', 'hp-story__title', screen.place),
+        el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
+        more > 0 ? el('p', 'hp-story__quiet', `and ${more} more`) : null),
+      collage(tiles)));
   }
 
   function content(screen: Screen, box: HTMLElement): (() => void) | undefined {
@@ -216,9 +269,6 @@ export function createPresentation(container: HTMLElement, story: Story, options
     } else if (screen.screen === 'stop') {
       const visual = el('div', 'hp-story__visual');
       const list = from(1, el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`))));
-      const pictures = picturesOf(story, screen);
-      // The step that brings in an activity's photo, so that its name can be picked out then.
-      const photoStep = (name: string) => 2 + pictures.map((p) => p.activity).indexOf(name);
       const activities = screen.activities;
       const free = screen.free_days ?? 0;
       const words = el('div', 'hp-story__words',
@@ -228,29 +278,20 @@ export function createPresentation(container: HTMLElement, story: Story, options
         list,
         screen.segments.length > 0 && from(1, el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`)),
         activities && from(1, el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do')),
-        activities && from(1, el('ul', 'hp-story__list', ...activities.map((a) => {
-          const item = el('li', a.highlight ? 'is-highlight' : '', a.highlight && icon('star-filled'), a.days ? `${a.name} (${days(a.days)})` : a.name);
-          if (a.photo && !a.highlight) item.setAttribute('data-now', String(photoStep(a.name)));
-          return item;
-        }))));
+        activities && from(1, el('ul', 'hp-story__list', ...activities.map((a) =>
+          el('li', a.highlight ? 'is-highlight' : '', a.highlight && icon('star-filled'), a.days ? `${a.name} (${days(a.days)})` : a.name)))));
       add(el('div', 'hp-story__split', words, visual));
+      // The collage goes over all of it, so it is the story's own child and not the screen's.
+      const all = board(screen);
+      if (all) root.appendChild(all);
       return () => {
         visual.textContent = '';
         stopMap(visual, screen);
-        // Each photo comes in over the map, or over the one before.
-        pictures.forEach((picture, i) => {
-          const image = el('img') as HTMLImageElement;
-          image.alt = picture.activity ?? screen.place;
-          image.src = options.photoUrl(picture.place, picture.activity);
-          const caption = picture.activity || picture.credit
-            ? el('figcaption', '', picture.activity ? el('strong', '', picture.activity) : null, picture.credit ?? null)
-            : null;
-          visual.appendChild(from(2 + i, el('figure', 'hp-photo', image, caption)));
-        });
       };
     } else if (screen.screen === 'highlight') {
       highlight(screen, box);
     } else if (screen.screen === 'highlights') {
+      box.className += ' hp-bleed';
       add(...highlights(screen));
     } else if (screen.screen === 'comparison') {
       add(...comparison(screen));
@@ -317,7 +358,6 @@ export function createPresentation(container: HTMLElement, story: Story, options
       part.classList.toggle('is-waiting', at > step);
       part.classList.toggle('is-new', moving && at === step);
     });
-    within(root, '[data-now]').forEach((item) => item.classList.toggle('is-now', Number(item.getAttribute('data-now')) === step));
   }
 
   /** Draws legs along their length, one after another, by uncovering each with a line of its own. */
@@ -372,9 +412,11 @@ export function createPresentation(container: HTMLElement, story: Story, options
     fitScreen();
     // The map is drawn once the words have their final size, so it knows the room it has.
     picture?.();
+    loadPhotos();
     showStep(false);
     if (entering && !options.reducedMotion) {
       box.classList.add('is-entering');
+      within(root, '.hp-board').forEach((part) => part.classList.add('is-entering'));
       moving();
     }
     options.onChange?.(position());

@@ -64,7 +64,10 @@ test('PIC-4: a photo can be picked from a search, taken from a file, and removed
   await add(page, 'Salzburg', 'Hohensalzburg');
   await page.getByRole('button', { name: 'Photo of Hohensalzburg' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Photo: Ann Example, CC BY 4.0, Wikimedia Commons');
+  // The credit is kept with the photo and not written here (SHOW-5).
+  await expect(dialog.getByRole('img', { name: 'The photo of Hohensalzburg' })).toBeVisible();
+  await expect(dialog).not.toContainText('Ann Example');
+  await expect(dialog.getByRole('link')).toHaveCount(0);
   const [first] = await drawn(page, '.hp-activity');
   await dialog.getByRole('textbox').fill('Castle at night');
   await dialog.getByRole('button', { name: 'Search' }).click();

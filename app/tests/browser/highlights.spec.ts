@@ -16,7 +16,7 @@ function marked(more = 0) {
   const at = version.stops.findIndex((s: any) => s.place === 'salzburg');
   version.stops[at].activities = [
     { name: 'Old town walk', days: 0.5 },
-    { name: 'The Sound of Music tour of the lakes and the mountains', days: 1, day: 2, highlight: true },
+    { name: 'The Sound of Music tour of the lakes and the mountains by coach', days: 1, day: 2, highlight: true },
     ...Array.from({ length: more }, (_, i) => ({ name: `Made-up sight number ${i + 1}`, days: 0, highlight: true })),
   ];
   version.legs[at].highlight = 'Night train over the mountains';
@@ -25,7 +25,7 @@ function marked(more = 0) {
 
 async function load(app: TestApp, more = 0) {
   const id = await app.load(marked(more));
-  await app.post('activity.set_photo', { trip: id, place: 'salzburg', activity: 'The Sound of Music tour of the lakes and the mountains', mime: 'image/jpeg', data_base64: picture('Lakes'), credit: 'Photo: Ann Example, CC BY 4.0' });
+  await app.post('activity.set_photo', { trip: id, place: 'salzburg', activity: 'The Sound of Music tour of the lakes and the mountains by coach', mime: 'image/jpeg', data_base64: picture('Lakes'), credit: 'Photo: Ann Example, CC BY 4.0' });
   return id;
 }
 
@@ -72,22 +72,29 @@ test('SHOW-21: each highlight fills a screen of its own, readable at TV and phon
   await expect(journey).toContainText('Train from Krakow to Salzburg');
   await expect(journey).toContainText('18 May 2026');
   await next(page);
-  // The stop: the highlight first and starred, and its photo kept for its own screen.
+  // The stop: the highlight first and starred, and its photo in the collage too (SHOW-24).
   const stop = screen(page, 'stop');
   await expect(stop.locator('li.is-highlight')).toContainText('The Sound of Music tour');
   await next(page);
   await expect(stop.locator('li.is-highlight .hp-icon--star-filled')).toBeVisible();
-  await expect(stop.locator('.hp-photo img[alt^="The Sound"]')).toHaveCount(0);
+  await next(page);
+  await expect(page.locator('.hp-board .hp-photo img[alt^="The Sound"]')).toBeVisible();
+  await expect(page.locator('.hp-board .hp-photo strong .hp-icon--star-filled')).toBeVisible();
   await goTo(page, () => screen(page, 'highlight').isVisible());
   const tour = screen(page, 'highlight');
   await expect(tour).toContainText('Highlight');
   await expect(tour).toContainText('Salzburg');
   await expect(tour).toContainText('19 May 2026');
-  await expect(tour).toContainText('Photo: Ann Example, CC BY 4.0');
+  await expect(tour).not.toContainText('Ann Example');
   for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await expect(tour.locator('.hp-highlight__photo')).toBeVisible();
     expect(await problems(page), `${width}x${height}`).toEqual([]);
+    // The card leaves the photo to be seen.
+    if (width > 1000) {
+      const card = (await tour.locator('.hp-highlight__card').boundingBox())!;
+      expect(card.width * card.height, `${width}x${height}`).toBeLessThanOrEqual((width * height) / 4);
+    }
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/highlight-${width}.png` });
   }
 });
@@ -101,7 +108,10 @@ test('SHOW-22: the screen of all the highlights fits with more than eight of the
   for (const [width, height] of [[1920, 1080], [1280, 720]]) {
     await page.setViewportSize({ width, height });
     await expect(all.getByRole('heading')).toBeVisible();
-    expect(await problems(page), `${width}x${height}`).toEqual([]);
+    // A resized screen is drawn again a moment later, so these wait for it.
+    await expect.poll(() => problems(page), `${width}x${height}`).toEqual([]);
+    const covered = () => all.locator('li').evaluateAll((tiles) => tiles.reduce((sum, t) => sum + t.getBoundingClientRect().width * t.getBoundingClientRect().height, 0));
+    await expect.poll(async () => (await covered()) / (width * height), `${width}x${height}`).toBeGreaterThanOrEqual(0.7);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/highlights-${width}.png` });
   }
 });
@@ -127,11 +137,11 @@ test.describe('with home network sharing on', () => {
     const { feedback } = await app.get(`/api/trips/${id}`);
     expect(feedback).toMatchObject([
       { on: { kind: 'place', id: 'salzburg' }, reaction: 'unsure' },
-      { on: { kind: 'highlight', id: 'salzburg:The Sound of Music tour of the lakes and the mountains' }, reaction: 'love' },
+      { on: { kind: 'highlight', id: 'salzburg:The Sound of Music tour of the lakes and the mountains by coach' }, reaction: 'love' },
     ]);
     // In the plan it is under its stop, by name.
     await page.goto(`${app.url}/#/plan/${id}/A`);
-    await expect(page.getByRole('list', { name: 'Feedback' })).toContainText('The Sound of Music tour of the lakes and the mountains: Love it');
+    await expect(page.getByRole('list', { name: 'Feedback' })).toContainText('The Sound of Music tour of the lakes and the mountains by coach: Love it');
   });
 });
 

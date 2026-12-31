@@ -46,7 +46,7 @@ export function Presenting({ choice, feedback, onLeave }: { choice: Choice; feed
         presentation.current = createPresentation(stage.current!, story, {
           outline,
           reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-          photoUrl: (place, activity) => `/api/photos/${encodeURIComponent(tripId)}/${encodeURIComponent(place)}${activity ? `?activity=${encodeURIComponent(activity)}` : ''}`,
+          photoUrl: (place, activity, width) => `/api/photos/${encodeURIComponent(tripId)}/${encodeURIComponent(place)}?w=${width}${activity ? `&activity=${encodeURIComponent(activity)}` : ''}`,
           onChange: setPosition,
         });
       })

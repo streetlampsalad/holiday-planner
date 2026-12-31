@@ -27,7 +27,6 @@ export function PhotoButton({ photo, name, icon, onOpen }: { photo: PhotoView; n
   return <button type="button" className="hp-thumb" aria-label={label} title={label} onClick={onOpen}><Inside photo={photo} icon={icon} small={false} /></button>;
 }
 
-const COMMONS = /^https:\/\/commons\./;
 const base64 = (file: File) => new Promise<string>((done, failed) => {
   const reader = new FileReader();
   reader.onload = () => done(String(reader.result).split(',')[1] ?? '');
@@ -74,14 +73,7 @@ export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; tar
   return (
     <Dialog title={target.name} wide onClose={onClose}>
       <div className="dialog-body">
-        {photo && (
-          <>
-            <div className="hp-banner hp-banner--large"><img src={photo.url} alt={`The photo of ${target.name}`} /></div>
-            {(photo.credit || photo.link) && (
-              <span className="hp-credit">{photo.credit} {photo.link && <a href={photo.link} target="_blank" rel="noreferrer">{COMMONS.test(photo.link) ? 'See it on Wikimedia Commons' : 'Source'}</a>}</span>
-            )}
-          </>
-        )}
+        {photo && <div className="hp-banner hp-banner--large"><img src={photo.url} alt={`The photo of ${target.name}`} /></div>}
         <form onSubmit={(e) => { e.preventDefault(); search(words); }} className="stack">
           <label className="hp-field">
             <span className="hp-field__label">{photo ? 'Find another, by words or a Wikimedia Commons link' : 'Find one, by words or a Wikimedia Commons link'}</span>
@@ -111,7 +103,7 @@ export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; tar
         {choices && choices.length > 0 && (
           <ul className="hp-photo-choices" aria-label="Photos found">
             {choices.map((c) => (
-              <li key={c.link}><button type="button" className="hp-photo-choice" aria-label={`Use ${c.title}`} title={`${c.title}\n${c.credit}`} disabled={Boolean(busy)} onClick={() => void choose({ link: c.link })}><img src={c.preview} alt="" /></button></li>
+              <li key={c.link}><button type="button" className="hp-photo-choice" aria-label={`Use ${c.title}`} title={c.title} disabled={Boolean(busy)} onClick={() => void choose({ link: c.link })}><img src={c.preview} alt="" /></button></li>
             ))}
           </ul>
         )}

@@ -6,6 +6,7 @@ import { legsOf, moved, MOVING_MS, screenTitle, type At } from '../../present/st
 import type { ShowState } from '../../server/show.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
+import { phoneLink, QrCode, type Sharing } from './OtherDevice.tsx';
 import { storyQuery, type Choice } from './Presenting.tsx';
 import { ReactPanel } from './ReactPanel.tsx';
 import { subjectsOf } from './subjects.ts';
@@ -20,7 +21,13 @@ async function tell(show: object | null) {
   return (await res.json()) as ShowState;
 }
 
-export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback: Feedback[]; onLeave(): void }) {
+export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice; feedback: Feedback[]; onLeave(): void; handoff?: boolean }) {
+  /** The link a phone scans to take over, on the computer only (SHOW-23). */
+  const [link, setLink] = useState('');
+  useEffect(() => {
+    // Without it the computer is still the remote, so a failure here is not worth a message.
+    if (handoff) get<Sharing>('/api/present').then((sharing) => setLink(phoneLink(sharing, choice) ?? ''), () => {});
+  }, [handoff, choice]);
   const [story, setStory] = useState<Story | null>(null);
   const [at, setAt] = useState<At | null>(null);
   const [error, setError] = useState('');
@@ -128,6 +135,14 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
         <button type="button" className="hp-button hp-button--compact" onClick={stop}>Stop</button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {link && (
+        <details className="remote__phone" open>
+          <summary>Use your phone as the remote</summary>
+          <p>Scan this with your phone's camera, on the same Wi-Fi.</p>
+          <QrCode link={link} label="QR code for your phone" />
+          <p className="hp-caption"><a className="present__link" href={link} data-testid="phone-link">{link}</a></p>
+        </details>
+      )}
       {story && at && screen && (
         <>
           <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
