@@ -109,7 +109,10 @@ export interface Picture {
 export const isPhoto = (p: Picture) =>
   p.mime === 'image/jpeg' && !NOT_A_PHOTO.test(p.file.replace(/_/g, ' ')) && p.width >= 600 && p.height >= 400 && p.width / p.height < 3.2 && p.height / p.width < 1.6;
 
-/** Fills a 4K screen without being enlarged (PIC-8). */
+/**
+ * Fills a 4K screen without being enlarged (PIC-8). Between pictures whose names fit alike, it is worth
+ * up to two places in the search results, and never as much as a name that fits better.
+ */
 export const sharp = (p: Picture) => p.width >= 3840 && p.height >= 2160;
 
 /** Whether a file is named for the thing first: "Toronto Raptors Court" or "Celtics at Toronto Raptors", not "Dog in a Toronto Raptors shirt". */
