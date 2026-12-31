@@ -49,27 +49,34 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
   return (
     <div className="page">
       <h1>Compare: {trip.name}</h1>
+      <p className="hp-muted">Shaded cells differ from the first column.</p>
       <div className="compare">
         <table className="hp-table" aria-label="Comparison">
           <thead>
-            <tr><th scope="col">What differs</th>{columns.map((c) => <th key={c.key} scope="col">{c.title}</th>)}</tr>
+            <tr><th scope="col"><span className="visually-hidden">What is compared</span></th>{columns.map((c) => <th key={c.key} scope="col">{c.title}</th>)}</tr>
           </thead>
           <tbody>
+            {row('Total cost', (i) => {
+              const s = columns[i].summary;
+              return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
+            }, (i) => columns[i].summary.cost.total !== base.cost.total)}
+            {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
+            {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
+            {trip.travellers.map((t, n) => <tr key={t}><th scope="row">{t}'s share</th>{columns.map((c, i) => <td key={c.key} className={changed(i > 0 && c.summary.shares[n] !== base.shares[n])}>{money(c.summary.shares[n], trip.currency)}</td>)}</tr>)}
             {places.map((p) => [
-              <tr key={`${p.place}n`}>
-                <th scope="row">{p.name}, nights</th>
-                {p.cells.map((cell, i) => (
-                  <td key={columns[i].key} className={changed(i > 0 && cell.nights !== p.cells[0].nights)}>
-                    {cell.nights === null ? <span className="hp-muted">Not in this plan</span> : nights(cell.nights)}
-                    {i > 0 && cell.nights !== null && p.cells[0].nights !== null && <Delta by={cell.nights - p.cells[0].nights} text={nights} />}
-                  </td>
-                ))}
-              </tr>,
-              <tr key={`${p.place}t`}>
-                <th scope="row">{p.name}, there and on</th>
-                {p.cells.map((cell, i) => (
-                  <td key={columns[i].key} className={changed(i > 0 && JSON.stringify([cell.arrive, cell.leave]) !== JSON.stringify([p.cells[0].arrive, p.cells[0].leave]))}>{travel(cell)}</td>
-                ))}
+              <tr key={p.place}>
+                <th scope="row">{p.name}</th>
+                {p.cells.map((cell, i) => {
+                  const otherNights = i > 0 && cell.nights !== p.cells[0].nights;
+                  const otherWay = i > 0 && JSON.stringify([cell.arrive, cell.leave]) !== JSON.stringify([p.cells[0].arrive, p.cells[0].leave]);
+                  return (
+                    <td key={columns[i].key} className={changed(otherNights || otherWay)}>
+                      {cell.nights !== null && <strong>{nights(cell.nights)}</strong>}
+                      {i > 0 && cell.nights !== null && p.cells[0].nights !== null && <Delta by={cell.nights - p.cells[0].nights} text={nights} />}
+                      <div className="compare__travel">{travel(cell)}</div>
+                    </td>
+                  );
+                })}
               </tr>,
               p.cells.some((c) => c.activities.length) && (
                 <tr key={`${p.place}a`}>
@@ -85,13 +92,6 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
                 </tr>
               ),
             ])}
-            {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
-            {row('Total cost', (i) => {
-              const s = columns[i].summary;
-              return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
-            }, (i) => columns[i].summary.cost.total !== base.cost.total)}
-            {trip.travellers.map((t, n) => <tr key={t}><th scope="row">{t}'s share</th>{columns.map((c, i) => <td key={c.key} className={changed(i > 0 && c.summary.shares[n] !== base.shares[n])}>{money(c.summary.shares[n], trip.currency)}</td>)}</tr>)}
-            {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
           </tbody>
         </table>
       </div>

@@ -139,10 +139,13 @@ export function tripSummary(trip: Trip) {
     currency: trip.currency,
     options: trip.options.map((option) => {
       const current = latest(option);
-      const summary = summarise(trip, current ?? option.draft!.plan);
+      const plan = current ?? option.draft!.plan;
+      const summary = summarise(trip, plan);
       return {
         label: option.label,
         name: option.name,
+        // Where it goes, in order: the places stayed at, not those passed through.
+        places: plan.stops.filter((s) => s.nights > 0).map((s) => trip.places.find((p) => p.id === s.place)?.name ?? s.place),
         saved: Boolean(current),
         has_draft: option.draft !== null,
         nights_away: summary.nights_away,

@@ -10,6 +10,8 @@ The one reference for how the app looks and feels. Open `reference.html` in a br
 - **The map is the centre.** A side panel sits beside it and shares the basemap's neutrals.
 - **Never colour alone.** Modes use colour, line pattern and icon. Status uses colour, icon and words.
 - **Numbers are easy to compare.** Tabular figures. Estimates start with `~` and carry a badge. A total with missing prices says so.
+- **Content leads, controls follow.** Row actions are quiet until pointed at. One filled button per view.
+- **One type family.** Inter, in the seven styles listed in [SPEC.md](SPEC.md#typography). Use a `--text-*` token, never a size.
 
 ## Rules for building screens
 
@@ -26,7 +28,7 @@ The one reference for how the app looks and feels. Open `reference.html` in a br
 | --- | --- |
 | `tokens/tokens.json` | Source of truth for all values ([DTCG 2025.10](https://www.designtokens.org/tr/2025.10/)) |
 | `tokens.css`, `tokens.js`, `icons.css` | Generated: `node scripts/build.mjs` |
-| `fonts.css`, `fonts/` | Inter, bundled so nothing is fetched from the internet (SIL Open Font License) |
+| `fonts.css`, `fonts/` | Inter with its optical size axis, bundled so nothing is fetched from the internet (SIL Open Font License) |
 | `icons/` | [Lucide](https://lucide.dev) icons (ISC and MIT, see `icons/LICENSE`) |
 | `components.css` | The elements, as plain CSS classes. No framework needed |
 | `reference.html`, `reference.css`, `example/` | The visual reference. Its trip and prices are made up |
@@ -55,7 +57,10 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 
 | Element | Class |
 | --- | --- |
+| app-header | `hp-header` (`__brand`, `__mark`, `__crumb`, `__separator`) |
 | app-layout | `hp-app`, `hp-app__panel`, `hp-app__map` |
+| menu | `hp-menu`, `hp-menu__list`: quiet buttons behind an icon button, for actions rarely wanted |
+| route | `hp-route` holding `hp-leg` and `hp-stop` rows. `hp-leg__rail` draws the leg in its mode's line, `hp-stop__marker` holds the pin |
 | button, icon-button | `hp-button` (`--primary`, `--quiet`, `--danger`, `--compact`), `hp-icon-button` |
 | field, select, checkbox | `hp-field`, `hp-input`, `hp-money`, `hp-select`, `hp-checkbox` |
 | segmented-control, tabs | `hp-segmented`, `hp-tabs` |
@@ -65,8 +70,8 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | table, money-total | `hp-table` (`is-changed`, `hp-delta`), `hp-total` |
 | stop-row, leg-row, version-list | `hp-stop`, `hp-leg`, `hp-versions` |
 | day-meter | `hp-days` (`--over`): one `hp-days__block` per day (`is-full`, `is-half`, `is-over`), always with words |
-| activity-list | `hp-activities`, `hp-activity`; time needed uses `hp-stepper`, day uses `hp-select` |
-| map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label`, `hp-legend` |
+| activity-list | `hp-activities`, `hp-activity` (`__name`, `__actions`, `__controls`); time needed uses `hp-stepper`, day uses `hp-select` |
+| map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label` (`--icon` on a map), `hp-legend` (`--row`) |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
 | story-screen, story-progress, story-photo | `hp-story` (`__screen`, `__title`, `__split`, `__list`, `__stats`, `__table`, `__map`), `hp-progress`, `hp-photo`. In `story.css`, for TV screens |
 
