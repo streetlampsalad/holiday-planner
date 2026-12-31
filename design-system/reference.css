@@ -1,0 +1,28 @@
+/* Layout of the reference page only. Tokens only, like components.css. */
+.ref { max-width: var(--size-page); margin: 0 auto; padding: var(--space-6) var(--space-5) var(--space-7); display: grid; gap: var(--space-7); }
+.ref > header, .ref > section { display: grid; gap: var(--space-4); min-width: 0; }
+.ref-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ref-row--top { align-items: flex-start; }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--size-field), 1fr)); gap: var(--space-4); }
+.ref-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.ref-swatch { display: grid; grid-template-columns: var(--space-7) minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.ref-swatch i { height: var(--space-7); border-radius: var(--radius-md); border: var(--size-border) solid var(--color-border-subtle); }
+.ref-swatch code { display: block; font: var(--text-caption); overflow-wrap: anywhere; }
+.ref-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.ref-mode { border-radius: var(--radius-md); overflow: hidden; border: var(--size-border) solid var(--color-border-subtle); background: var(--color-surface-raised); }
+.ref-mode svg { display: block; width: 100%; height: var(--space-7); }
+.ref-mode__name { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
+.ref-mode__name .hp-icon { color: var(--mode); }
+.ref-box { width: var(--space-7); height: var(--space-7); background: var(--color-surface-raised); border: var(--size-border) solid var(--color-border-strong); }
+.ref-bar { height: var(--space-3); background: var(--color-text-primary); }
+
+/* The example map. Positions are percentages of an 800 by 900 drawing. */
+.ref-map { position: relative; aspect-ratio: 800 / 900; }
+.ref-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ref-map__land { fill: var(--color-map-land); }
+.ref-map__borders { fill: none; stroke: var(--color-map-boundary); stroke-width: var(--size-border); }
+.ref-map > .at { position: absolute; transform: translate(-50%, -50%); }
+.ref-map > .hp-map-label { position: absolute; transform: translate(calc(-1 * var(--size-pin) / 2), -50%); }
+.ref-map > .hp-map-label--left { flex-direction: row-reverse; transform: translate(calc(-100% + var(--size-pin) / 2), -50%); }
+.ref-map__legend { position: absolute; left: var(--space-3); bottom: var(--space-3); }
+.ref-map__credit { position: absolute; right: var(--space-2); bottom: var(--space-1); font: var(--text-caption); color: var(--color-text-muted); }
