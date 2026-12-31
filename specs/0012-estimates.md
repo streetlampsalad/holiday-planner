@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: EST-1, EST-2, EST-3, EST-4, EST-5, EST-6, EST-7
-
 ## Goal
 
 A budget that is filled in from the start. Wherever no price has been typed, there is a rough figure,
@@ -166,7 +164,7 @@ improve the budget it knows what to research first. An app estimate is not a mis
 
 ## Screens
 
-Each stop in the plan grid shows its daily spend on the line under its name. Opening the stop shows what
+Each stop in the plan grid shows its daily spend under its nights. Opening the stop shows what
 it is based on, the styles and the steps up and down. Those are not on every row, so that the whole
 route still fits on the screen ([UX-4](0010-look-and-feel.md)). The totals show how many figures are
 estimates and offer "Estimate what's missing" when some are missing. Elements come from the

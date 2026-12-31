@@ -25,7 +25,8 @@ the person ([AI-10](0007-assistant.md)).
 | Leg | `leg.update`, `leg.choose_transport` | Yes |
 | Ticket | `ticket.add`, `ticket.update`, `ticket.remove` | Yes |
 | Cost item | `cost.add`, `cost.update`, `cost.remove` | Yes |
-| Daily spend | `plan.set_daily_spend` | Yes |
+| Daily spend | `plan.set_daily_spend`, and `stop.set_daily_spend` for one stop ([EST-1](0012-estimates.md)) | Yes |
+| Blank prices | `plan.fill_estimates` ([EST-3](0012-estimates.md)) | Yes |
 | Times of leaving and getting home | `plan.set_times` ([TIME-7](0015-travel-and-time-in-places.md)) | Yes |
 | Stop note | `stop.note_add`, `stop.note_update`, `stop.note_remove` | Yes |
 | Activity | `activity.add`, `activity.update`, `activity.move`, `activity.remove` | Yes |
@@ -37,8 +38,7 @@ the person ([AI-10](0007-assistant.md)).
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
-Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
-`plan.fill_estimates` ([0012](0012-estimates.md)) and `plan.set_start_date`, all in a draft, and the
+Actions not built yet, which join the table once they are: `plan.set_start_date`, in a draft, and the
 `conditions.` actions of [WHEN-15](0011-when-to-go.md), which are not.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
