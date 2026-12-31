@@ -1,0 +1,122 @@
+// The phone, or this computer, as the remote for the TV (specs/0009, SHOW-12 and SHOW-13). The TV
+// shows the presentation; this page says which screen is up.
+import { useEffect, useRef, useState } from 'react';
+import type { Feedback } from '../../core/types.ts';
+import { legsOf, moved, screenTitle, type At } from '../../present/steps.ts';
+import type { ShowState } from '../../server/show.ts';
+import type { Story } from '../../server/story.ts';
+import { get } from '../api.ts';
+import { storyQuery, type Choice } from './Presenting.tsx';
+import { ReactPanel } from './ReactPanel.tsx';
+import { subjectsOf } from './subjects.ts';
+
+/** Whether the TV is showing this choice. */
+export const isShowing = (state: ShowState, choice: Choice) =>
+  state.show !== null && state.show.version === choice.version && state.show.costs === choice.costs && state.show.others.join() === choice.others.join();
+
+async function tell(show: object | null) {
+  const res = await fetch('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ show }) });
+  if (!res.ok) throw new Error(((await res.json()) as { error: string }).error);
+}
+
+export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback: Feedback[]; onLeave(): void }) {
+  const [story, setStory] = useState<Story | null>(null);
+  const [at, setAt] = useState<At | null>(null);
+  const [error, setError] = useState('');
+  const [traveller, setTraveller] = useState('');
+  const [history, setHistory] = useState(feedback);
+  const timer = useRef<number | undefined>(undefined);
+  const here = useRef<At | null>(null);
+  here.current = at;
+  const stopPlaying = () => window.clearInterval(timer.current);
+
+  const show = (to: At) => {
+    here.current = to;
+    setAt(to);
+    tell({ ...choice, ...to }).then(() => setError(''), (e: Error) => setError(e.message));
+  };
+
+  useEffect(() => {
+    let gone = false;
+    let events: EventSource | undefined;
+    Promise.all([get<Story>(`/api/versions/${encodeURIComponent(choice.version)}/story?${storyQuery(choice)}`), get<ShowState>('/api/show')])
+      .then(([loaded, state]) => {
+        if (gone) return;
+        setStory(loaded);
+        // A reloaded remote picks up where the TV is.
+        show(isShowing(state, choice) ? { screen: state.show!.screen, step: state.show!.step } : { screen: 0, step: 0 });
+        // Another remote may move the TV too.
+        events = new EventSource('/api/show/events');
+        events.onmessage = (event) => {
+          const next = JSON.parse(event.data as string) as ShowState;
+          if (isShowing(next, choice)) setAt({ screen: next.show!.screen, step: next.show!.step });
+        };
+      })
+      .catch((e: Error) => setError(e.message));
+    return () => {
+      gone = true;
+      events?.close();
+      stopPlaying();
+    };
+  }, [choice]);
+
+  const press = (by: 1 | -1) => {
+    stopPlaying();
+    const to = story && here.current && moved(story, here.current, by);
+    if (to) show(to);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as Element).closest?.('input, textarea, select, button')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') press(1);
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') press(-1);
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+
+  const play = () => {
+    stopPlaying();
+    const legs = legsOf(story!);
+    let step = at!.step >= legs ? 0 : at!.step;
+    show({ screen: at!.screen, step });
+    timer.current = window.setInterval(() => {
+      step += 1;
+      show({ screen: here.current!.screen, step });
+      if (step >= legs) stopPlaying();
+    }, 1200);
+  };
+  const stop = () => {
+    stopPlaying();
+    void tell(null).then(onLeave, (e: Error) => setError(e.message));
+  };
+
+  const screen = story && at ? story.screens[at.screen] : null;
+  const subjects = story && at ? subjectsOf(story, choice, at.screen) : [];
+  return (
+    <div className="present remote" role="dialog" aria-modal="true" aria-label="TV remote">
+      <div className="row row--between">
+        <p className="hp-caption">On the TV</p>
+        <button type="button" className="hp-button hp-button--compact" onClick={stop}>Stop</button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {story && at && screen && (
+        <>
+          <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
+          <p className="hp-muted">Screen {at.screen + 1} of {story.screens.length}</p>
+          {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={play}>Play the route</button></div>}
+          <div className="remote__buttons">
+            <button type="button" className="hp-button" disabled={!moved(story, at, -1)} onClick={() => press(-1)}>Back</button>
+            <button type="button" className="hp-button hp-button--primary" disabled={!moved(story, at, 1)} onClick={() => press(1)}>Next</button>
+          </div>
+          {subjects.length > 0 && (
+            <ReactPanel inline key={at.screen} trip={choice.version.split('.')[0]} version={choice.version} travellers={story.travellers} subjects={subjects}
+              traveller={traveller || story.travellers[0]} onTraveller={setTraveller} history={history} onSaved={(item) => setHistory((all) => [...all, item])} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

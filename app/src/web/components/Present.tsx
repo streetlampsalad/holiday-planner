@@ -4,6 +4,7 @@ import type { TripView } from '../../server/views.ts';
 import { FormDialog, type Values } from './Form.tsx';
 import { OtherDevice } from './OtherDevice.tsx';
 import { Presenting, type Choice } from './Presenting.tsx';
+import { Remote } from './Remote.tsx';
 
 const choiceOf = (v: Values): Choice => {
   const version = String(v.version);
@@ -13,6 +14,7 @@ const choiceOf = (v: Values): Choice => {
 export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): void }) {
   const [asking, setAsking] = useState(false);
   const [showing, setShowing] = useState<Choice | null>(null);
+  const [remote, setRemote] = useState<Choice | null>(null);
   const saved = trip.options.flatMap((o) => [...o.versions].reverse().map((v, i) => ({
     value: v.id,
     label: `Option ${o.label}, ${o.name}, version ${v.number}${i === 0 ? ' (current)' : ''}`,
@@ -34,7 +36,7 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
             ...(saved.length > 1 ? [{ key: 'others', label: 'Compare with, up to three', type: 'checks' as const, options: saved }] : []),
             { key: 'costs', label: 'Show costs', type: 'checkbox', value: true },
           ],
-          extra: (v) => <OtherDevice choice={choiceOf(v)} />,
+          extra: (v) => <OtherDevice choice={choiceOf(v)} onRemote={() => { setAsking(false); setRemote(choiceOf(v)); }} />,
           run: (v) => {
             const { version, others, costs } = choiceOf(v);
             if (others.length > 3) throw new Error('Compare with three other versions at most');
@@ -44,6 +46,7 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
           },
         }} />
       )}
+      {remote && <Remote choice={remote} feedback={trip.feedback} onLeave={() => { setRemote(null); onLeave(); }} />}
       {showing && <Presenting choice={showing} feedback={trip.feedback} onLeave={() => { setShowing(null); onLeave(); }} />}
     </>
   );

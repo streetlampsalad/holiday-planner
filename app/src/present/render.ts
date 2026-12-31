@@ -5,6 +5,7 @@ import type { PointProps } from '../core/mapdata.ts';
 import type { ComparisonScreen, Figures, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
 import { boundsOf, drawMap, type Box, type Outline } from './map.ts';
+import { legsOf, moved } from './steps.ts';
 
 export interface PresentationOptions {
   outline: Outline;
@@ -16,10 +17,6 @@ export interface Position {
   screen: number;
   screens: number;
   kind: Screen['screen'];
-  /** The place a stop screen is about. */
-  place?: string;
-  /** That place's name. */
-  title?: string;
   /** Legs drawn so far on the route screen, out of `steps`. */
   step: number;
   steps: number;
@@ -48,7 +45,7 @@ const stat = (value: string, label: string) => el('div', 'hp-story__stat', el('s
 
 export function createPresentation(container: HTMLElement, story: Story, options: PresentationOptions) {
   let screens: Screen[] = story.screens;
-  const legs = story.map.features.length ? (screens[1] as { legs: unknown[] }).legs.length : 0;
+  const legs = legsOf(story);
   let current = 0;
   let step = options.reducedMotion ? legs : 0;
   let timer: number | undefined;
@@ -62,8 +59,6 @@ export function createPresentation(container: HTMLElement, story: Story, options
       screen: current,
       screens: screens.length,
       kind: here.screen,
-      place: here.screen === 'stop' ? story.stops[here.number - 1].place : undefined,
-      title: here.screen === 'stop' ? here.place : undefined,
       step: stepsHere() ? step : 0,
       steps: stepsHere(),
     };
@@ -226,15 +221,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
   }
 
   function move(by: 1 | -1) {
-    const steps = stepsHere();
-    if (steps && !options.reducedMotion && (by === 1 ? step < steps : step > 0)) step += by;
-    else {
-      const to = current + by;
-      if (to < 0 || to >= screens.length) return;
-      current = to;
-      // Going forward the route starts empty; coming back to it, it is complete.
-      step = options.reducedMotion || by === -1 ? legs : 0;
-    }
+    const to = moved(story, { screen: current, step }, by, options.reducedMotion);
+    if (!to) return;
+    current = to.screen;
+    step = to.step;
     draw();
   }
 
@@ -264,6 +254,13 @@ export function createPresentation(container: HTMLElement, story: Story, options
       }, 1200);
     },
     position,
+    /** Shows a given screen, as the TV does when the remote says so (SHOW-12). */
+    goTo(screen: number, at: number) {
+      stopPlaying();
+      current = Math.max(0, Math.min(screen, screens.length - 1));
+      step = options.reducedMotion ? legs : Math.min(at, legs);
+      draw();
+    },
     /** Takes newer data for the same screens, such as after feedback was given. */
     update(next: Story) {
       screens = next.screens;

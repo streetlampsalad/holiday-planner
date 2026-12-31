@@ -1,5 +1,13 @@
 export function money(amount: string | number, currency: string, estimate = false): string {
-  const text = new Intl.NumberFormat('en-AU', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(amount));
+  const format = (currencyDisplay: 'narrowSymbol' | 'symbol') =>
+    new Intl.NumberFormat('en-AU', { style: 'currency', currency, currencyDisplay, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(amount));
+  let text: string;
+  try {
+    text = format('narrowSymbol');
+  } catch {
+    // The TV's old browser does not have the narrow symbol (specs/0009, SHOW-12).
+    text = format('symbol');
+  }
   return `${estimate ? '~' : ''}${text}`;
 }
 export function duration(minutes: number | null, estimate = false): string {

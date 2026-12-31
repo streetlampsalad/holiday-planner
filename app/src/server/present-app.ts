@@ -1,61 +1,95 @@
 // The presenting port (specs/0009, SHOW-7): a second address for other devices at home. It can only
-// show a presentation and take feedback, and refuses anything without the code in the app's link.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+// show a presentation and take feedback, and refuses anything without the code in the app's link. The
+// TV's browser has a shorter code of its own, which lets it show what the remote says and no more.
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { runAction } from './actions/index.ts';
 import { ActionError } from './errors.ts';
 import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { setShow, type Shows } from './show.ts';
 import type { Store } from './store.ts';
 
 const CODE = 'present_code';
+const TV_CODE = 'tv_code';
 const newCode = () => randomBytes(12).toString('base64url');
+/** Typed with a TV remote, so it is short and has no letters that look like each other. */
+const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+const newTvCode = () => Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
+/** With a short code, guessing has to be slow. */
+const GUESSES_A_MINUTE = 20;
 
-export function presentCode(store: Store): string {
-  const code = store.setting(CODE);
-  if (code) return code;
-  return changePresentCode(store);
+function kept(store: Store, name: string, make: () => string): string {
+  const value = store.setting(name);
+  if (value) return value;
+  const made = make();
+  store.setSetting(name, made);
+  return made;
 }
+export const presentCode = (store: Store) => kept(store, CODE, newCode);
+export const tvCode = (store: Store) => kept(store, TV_CODE, newTvCode);
 
 export function changePresentCode(store: Store): string {
-  const code = newCode();
-  store.setSetting(CODE, code);
-  return code;
+  store.setSetting(CODE, newCode());
+  store.setSetting(TV_CODE, newTvCode());
+  return presentCode(store);
 }
 
 const matches = (given: string | null | undefined, code: string) =>
   typeof given === 'string' && given.length === code.length && timingSafeEqual(Buffer.from(given), Buffer.from(code));
+const cookieOf = (header: string | undefined, name: string) => new RegExp(`(?:^|;\\s*)${name}=([\\w-]+)`).exec(header ?? '')?.[1];
+const keep = (name: string, value: string): Record<string, string> => ({ 'set-cookie': `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` });
+const ONLY = 'This address can only present and take feedback';
 
-/** `announce` tells the app's open screens that a trip changed. */
-export function createPresentingApp(store: Store, announce: (trip: string) => void) {
+export interface Hooks {
+  /** Tells the app's open screens, and the TV, that a trip changed. */
+  announce(trip: string): void;
+  shows: Shows;
+}
+
+export function createPresentingApp(store: Store, { announce, shows }: Hooks) {
+  let wrong: number[] = [];
   return createServer((req, res) => {
     void (async () => {
       try {
         const url = new URL(req.url ?? '/', 'http://app');
         const code = presentCode(store);
+        const [first, second, third, fourth, ...rest] = url.pathname.slice(1).split('/').map(decodeURIComponent);
+
+        // The TV's address, which can be bookmarked.
+        if (req.method === 'GET' && first === 'tv' && second && !third) {
+          wrong = wrong.filter((at) => at > Date.now() - 60_000);
+          if (wrong.length >= GUESSES_A_MINUTE) throw new ActionError('Too many wrong addresses. Wait a minute.', 429);
+          const tv = tvCode(store);
+          if (!matches(second.toLowerCase(), tv)) {
+            wrong.push(Date.now());
+            throw new ActionError('Type the TV address shown in Holiday Planner', 403);
+          }
+          return serveFile(res, 'tv.html', keep('tv', tv));
+        }
+
         // The link carries the code once. A cookie carries it after that, to the page's own requests.
         const linked = matches(url.searchParams.get('code'), code);
-        const cookie = /(?:^|;\s*)present=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
-        if (!linked && !matches(cookie, code)) throw new ActionError('Open the link or QR code shown in Holiday Planner', 403);
+        const full = linked || matches(cookieOf(req.headers.cookie, 'present'), code);
+        if (!full && !matches(cookieOf(req.headers.cookie, 'tv'), tvCode(store))) throw new ActionError('Open the link or QR code shown in Holiday Planner', 403);
 
-        if (req.method === 'POST') {
-          if (url.pathname !== '/api/actions/feedback.add') throw new ActionError('This address can only present and take feedback', 403);
+        if (req.method === 'POST' && full) {
+          if (url.pathname === '/api/show') return await setShow(req, res, store, shows);
+          if (url.pathname !== '/api/actions/feedback.add') throw new ActionError(ONLY, 403);
           const body = (await readBody(req)) as { input?: unknown };
           const result = runAction(store, 'feedback.add', body.input ?? {}, { actor: 'user' });
-          announce(result.trip);
+          announce(result.trip!);
           return send(res, 200, result);
         }
-        if (req.method !== 'GET') throw new ActionError('This address can only present and take feedback', 405);
+        if (req.method !== 'GET') throw new ActionError(ONLY, req.method === 'POST' ? 403 : 405);
 
-        const [first, second, third, fourth, ...rest] = url.pathname.slice(1).split('/').map(decodeURIComponent);
-        if (url.pathname === '/') {
-          const headers: Record<string, string> = linked ? { 'set-cookie': `present=${code}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000` } : {};
-          return serveFile(res, 'present.html', headers);
-        }
-        if (first === 'assets' && second && !third) return serveFile(res, `assets/${second}`);
+        if (url.pathname === '/' && full) return serveFile(res, 'present.html', linked ? keep('present', code) : {});
+        if ((first === 'assets' || first === 'tv-assets') && second && !third) return serveFile(res, `${first}/${second}`);
         if (url.pathname === '/data/outline.geojson') return serveOutline(res);
+        if (url.pathname === '/api/show') return send(res, 200, shows.state);
+        if (url.pathname === '/api/show/events') return shows.watch(req, res);
         if (first === 'api' && second === 'versions' && third && fourth === 'story' && !rest.length) return serveStory(res, store, third, url);
         if (first === 'api' && second === 'photos' && third && fourth && !rest.length) return servePhoto(res, store, third, fourth);
-        throw new ActionError('This address can only present and take feedback', 403);
+        throw new ActionError(ONLY, 403);
       } catch (error) {
         if (error instanceof ActionError) return send(res, error.status, { error: error.message });
         if (error instanceof URIError) return send(res, 400, { error: 'Bad address' });

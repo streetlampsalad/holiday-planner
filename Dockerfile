@@ -36,6 +36,11 @@ FROM mcr.microsoft.com/playwright:v1.63.0-noble AS verify
 WORKDIR /repo/app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci
+# Chromium 68, the engine of a 2020 LG TV's browser, to run the TV page in (specs/0009, SHOW-12).
+RUN curl -fsSL -o /tmp/tv.zip https://commondatastorage.googleapis.com/chromium-browser-snapshots/Linux_x64/561732/chrome-linux.zip \
+  && echo "6933d0afce6e17304b62029fbbd246cbe9e130eb0d90d7682d3765d3dbc8e1c8  /tmp/tv.zip" | sha256sum -c - \
+  && python3 -m zipfile -e /tmp/tv.zip /opt/tv && chmod +x /opt/tv/chrome-linux/chrome && rm /tmp/tv.zip
+ENV CHROMIUM68=/opt/tv/chrome-linux/chrome
 COPY . /repo
 RUN npm run build
 CMD ["node", "scripts/verify.mjs"]

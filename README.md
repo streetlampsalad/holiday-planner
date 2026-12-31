@@ -102,6 +102,12 @@ private networks. Only presenting and feedback are offered to other devices, and
 If the computer's address changes, update `.env`; the app does not start with an address the computer
 does not have.
 
+### Show it on the TV, with your phone as the remote
+
+The same panel shows a short TV address. Open it in the TV's web browser and bookmark it. Then scan
+the code with your phone and press **Show on the TV**. The TV follows your phone: next, back, play the
+route and stop, with reactions on the phone too. Casting from the phone is not built yet.
+
 ## Test casting to the TV
 
 This puts a test page with a clock on your TV, to prove that casting works before presenting is built

@@ -6,11 +6,13 @@ import { storyQuery, type Choice } from './Presenting.tsx';
 
 interface Sharing {
   code: string;
+  /** The TV's own short code. */
+  tv: string;
   address: string | null;
   port: number;
 }
 
-export function OtherDevice({ choice }: { choice: Choice }) {
+export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): void }) {
   const [open, setOpen] = useState(false);
   const [sharing, setSharing] = useState<Sharing | null>(null);
   const [error, setError] = useState('');
@@ -23,11 +25,11 @@ export function OtherDevice({ choice }: { choice: Choice }) {
     if (res.ok) setSharing((await res.json()) as Sharing);
     else setError('The link could not be changed');
   };
-  const link = sharing?.address && `http://${sharing.address}:${sharing.port}/?code=${sharing.code}#${choice.version}?${storyQuery(choice)}`;
+  const link = sharing?.address && `http://${sharing.address}:${sharing.port}/?code=${sharing.code}#${choice.version}${storyQuery(choice) && `?${storyQuery(choice)}`}`;
 
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Open on a phone or another device at home</summary>
+      <summary>Open on a phone, a TV or another device at home</summary>
       <div className="stack">
         {error && <p role="alert">{error}</p>}
         {sharing && !link && (
@@ -35,12 +37,16 @@ export function OtherDevice({ choice }: { choice: Choice }) {
         )}
         {link && (
           <>
+            <p>Scan this with your phone:</p>
             <img className="present__qr" alt="QR code of the link" src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />
             <a className="present__link" href={link}>{link}</a>
             <p className="hp-caption">Anyone on your Wi-Fi with this link can see the trip's presentation and add feedback.</p>
-            <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => void replace()}>Make a new link, and stop the old one working</button>
+            <p>For the TV, open this in its web browser and bookmark it. Then press "Show on the TV" on your phone.</p>
+            <strong className="present__link" data-testid="tv-address">{`http://${sharing!.address}:${sharing!.port}/tv/${sharing!.tv}`}</strong>
+            <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => void replace()}>Make new addresses, and stop the old ones working</button>
           </>
         )}
+        <div><button type="button" className="hp-button hp-button--compact" onClick={onRemote}>Use this computer as the TV's remote</button></div>
       </div>
     </details>
   );
