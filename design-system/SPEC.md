@@ -90,7 +90,8 @@ figures. Fraunces and Newsreader were tried for headings and set aside as more d
 
 Presentation screens are read from across a room, so their type follows the screen's height and not
 the styles above. The smallest text is 1/36 of the height (60 pixels on a 3840×2160 picture), body
-text about 1/27 and a screen's title at least 1/12. [SHOW-18](../specs/0009-presenting.md) is the
+text about 1/27 and a screen's title at least 1/12. On a highlight's card, which leaves the photo to
+be seen, the name is at least 1/18. [SHOW-18](../specs/0009-presenting.md) is the
 requirement, tested in the app.
 
 ## Photos
@@ -99,11 +100,12 @@ Photos say where a row is at a glance. Rules:
 
 - One photo for each thing. Three sizes: on a stop's row (`photo-thumb`, row size), beside an item in a
   list (`photo-thumb`), and across the top of an opened place (`photo-banner`).
-- Cropped to fill its frame, never stretched. No filters, text or gradients over it.
+- Cropped to fill its frame, never stretched. No filters or gradients over it, and text only on a
+  solid label (a presentation's names on photos).
 - No photo shows a quiet tile with an icon, so rows stay in line and nothing looks broken.
 - The name is always written beside it. The photo is decoration to a screen reader, and its button
   says what it does.
-- The credit is written under the large photo in the photo's dialog, and on it in a presentation.
+- No credit is written. It is kept with the photo ([SHOW-5](../specs/0009-presenting.md)).
 
 ## Element inventory
 

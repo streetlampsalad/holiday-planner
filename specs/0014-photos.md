@@ -40,7 +40,7 @@ Photos keep the whole route in view ([UX-4](0010-look-and-feel.md)).
 
 - **Accept:** on a trip where a stop and one of its two activities have photos, the plan shows both
   photos and one placeholder, each loaded from the app itself.
-- **Accept:** a place's photo set here is the one on its presentation screen, with its credit.
+- **Accept:** a place's photo set here is the one on its presentation screen.
 
 ### PIC-2 Found when something is added [Decided]
 
@@ -69,7 +69,7 @@ been taken near it, so Florence in Italy is not shown as Florence in Alabama. "R
 
 ### PIC-4 Easy to change [Decided]
 
-Choosing a photo opens it large with its credit. There the user can search in other words and pick
+Choosing a photo opens it large. There the user can search in other words and pick
 from what is found, use a picture file, paste a Wikimedia Commons link, or remove it. A removed photo
 does not come back by itself.
 
@@ -88,7 +88,8 @@ keeps a chosen photo.
 
 ### PIC-6 Kept on the computer, with its credit [Decided]
 
-The app downloads each photo once and keeps it with its author, licence and link. Plans work offline,
+The app downloads each photo once and keeps it with its author, licence and link, which are not shown
+anywhere (SHOW-5: the owner asked, the app being private). Plans work offline,
 and the screens never load a picture from the internet. Photos are in export and import
 ([DATA-9](0002-data-and-calculations.md)).
 
