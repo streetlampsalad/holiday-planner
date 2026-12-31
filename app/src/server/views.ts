@@ -188,4 +188,4 @@ export function versionMap(trip: Trip, key: string, other?: string) {
   const { plan } = planByKey(trip, key);
   return other ? compareMapData(trip, plan, planByKey(trip, other).plan) : mapData(trip, plan);
 }
-export type { Comparison } from '../core/compare.ts';
+export type Comparison = ReturnType<typeof comparison>;

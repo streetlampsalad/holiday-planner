@@ -74,6 +74,9 @@
 .compare { overflow-x: auto; border: var(--size-border) solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
 .compare .hp-table th, .compare .hp-table td { text-align: left; }
 .compare__travel { font: var(--text-small); color: var(--color-text-muted); }
+/* Twelve months side by side need the room. */
+.year th, .year td { padding-left: var(--space-2); padding-right: var(--space-2); }
+.year .hp-button { padding: 0 var(--space-1); }
 .compare-map { position: relative; height: calc(var(--size-panel) * 1.2); border: var(--size-border) solid var(--color-border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
 .results { max-height: var(--size-field); overflow: auto; }
 .results button { width: 100%; justify-content: flex-start; }

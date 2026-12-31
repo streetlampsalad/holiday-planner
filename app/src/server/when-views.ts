@@ -17,10 +17,15 @@ function rough(trip: Trip, place: string, dates: string[], factor: Factor) {
 }
 
 const entryView = (trip: Trip, entry: DatedEntry) => ({ ...entry, place_name: nameOf(trip, entry.place) });
+/** A reason for or against: a number of nights at a level, or a dated entry. */
+export type PointView = { place: string; name: string } & (
+  | { entry: ReturnType<typeof entryView>; factor?: undefined }
+  | { entry?: undefined; factor: Factor; nights: number; rough: boolean }
+);
 
 function periodView(trip: Trip, source: Period) {
   const nights = (place: string) => source.stops.filter((s) => s.place === place).flatMap((s) => s.days.slice(0, -1).map((d) => d.date));
-  const point = (p: Point) => ('entry' in p
+  const point = (p: Point): PointView => ('entry' in p
     ? { place: p.place, name: nameOf(trip, p.place), entry: entryView(trip, p.entry) }
     : { ...p, name: nameOf(trip, p.place), rough: rough(trip, p.place, nights(p.place), p.factor) });
   return {

@@ -10,6 +10,7 @@ export function Header({ page, id, extra }: { page?: string; id?: string; extra?
   const here = page === 'plan' ? trip?.options.find((o) => o.label === extra)?.name
     : page === 'compare' ? 'Compare'
     : page === 'view' ? 'Saved version'
+    : page === 'when' ? 'When to go'
     : undefined;
   return (
     <header className="hp-header">

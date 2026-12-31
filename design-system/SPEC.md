@@ -88,7 +88,7 @@ figures. Fraunces and Newsreader were tried for headings and set aside as more d
 
 `activity-list`, `app-header`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
 `empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
-`menu`, `money-total`, `nights-stepper`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
+`menu`, `money-total`, `nights-stepper`, `period-grid`, `pros-cons`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
 `story-photo`, `story-progress`, `story-screen`, `table`, `tabs`, `time-bar`, `version-list`
 
 ## Changing the design system

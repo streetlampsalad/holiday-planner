@@ -474,3 +474,24 @@ textarea.hp-input { padding: var(--space-2) var(--space-3); resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* period-grid: things against dates. A level is told by its word and the shape of its mark, and by colour. */
+.hp-periods th, .hp-periods td { text-align: left; vertical-align: top; }
+.hp-periods__cell { display: grid; gap: var(--space-1); justify-items: start; }
+.hp-level { display: inline-flex; align-items: center; gap: var(--space-1); font: var(--text-caption); white-space: nowrap; color: var(--color-text-primary); }
+.hp-level::before { content: ""; width: var(--space-2); height: var(--space-2); border: var(--size-border) solid var(--color-border-strong); border-radius: var(--radius-full); }
+.hp-level--good { color: var(--color-status-success); }
+.hp-level--good::before { border-color: var(--color-status-success); background: var(--color-status-success); }
+.hp-level--bad { color: var(--color-status-danger); }
+.hp-level--bad::before { border-color: var(--color-status-danger); border-radius: 0; background: var(--color-status-danger); }
+.hp-level--unknown { color: var(--color-text-muted); }
+.hp-level--unknown::before { border-style: dashed; }
+
+/* pros-cons: what is for and against, side by side where there is room. */
+.hp-points { display: grid; gap: var(--space-3); align-content: start; }
+.hp-points__list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font: var(--text-small); }
+.hp-points__list h3 { margin: 0; font: var(--text-small); font-weight: var(--font-weight-semibold); }
+.hp-points__item { display: flex; align-items: flex-start; gap: var(--space-2); }
+.hp-points__list--for .hp-icon { color: var(--color-status-success); }
+.hp-points__list--against .hp-icon { color: var(--color-status-danger); }
+.hp-points__list--also .hp-icon { color: var(--color-text-muted); }

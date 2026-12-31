@@ -71,6 +71,8 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | stop-row, leg-row, version-list | `hp-stop`, `hp-leg`, `hp-versions` |
 | day-meter | `hp-days` (`--over`): one `hp-days__block` per day (`is-full`, `is-half`, `is-over`), always with words |
 | time-bar | `hp-time` (`__bar`, `__text`): one `hp-time__part` each for `--travel`, `--awake` and `--asleep`, sized with `flex-grow`, always with words |
+| period-grid | `hp-table hp-periods`: things against dates or months. Each cell holds `hp-level`s (`--good`, `--mid`, `--bad`, `--unknown`), each a mark and a word, so none is told by colour alone. A rough level starts with `~` |
+| pros-cons | `hp-points` holding `hp-points__list`s (`--for`, `--against`, `--also`), each headed, one `hp-points__item` per reason with an icon |
 | activity-list | `hp-activities`, `hp-activity` (`__name`, `__actions`, `__controls`); time needed uses `hp-stepper`, day uses `hp-select` |
 | map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label` (`--icon` on a map), `hp-legend` (`--row`) |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |

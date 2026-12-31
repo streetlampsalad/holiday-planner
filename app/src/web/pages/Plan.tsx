@@ -134,6 +134,9 @@ export function Plan({ id, label }: { id: string; label: string }) {
             ) : <Badge kind="option">Option {option.label}</Badge>}
           </div>
           <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} compact />
+          <div className="row">
+            <a className="hp-button hp-button--compact hp-button--quiet" href={`#/when/${id}/${label}`}><Icon name="history" />When to go</a>
+          </div>
           {option.has_draft && (
             <section className="draft" aria-label="Unsaved changes">
               <div className="row row--between">
