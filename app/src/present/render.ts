@@ -122,6 +122,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
   const incomplete = (screen: Figures) =>
     [
       screen.missing_prices ? `${plural(screen.missing_prices, 'price')} missing` : '',
+      screen.unconverted ? `${plural(screen.unconverted, 'price')} not converted` : '',
       screen.missing_durations ? `${plural(screen.missing_durations, 'travel time')} missing` : '',
     ].filter(Boolean).join(', ');
 
@@ -141,7 +142,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
         screen.columns.some((c) => c.reason) && row('Why', screen.columns.map((c) => c.reason ?? '')),
         row('Nights away', screen.columns.map((c) => String(c.nights_away)), differ(screen.columns.map((c) => c.nights_away))),
         row('Travelling', screen.columns.map((c) => `${duration(c.travel_minutes)}${c.missing_durations ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.travel_minutes))),
-        screen.columns[0].total !== undefined && row('Total', screen.columns.map((c) => `${money(c.total!, story.currency)}${c.missing_prices ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.total))),
+        screen.columns[0].total !== undefined && row('Total', screen.columns.map((c) => `${money(c.total!, story.currency)}${c.missing_prices || c.unconverted ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.total))),
         ...screen.places.filter((p) => p.differs.nights || p.differs.travel).map((p) =>
           row(p.place, p.cells.map((cell) => (cell.nights === null ? 'not visited' : [nights(cell.nights), ...cell.arrive.map((leg) => `${leg.modes.map((m) => MODE_NAMES[m].toLowerCase()).join(' then ') || 'travel'} from ${leg.from}`)].join(', '))), true)),
       ));

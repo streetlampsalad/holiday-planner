@@ -13,6 +13,8 @@ export function transportValues(leg: Leg | TransportOption | Values): Values {
     transit_nights: leg.transit_nights,
     duration_minutes: leg.duration_minutes,
     price_per_person: leg.price_per_person,
+    ...(leg.currency ? { currency: leg.currency } : {}),
+    ...(leg.rate_to_trip_currency ? { rate_to_trip_currency: leg.rate_to_trip_currency } : {}),
     segments: leg.segments.map((s) => ({ mode: s.mode, from: s.from, to: s.to })),
     ...(leg.split_percent ? { split_percent: leg.split_percent } : {}),
     ...(leg.provenance ? { provenance: leg.provenance } : {}),
@@ -85,13 +87,11 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
         stop.activities?.forEach((a, j) => {
           const where = `${at}.stops[${i}].activities[${j}]`;
           badSplit(where, a.split_percent);
-          if (a.price !== undefined && a.currency && a.currency !== file.currency && !a.rate_to_trip_currency) bad(where, 'needs rate_to_trip_currency');
         });
       });
       version.tickets.forEach((t, i) => badSplit(`${at}.tickets[${i}]`, t.split_percent));
       version.cost_items.forEach((c, i) => {
         badSplit(`${at}.cost_items[${i}]`, c.split_percent);
-        if (c.currency !== file.currency && !c.rate_to_trip_currency) bad(`${at}.cost_items[${i}]`, 'needs rate_to_trip_currency');
       });
       const pairs = chain(file.home, version);
       version.legs.forEach((leg, i) => {
@@ -143,13 +143,13 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
 
 function assistantFigures(version: Version) {
   for (const stop of version.stops) {
-    stop.provenance = unconfirmed(stop.provenance, { nightly_rate: stop.nightly_rate });
-    for (const item of stop.activities ?? []) item.provenance = unconfirmed(item.provenance, { days: item.days, price: item.price });
+    stop.provenance = unconfirmed(stop.provenance, { nightly_rate: stop.nightly_rate, paid_total: stop.paid_total });
+    for (const item of stop.activities ?? []) item.provenance = unconfirmed(item.provenance, { days: item.days, price: item.price, paid_total: item.paid_total });
     for (const note of stop.notes ?? []) note.author = 'assistant';
   }
-  for (const leg of version.legs) leg.provenance = unconfirmed(leg.provenance, { price_per_person: leg.price_per_person, duration_minutes: leg.duration_minutes });
-  for (const t of version.tickets) t.provenance = unconfirmed(t.provenance, { price_per_person: t.price_per_person });
-  for (const c of version.cost_items) c.provenance = unconfirmed(c.provenance, { amount: c.amount });
+  for (const leg of version.legs) leg.provenance = unconfirmed(leg.provenance, { price_per_person: leg.price_per_person, duration_minutes: leg.duration_minutes, paid_total: leg.paid_total });
+  for (const t of version.tickets) t.provenance = unconfirmed(t.provenance, { price_per_person: t.price_per_person, paid_total: t.paid_total });
+  for (const c of version.cost_items) c.provenance = unconfirmed(c.provenance, { amount: c.amount, paid_total: c.paid_total });
   if (version.daily_spend_per_person !== null) {
     version.daily_spend_provenance = unconfirmed(version.daily_spend_provenance ? { amount: version.daily_spend_provenance } : undefined, { amount: version.daily_spend_per_person })?.amount;
   }

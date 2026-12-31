@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
-import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../format.ts';
+import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural, price as priceText } from '../format.ts';
 import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, ticketForm, transportForm, type Edit } from '../forms.ts';
 import type { FormSpec } from './Form.tsx';
 import { Badge, Icon, IconButton, Message } from './ui.tsx';
@@ -40,6 +40,15 @@ function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: str
   );
 }
 
+const paid = (total: number, currency: string) => `paid ${money(total, currency)}`;
+
+/** What sets a price apart: a rate fixed for it (FX-7), or the amount really paid (FX-9). */
+function Settled({ item, currency }: { item: { currency?: string; rate_to_trip_currency?: number; paid_total?: number }; currency: string }) {
+  if (item.paid_total !== undefined) return <Badge kind="success" icon="check">{`P${paid(item.paid_total, currency).slice(1)} in all`}</Badge>;
+  if (item.rate_to_trip_currency === undefined) return null;
+  return <Badge kind="info">Fixed rate {item.rate_to_trip_currency}</Badge>;
+}
+
 /** The leg's stretch of the route's line, drawn in the style of each way of travelling. */
 function Rail({ segments }: { segments: { mode: string }[] }) {
   const n = Math.max(segments.length, 1);
@@ -68,7 +77,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
   const open = selected?.kind === 'leg' && selected.n === leg.number;
   const ticket = plan.tickets.find((t) => t.id === leg.ticket);
   const name = `${leg.from_name} to ${leg.to_name}`;
-  const price = ticket ? `On ${ticket.name}` : leg.price_per_person === null ? 'Price missing' : `${money(leg.price_per_person, trip.currency, leg.provenance?.price_per_person?.basis === 'estimate')} each`;
+  const price = ticket ? `On ${ticket.name}` : leg.price_per_person === null ? 'Price missing' : `${priceText(leg.price_per_person, leg, trip.currency, leg.provenance?.price_per_person?.basis === 'estimate')} each`;
   return (
     <li aria-label={`Leg ${leg.number}, ${name}`}>
       <div className="hp-leg" aria-current={open} data-testid={`leg-${leg.number}`}>
@@ -76,7 +85,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
         <button type="button" className="row-button row-button--leg" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'leg', n: leg.number })}>
           <span className="visually-hidden">{name}: </span>
           <ModeChips leg={leg} />
-          <span className="hp-leg__meta">{duration(leg.duration_minutes, leg.provenance?.duration_minutes?.basis === 'estimate')} · {price}</span>
+          <span className="hp-leg__meta">{duration(leg.duration_minutes, leg.provenance?.duration_minutes?.basis === 'estimate')} · {price}{leg.paid_total !== undefined && !ticket && `, ${paid(leg.paid_total, trip.currency)}`}</span>
         </button>
       </div>
       {open && (
@@ -95,7 +104,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
                 <legend>Ways to get there</legend>
                 {!leg.shortlist.length && <span className="hp-muted">None saved for {name} yet.</span>}
                 {leg.shortlist.map((o) => {
-                  const label = `${o.segments.map((s) => MODE_NAMES[s.mode]).join(' then ')}, ${duration(o.duration_minutes)}, ${o.price_per_person === null ? 'no price' : `${money(o.price_per_person, trip.currency)} each`}`;
+                  const label = `${o.segments.map((s) => MODE_NAMES[s.mode]).join(' then ')}, ${duration(o.duration_minutes)}, ${o.price_per_person === null ? 'no price' : `${priceText(o.price_per_person, o, trip.currency)} each`}`;
                   return (
                     <div key={o.id} className="stack stack--tight">
                       <div className="row">
@@ -163,8 +172,9 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
               <span className="hp-activity__name">
                 {a.name}
                 {a.price !== undefined && (
-                  <span className="hp-caption">{ownPrice(a.price, a.currency!, trip.currency)}{a.per_person === false ? '' : ' each'}</span>
+                  <span className="hp-caption">{priceText(a.price, a, trip.currency, a.provenance?.price?.basis === 'estimate')}{a.per_person === false ? '' : ' each'}</span>
                 )}
+                <Settled item={a} currency={trip.currency} />
                 {a.price !== undefined && <Origin figure={a.provenance?.price} onConfirm={edit && run && (() => run(() => edit('activity.update', { ...at, price: a.price })))} />}
                 {tooFull ? <Badge kind="warning">Day {tooFull} is too full</Badge> : null}
                 {!a.fits && <Badge kind="warning" icon="triangle-alert">No longer fits</Badge>}
@@ -210,11 +220,6 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
   );
 }
 
-/** A price as typed. A dollar that is not the trip's says which dollar it is. */
-const ownPrice = (price: number, currency: string, trip: string) => {
-  const text = money(price, currency);
-  return currency !== trip && text.includes('$') ? `${text} ${currency}` : text;
-};
 const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const activityAt = (plan: PlanView, at: { stop: number; activity: number }) => plan.stops[at.stop - 1].days!.list.find((a) => a.position === at.activity)!;
 
@@ -245,7 +250,8 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
       {open && (
         <div className="details">
           <div className="row">
-            <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${money(stop.nightly_rate, trip.currency)} a night`}</span>
+            <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${priceText(stop.nightly_rate, stop, trip.currency)} a night`}</span>
+            <Settled item={stop} currency={trip.currency} />
             <Origin figure={stop.provenance?.nightly_rate} onConfirm={edit && (() => run!(() => edit('stop.update', { stop: stop.position, nightly_rate: stop.nightly_rate })))} />
           </div>
           {edit && openForm && run && (
@@ -307,7 +313,8 @@ export function PlanGrid(props: Props) {
         {plan.tickets.map((t) => (
           <div key={t.id} className="stack stack--tight">
             <div className="row">
-              <span className="grow">{t.name}, {t.price_per_person === null ? 'price missing' : `${money(t.price_per_person, trip.currency)} each`}</span>
+              <span className="grow">{t.name}, {t.price_per_person === null ? 'price missing' : `${priceText(t.price_per_person, t, trip.currency)} each`}</span>
+              <Settled item={t} currency={trip.currency} />
               {edit && openForm && run && (
                 <>
                   <IconButton icon="pencil" label={`Change ${t.name}`} onClick={() => openForm(ticketForm(trip, plan, t, edit))} />
@@ -321,7 +328,8 @@ export function PlanGrid(props: Props) {
         ))}
         {plan.cost_items.map((c, i) => (
           <div key={i} className="row">
-            <span className="grow">{c.name}, {money(c.amount, c.currency)}{c.per_person ? ' each' : ''}{c.currency !== trip.currency ? ` at ${c.rate_to_trip_currency}` : ''}</span>
+            <span className="grow">{c.name}, {priceText(c.amount, c, trip.currency)}{c.per_person ? ' each' : ''}</span>
+            <Settled item={c} currency={trip.currency} />
             <Origin figure={c.provenance?.amount} onConfirm={edit && (() => run!(() => edit('cost.update', { cost: i + 1, amount: c.amount })))} />
             {edit && openForm && run && (
               <>
@@ -332,7 +340,8 @@ export function PlanGrid(props: Props) {
           </div>
         ))}
         <div className="row">
-          <span className="grow">Daily spend: {plan.daily_spend_per_person === null ? 'not set' : `${money(plan.daily_spend_per_person, trip.currency)} per person per night`}</span>
+          <span className="grow">Daily spend: {plan.daily_spend_per_person === null ? 'not set' : `${priceText(plan.daily_spend_per_person, plan.daily_spend, trip.currency)} per person per night`}</span>
+          <Settled item={plan.daily_spend} currency={trip.currency} />
           <Origin figure={plan.daily_spend_provenance ?? undefined} onConfirm={edit && (() => run!(() => edit('plan.set_daily_spend', { amount: plan.daily_spend_per_person })))} />
           {edit && openForm && <IconButton icon="pencil" label="Change daily spend" onClick={() => openForm(dailySpendForm(trip, plan, edit))} />}
         </div>

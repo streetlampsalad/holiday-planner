@@ -93,6 +93,7 @@ export function TripList() {
               <strong className="trip-card__total">{money(o.total, trip.currency, o.estimates > 0)}</strong>
               <span className="hp-caption">{nights(o.nights_away)} away</span>
               {o.estimates > 0 && <Badge kind="estimate">~ {plural(o.estimates, 'estimate')}</Badge>}
+              {o.unconverted > 0 && <Badge kind="warning" icon="triangle-alert">Incomplete: {plural(o.unconverted, 'price')} not converted</Badge>}
               {o.missing_prices > 0 && <Badge kind="warning" icon="triangle-alert">Incomplete: {plural(o.missing_prices, 'price')} missing</Badge>}
             </div>
           </li>

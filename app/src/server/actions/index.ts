@@ -112,7 +112,7 @@ export function runAction(store: Store, action: string, input: unknown, request:
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new ActionError(firstProblem(parsed.error));
   const data = parsed.data as Data;
-  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date() };
+  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date(), rates: store.rates() };
 
   return store.transaction(() => {
     if (action === 'trip.create') {

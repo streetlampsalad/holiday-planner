@@ -29,7 +29,7 @@ export function describe(trip: Trip, action: string, input: Input): string {
   const transport = trip.shortlist.find((o) => o.id === input.transport);
   const route = (o?: Pick<TransportOption, 'segments'>) =>
     o?.segments.length ? `${o.segments.map((s) => s.mode).join(' then ')} from ${placeName(o.segments[0].from)} to ${placeName(o.segments.at(-1)!.to)}` : 'way of getting there';
-  const price = (amount: number | null | undefined) => (amount === null || amount === undefined ? 'no price' : `${amount} ${trip.currency} each`);
+  const price = (amount: number | null | undefined, currency = trip.currency) => (amount === null || amount === undefined ? 'no price' : `${amount} ${currency} each`);
   const minutes = (m: number | null | undefined) => (m === null || m === undefined ? 'no duration' : `${m} minutes`);
   /** "name from x to y" for each field given. */
   const changes = (fields: [string, string, string][]) => fields.map(([what, from, to]) => `${what} from ${from} to ${to}`).join(', ');
@@ -69,7 +69,11 @@ export function describe(trip: Trip, action: string, input: Input): string {
     case 'transport.add': return `Added a ${route(input as unknown as TransportOption)}`;
     case 'transport.update': {
       const fields: [string, string, string][] = [];
-      if (input.price_per_person !== undefined) fields.push(['price', price(transport?.price_per_person), price(input.price_per_person as number | null)]);
+      if (input.price_per_person !== undefined || input.currency !== undefined) {
+        const next = input.price_per_person === undefined ? transport?.price_per_person : (input.price_per_person as number | null);
+        fields.push(['price', price(transport?.price_per_person, transport?.currency), price(next, (input.currency as string | undefined) ?? transport?.currency)]);
+      }
+      if (input.rate_to_trip_currency !== undefined) fields.push(['fixed rate', shown(transport?.rate_to_trip_currency), shown(input.rate_to_trip_currency)]);
       if (input.duration_minutes !== undefined) fields.push(['duration', minutes(transport?.duration_minutes), minutes(input.duration_minutes as number | null)]);
       if (input.segments !== undefined) fields.push(['route', route(transport), route(input as unknown as TransportOption)]);
       if (input.transit_nights !== undefined) fields.push(['nights on the way', shown(transport?.transit_nights), shown(input.transit_nights)]);
@@ -77,7 +81,7 @@ export function describe(trip: Trip, action: string, input: Input): string {
       if (input.source !== undefined) fields.push(['source', shown(transport?.provenance?.price_per_person?.source), shown(input.source)]);
       return `Changed the ${route(transport)}: ${changes(fields)}`;
     }
-    case 'transport.remove': return `Removed the ${route(transport)} (${price(transport?.price_per_person)}, ${minutes(transport?.duration_minutes)})`;
+    case 'transport.remove': return `Removed the ${route(transport)} (${price(transport?.price_per_person, transport?.currency)}, ${minutes(transport?.duration_minutes)})`;
     case 'note.add': return `Added the trip note ${quote(String(input.text))}`;
     case 'note.update': return `Changed the trip note ${quote(note())} to ${quote(String(input.text))}`;
     case 'note.remove': return `Removed the trip note ${quote(note())}`;

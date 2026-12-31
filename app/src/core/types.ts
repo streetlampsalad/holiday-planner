@@ -13,6 +13,22 @@ export interface Provenance {
 }
 export type Figures = Record<string, Provenance>;
 
+/** The currency a price is really in, left out when it is the trip's (specs/0013). */
+export interface Priced {
+  currency?: string;
+  /** A rate fixed for this price. Without one the current rate is used (FX-7). */
+  rate_to_trip_currency?: number;
+}
+/** Something that can be paid for. The amount is for the whole line, in the trip's currency (FX-9). */
+export interface Payable extends Priced {
+  paid_total?: number;
+}
+/** The rates a version was saved at, to show what exchange rates did since (FX-6). */
+export interface SavedRates {
+  date: string;
+  rates: Record<string, number>;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -24,7 +40,7 @@ export interface Note {
   text: string;
   author: Actor;
 }
-export interface Activity {
+export interface Activity extends Payable {
   name: string;
   days: number;
   day?: number | null;
@@ -33,8 +49,6 @@ export interface Activity {
   /** Optional, to count it in the trip's budget (LIST-9). Per person unless per_person is false. */
   price?: number;
   per_person?: boolean;
-  currency?: string;
-  rate_to_trip_currency?: number;
   split_percent?: number[];
   provenance?: Figures;
 }
@@ -43,7 +57,7 @@ export interface Segment {
   from: string;
   to: string;
 }
-export interface Leg {
+export interface Leg extends Payable {
   transit_nights: number;
   duration_minutes: number | null;
   price_per_person: number | null;
@@ -54,7 +68,7 @@ export interface Leg {
   /** Internal: the shortlisted option this leg chose. */
   option?: string;
 }
-export interface Stop {
+export interface Stop extends Payable {
   place: string;
   nights: number;
   nightly_rate: number | null;
@@ -63,7 +77,7 @@ export interface Stop {
   notes?: Note[];
   activities?: Activity[];
 }
-export interface Ticket {
+export interface Ticket extends Payable {
   id: string;
   name: string;
   price_per_person: number | null;
@@ -72,17 +86,18 @@ export interface Ticket {
   /** Internal: the pairs of places this ticket was marked for (PLAN-8). */
   pairs?: [string, string][];
 }
-export interface CostItem {
+export interface CostItem extends Payable {
   name: string;
   amount: number;
   currency: string;
-  rate_to_trip_currency?: number;
   per_person: boolean;
   split_percent?: number[];
   provenance?: Figures;
 }
 export interface Plan {
   daily_spend_per_person: number | null;
+  daily_spend_currency?: string;
+  daily_spend_rate_to_trip_currency?: number;
   daily_spend_provenance?: Provenance;
   tickets: Ticket[];
   cost_items: CostItem[];
@@ -93,8 +108,9 @@ export interface Version extends Plan {
   number: number;
   reason: string | null;
   saved_on?: string;
+  saved_rates?: SavedRates;
 }
-export interface TransportOption {
+export interface TransportOption extends Priced {
   id: string;
   from: string;
   to: string;

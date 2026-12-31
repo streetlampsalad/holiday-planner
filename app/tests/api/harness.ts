@@ -4,11 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { expect } from 'vitest';
 import { createApp } from '../../src/server/app.ts';
 import type { ShareReader } from '../../src/server/share.ts';
+import type { RateSource } from '../../src/server/rates.ts';
 import { Store } from '../../src/server/store.ts';
 
-export async function startApp(readShare: ShareReader = () => Promise.reject(new Error('No reader in this test'))) {
-  const store = new Store(':memory:');
-  const server = createApp(store, { basemapStyleUrl: 'outline', readShare });
+export async function startApp(readShare: ShareReader = () => Promise.reject(new Error('No reader in this test')), extra: { rates?: RateSource; store?: Store } = {}) {
+  const store = extra.store ?? new Store(':memory:');
+  const server = createApp(store, { basemapStyleUrl: 'outline', readShare, rates: extra.rates });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 

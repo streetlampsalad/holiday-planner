@@ -107,7 +107,7 @@ export function TripPage({ id }: { id: string }) {
                 {compareBox(`${option.label}.${v.number}`, `option ${option.label} version ${v.number}`)}
               </span>
               {v.reason && <span>{v.reason}</span>}
-              <span className="hp-muted">{nights(v.summary.nights_away)}, {duration(v.summary.travel_minutes)} travel{v.summary.missing_durations > 0 && ' (incomplete)'}, {money(v.summary.cost.total, trip.currency, v.summary.estimates > 0)}{v.summary.missing_prices > 0 && ` (${plural(v.summary.missing_prices, 'price')} missing)`}</span>
+              <span className="hp-muted">{nights(v.summary.nights_away)}, {duration(v.summary.travel_minutes)} travel{v.summary.missing_durations > 0 && ' (incomplete)'}, {money(v.summary.cost.total, trip.currency, v.summary.estimates > 0)}{v.summary.missing_prices > 0 && ` (${plural(v.summary.missing_prices, 'price')} missing)`}{v.summary.unconverted > 0 && ` (${plural(v.summary.unconverted, 'price')} not converted)`}</span>
               <span className="row">
                 <a className="hp-button hp-button--compact" href={`#/view/${v.id}`}>View version {v.number}</a>
                 <button type="button" className="hp-button hp-button--compact hp-button--quiet" disabled={option.has_draft} title={option.has_draft ? 'Save or discard the unsaved changes first' : undefined}
