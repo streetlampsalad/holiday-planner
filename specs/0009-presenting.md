@@ -82,13 +82,21 @@ A credit, where there is one, is shown with the photo.
 
 Next and back work by arrow keys, space, on-screen buttons and swipe. One key or button leaves. The
 layout fills a 1920×1080 screen and a phone held sideways (844×390) without scrolling, so a phone can
-be mirrored to the TV. The presentation goes full screen, hiding the browser's bars. Text sizes and
-new elements come from the [design system](../design-system/README.md), which gains them first.
+be mirrored to the TV. Text sizes and new elements come from the
+[design system](../design-system/README.md), which gains them first.
 
 - **Accept:** at both sizes every screen of both fixture trips has no scrolling and no clipped text.
 - **Accept:** a browser test goes from cover to wrap-up and back using only the keyboard.
 - **Accept (person):** the owner mirrors a presentation from their phone to their TV and can read it
   from the couch.
+
+### SHOW-11 Full screen [Proposed]
+
+Starting a presentation goes full screen, which hides the browser's bars. Leaving the presentation
+leaves full screen.
+
+- **Accept:** a browser test starts a presentation and finds the page full screen, then leaves and
+  finds it is not.
 
 ### SHOW-7 Open it on another device at home [Proposed]
 
