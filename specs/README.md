@@ -23,11 +23,12 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006, 0008 |
 | 2 | Connect the Claude desktop app: ask for research and changes, review, undo, confirm | AI-1 to AI-5, AI-8 |
 | 3 | Bring a conversation or Gemini share link into a trip and turn it into a plan | AI-6, AI-7, AI-9 |
-| 4 | Present a trip on the TV and collect feedback | 0009 |
+| 4 | Present a trip on the TV and collect feedback, starting with a cast test (SHOW-14) | 0009 |
 | Later | A chat panel in the app, route order search | Own specs |
 
-Steps 1 to 3 make the first build. Step 4 needs only step 1, so it can move earlier. Actions come first because adding them after the screens would
-mean rewriting the screens.
+Steps 1 to 3 make the first build. Step 4 needs only step 1, so it can move earlier, and its cast
+test needs only the platform. Actions come first because adding them after the screens would mean
+rewriting the screens.
 
 Continuous integration has its own spec, [ci/SPEC.md](../ci/SPEC.md). Run `bash ci/run.sh` before
 pushing.
