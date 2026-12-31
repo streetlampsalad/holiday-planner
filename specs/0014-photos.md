@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: PIC-13
-
 ## Goal
 
 A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
@@ -217,6 +215,8 @@ words to search for, which finds nothing, and Universal Studios is not in Venice
   is still offered the part of the city itself.
 - When looking for a photo by itself finds nothing with the place's whole name, it looks once more with
   only the part after the comma. How near something must be does not change (PIC-3).
+- Words typed by hand that no article is named by are shortened from the end, the first thing in them
+  before the next, to find an article whose pictures can be offered.
 
 - **Accept:** at the stop "Venice Beach, Los Angeles", the words offered for "Universal Studios Hollywood"
   are exactly those, and for "Disneyland" they are "Disneyland Los Angeles".
