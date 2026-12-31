@@ -50,10 +50,11 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   // The app filled in what they cost with its own estimates. Blank them, and have them filled again.
   for (const name of ['Tokyo', 'Kyoto']) {
     const stop = page.getByRole('listitem', { name: new RegExp(`, ${name}$`) });
+    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
     await stop.getByRole('button', { name: /^~.* a day each$/ }).click();
     await fill(page, "Per person, per night (empty for the plan's daily spend)", '');
     await submit(page, 'Save');
-    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await expect(stop.getByRole('button', { name: 'No daily spend' })).toBeVisible();
     await press(page, 'Place and rate');
     await fill(page, 'Stay, per night for everyone', '');
     await submit(page, 'Save');
@@ -61,9 +62,9 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
     await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   }
   await press(page, "Estimate what's missing");
-  await expect(tokyo.getByRole('button', { name: /^~.* a day each$/ })).toBeVisible();
+  await expect(tokyo.getByText(/~.*\/day/)).toBeVisible();
   await press(page, 'Undo');
-  await expect(tokyo.getByRole('button', { name: 'No daily spend' })).toBeVisible();
+  await expect(tokyo.getByText(/\/day/)).toHaveCount(0);
   await press(page, 'One night more in Tokyo');
   await expect(tokyo.getByLabel('Nights in Tokyo')).toHaveText('2 nights');
 

@@ -10,13 +10,14 @@ test('EST-2, EST-5: a style and a step each take one press, and an estimate says
   const stop = page.getByRole('listitem', { name: 'Stop 1, Krakow' });
   const spend = stop.getByRole('group', { name: 'Daily spend in Krakow' });
   const style = (name: string) => spend.getByRole('button', { name, exact: true });
+  await expect(stop.getByText('~$150/day')).toBeVisible();
+  await stop.getByRole('button', { name: /^Krakow/ }).click();
   await expect(spend.getByText('~$150 a day each')).toBeVisible();
   await expect(page.getByText('~ 2 estimates')).toBeVisible();
 
   await style('Eating out').click();
   await expect(spend.getByText('~$230 a day each')).toBeVisible();
   await expect(style('Eating out')).toHaveAttribute('aria-pressed', 'true');
-  await stop.getByRole('button', { name: /^Krakow/ }).click();
   await expect(stop.getByText(/^Eating out, from Australian Taxation Office travel rates, 2026-27: Poland/)).toBeVisible();
   await expect(stop.getByText(/scaled from meal rates/)).toBeVisible();
 
@@ -37,7 +38,7 @@ test('EST-3: one press fills what is missing, with nothing asked of the internet
   const fill = page.getByRole('button', { name: "Estimate what's missing" });
   await fill.click();
   await expect(fill).toHaveCount(0);
-  await expect(page.getByText('No daily spend')).toHaveCount(0);
+  await expect(page.getByText(/~\$\d+\/day/)).toHaveCount(await page.locator('[data-testid^="stop-"]').count());
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(fill).toBeVisible();
 });
