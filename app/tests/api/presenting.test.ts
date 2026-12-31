@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { changePresentCode, createPresentingApp, presentCode } from '../../src/server/present-app.ts';
+import { changePresentCode, createPresentingApp, presentCode, tvCode } from '../../src/server/present-app.ts';
 import { fixture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
 
@@ -14,7 +14,7 @@ let url: string;
 const announced: string[] = [];
 beforeAll(async () => {
   app = await startApp();
-  server = createPresentingApp(app.store, (trip) => announced.push(trip));
+  server = createPresentingApp(app.store, { announce: (trip) => announced.push(trip), shows: app.server.shows });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -84,4 +84,40 @@ test('SHOW-7: the app gives the link only for an address on the home network', a
   });
   // Another website cannot send this without permission, as with the actions.
   expect(replaced).toBe(415);
+});
+
+test('SHOW-13: the short TV address can show a presentation and nothing else', async () => {
+  const id = await app.load(fixture('europe-2026.json'));
+  expect(tvCode(app.store)).toMatch(/^[a-z2-9]{6}$/);
+  const opened = await fetch(`${url}/tv/${tvCode(app.store).toUpperCase()}`);
+  expect(opened.headers.get('set-cookie')).toContain(`tv=${tvCode(app.store)}`);
+  const tv = { headers: { cookie: `tv=${tvCode(app.store)}` } };
+  expect(await status(`/api/versions/${id}.A.2/story`, tv)).toBe(200);
+  expect(await status('/api/show', tv)).toBe(200);
+  expect(await status('/', tv)).toBe(403);
+  expect(await status(`/api/trips/${id}`, tv)).toBe(403);
+  for (const path of ['/api/show', '/api/actions/feedback.add']) {
+    expect(await status(path, { method: 'POST', headers: { ...tv.headers, 'content-type': 'application/json' }, body: JSON.stringify({ show: null }) })).toBe(403);
+  }
+});
+
+test('SHOW-12: the remote can only put a saved version on the TV', async () => {
+  const id = await app.load(fixture('europe-2026.json'));
+  const set = (show: object | null) => status('/api/show', { method: 'POST', headers: { ...cookie(), 'content-type': 'application/json' }, body: JSON.stringify({ show }) });
+  const show = { version: `${id}.A.2`, others: [], costs: true, screen: 2, step: 0 };
+  expect(await set(show)).toBe(200);
+  expect(app.server.shows.state.show).toEqual(show);
+  expect(await set({ ...show, version: `${id}.A.draft` })).not.toBe(200);
+  expect(await set({ ...show, version: 'none.A.1' })).toBe(404);
+  expect(await set({ ...show, screen: -1 })).toBe(400);
+  expect(app.server.shows.state.show).toEqual(show);
+  expect(await set(null)).toBe(200);
+  expect(app.server.shows.state.show).toBeNull();
+});
+
+test('SHOW-13: guessing the short address is slowed down', async () => {
+  let last = 0;
+  for (let i = 0; i < 25; i += 1) last = await status('/tv/aaaaaa', { headers: {} });
+  expect(last).toBe(429);
+  expect(await status(`/tv/${tvCode(app.store)}`, { headers: {} })).toBe(429);
 });

@@ -2,6 +2,7 @@
   "2027-05-14": {
     "home_arrive": "2027-06-14",
     "flight_price_per_person": 5500,
+    "wet_days": 7.3,
     "stops": [
       {"place": "amsterdam", "arrive": "2027-05-15", "depart": "2027-05-15", "weather": {}, "crowds": {}, "cost": {}},
       {"place": "krakow", "arrive": "2027-05-15", "depart": "2027-05-18", "weather": {"fair": 3}, "crowds": {"moderate": 3}, "cost": {"mid": 3}},
@@ -39,6 +40,7 @@
   "2027-09-10": {
     "home_arrive": "2027-10-11",
     "flight_price_per_person": 5100,
+    "wet_days": 6.4,
     "stops": [
       {"place": "amsterdam", "arrive": "2027-09-11", "depart": "2027-09-11", "weather": {}, "crowds": {}, "cost": {}},
       {"place": "krakow", "arrive": "2027-09-11", "depart": "2027-09-14", "weather": {"ideal": 3}, "crowds": {"moderate": 3}, "cost": {"low": 3}},

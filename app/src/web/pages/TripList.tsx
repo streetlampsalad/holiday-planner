@@ -54,7 +54,7 @@ export function TripList() {
     try {
       data = JSON.parse(await chosen.text());
     } catch {
-      return setProblem('That file is not a trip export. To bring in a chat or a report, use New trip from a conversation.');
+      return setProblem('That file is not a backup saved with Export. To bring in a chat or a report, use New trip from a conversation.');
     }
     await run('trip.create', { data });
   };
@@ -109,15 +109,15 @@ export function TripList() {
       <div className="row row--between">
         <h1>Trips</h1>
         <div className="row">
-          <button type="button" className="hp-button hp-button--quiet" onClick={() => file.current!.click()}>Import a file</button>
-          <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Trip file"
+          <button type="button" className="hp-button hp-button--quiet" onClick={() => file.current!.click()}>Import a backup</button>
+          <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
           <button type="button" className="hp-button" onClick={fromConversation}>New trip from a conversation</button>
           <button type="button" className="hp-button hp-button--primary" onClick={create}><Icon name="plus" />New trip</button>
         </div>
       </div>
       {(error || problem) && <Message kind="danger">{error || problem}</Message>}
-      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Start one, bring in a Gemini chat with New trip from a conversation, or import a trip file.</p></div>}
+      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Choose New trip to start one, or New trip from a conversation to bring in a Gemini chat. Import a backup is only for a trip you saved earlier with Export.</p></div>}
       <div className="cards">{open.map(card)}</div>
       {archived.length > 0 && (
         <section className="section" aria-label="Archived trips">

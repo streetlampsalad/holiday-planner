@@ -40,7 +40,8 @@ differ (open jaw).
 
 Each leg has `transit_nights` (default 0; 1 for an overnight flight or train). Starting from the
 trip's start date, each leg adds its transit nights and each stop adds its nights. Without a start
-date, no dates are shown.
+date, no dates are shown. A version may have its own start date, which replaces the trip's for it
+([WHEN-14](0011-when-to-go.md)).
 
 - **Accept:** Europe version 2 gives the arrival and departure dates in
   [europe-2026.expected.json](fixtures/europe-2026.expected.json), leaving 2026-05-14 and getting home
@@ -119,7 +120,9 @@ change once a version is saved.
 
 ### DATA-9 Import and export [Proposed]
 
-A trip with all its options, versions, notes, activity lists, conversations, place photos and feedback can
+A trip with all its options, versions, notes, activity lists, conversations, place photos and feedback, and
+the monthly conditions, dated entries and flight prices of [0011](0011-when-to-go.md) with each place's
+country and regions, can
 be exported to one JSON file and imported again. Photos and feedback are left out when there are none. A stop's `activities` is left out when empty. This is the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
 versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
 when empty. Drafts are not exported.

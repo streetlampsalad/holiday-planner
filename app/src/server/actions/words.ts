@@ -75,6 +75,7 @@ export function describe(trip: Trip, action: string, input: Input): string {
       }
       if (input.rate_to_trip_currency !== undefined) fields.push(['fixed rate', shown(transport?.rate_to_trip_currency), shown(input.rate_to_trip_currency)]);
       if (input.duration_minutes !== undefined) fields.push(['duration', minutes(transport?.duration_minutes), minutes(input.duration_minutes as number | null)]);
+      if (input.extra_minutes !== undefined) fields.push(['extra time', shown(transport?.extra_minutes ?? null), shown(input.extra_minutes)]);
       if (input.segments !== undefined) fields.push(['route', route(transport), route(input as unknown as TransportOption)]);
       if (input.transit_nights !== undefined) fields.push(['nights on the way', shown(transport?.transit_nights), shown(input.transit_nights)]);
       if (input.split_percent !== undefined) fields.push(['split', shown(transport?.split_percent), shown(input.split_percent)]);

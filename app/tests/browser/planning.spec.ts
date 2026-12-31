@@ -47,6 +47,23 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await addStop(page, 'Tokyo', 'Japan');
   await addStop(page, 'Kyoto', 'Japan');
   const tokyo = page.getByRole('listitem', { name: 'Stop 1, Tokyo' });
+  // The app filled in what they cost with its own estimates. Blank them, and have them filled again.
+  for (const name of ['Tokyo', 'Kyoto']) {
+    const stop = page.getByRole('listitem', { name: new RegExp(`, ${name}$`) });
+    await stop.getByRole('button', { name: /^~.* a day each$/ }).click();
+    await fill(page, "Per person, per night (empty for the plan's daily spend)", '');
+    await submit(page, 'Save');
+    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await press(page, 'Place and rate');
+    await fill(page, 'Stay, per night for everyone', '');
+    await submit(page, 'Save');
+    await expect(stop.getByText('Nightly rate missing')).toBeVisible();
+    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  }
+  await press(page, "Estimate what's missing");
+  await expect(tokyo.getByRole('button', { name: /^~.* a day each$/ })).toBeVisible();
+  await press(page, 'Undo');
+  await expect(tokyo.getByRole('button', { name: 'No daily spend' })).toBeVisible();
   await press(page, 'One night more in Tokyo');
   await expect(tokyo.getByLabel('Nights in Tokyo')).toHaveText('2 nights');
 
@@ -88,7 +105,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   const leg = page.getByRole('listitem', { name: 'Leg 2, Kyoto to Tokyo' });
   await leg.getByRole('button', { name: /^Kyoto to Tokyo/ }).click();
   await press(page, 'Add a way to get there');
-  await fill(page, 'Door to door, hours', '3');
+  await fill(page, 'On board, hours', '3');
   await fill(page, 'Price per person', '120');
   await submit(page, 'Add');
   await expect(leg.getByRole('radio', { name: /Train, 3 h, \$120 each/ })).toBeChecked();
@@ -102,6 +119,12 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await saved('leg.update');
   await press(page, 'Remove Train, 3 h, $130 each');
   await saved('transport.remove');
+
+  await press(page, 'Set when you leave home');
+  await fill(page, 'Leave home at', '11:00');
+  await fill(page, 'Get home at', '18:00');
+  await submit(page, 'Save');
+  await expect(page.getByText('Home · leave at 11:00')).toBeVisible();
 
   // Tickets, costs and daily spend.
   await press(page, 'Add a ticket');
@@ -205,6 +228,13 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   const all = (await app.get('/api/actions')).map((a: any) => a.name);
   const later = /^feedback\.|^place\.(set|remove)_photo$/;
   expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
+});
+
+test('DATA-9: the empty trip list says no backup is needed to start', async ({ page, app }) => {
+  await page.goto(app.url);
+  await expect(page.getByText('No trips yet. Choose New trip to start one, or New trip from a conversation to bring in a Gemini chat. Import a backup is only for a trip you saved earlier with Export.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import a backup' })).toBeVisible();
+  await expect(page.getByText(/trip file/i)).toHaveCount(0);
 });
 
 test('PLAN-1: the home screen lists each trip with its options, nights and total', async ({ page, app }) => {

@@ -16,6 +16,7 @@ How a trip is put together: a trip has options (A, B, …) being weighed. Each o
 - The user can put back what you removed or replaced, in the planner. You cannot.
 - Make only the changes asked for. Give the same "ask" label to every change you make for one request, so the user can undo them together.
 - Never work out totals, dates or travel time yourself. Report the figures the app returns.
+- Each summary's "time" divides the whole trip into travelling, awake in places and asleep. Use it when the user weighs routes or options. Travel times are door to door: for a flight include getting to and from the airport, checking in and waiting, and give that part as "extra_minutes".
 - When you build or change a plan, give every price, nightly rate, duration and daily spend a figure, with a rough estimate when you have nothing better. "missing_figures" in get_trip lists what has none. Fill all of them.
 - The app fills blank prices with rough estimates of its own, marked "made_by": "app" in "provenance". Treat them as placeholders, never as research. When asked to fill in or improve the budget, replace them with researched figures: stays and long flights first, then the rest.
 - Daily spend (food, local transport, shopping) belongs to each stop. When the user says how they will live somewhere, such as making breakfast and eating out once, eating out all the time, or an all-inclusive resort, set that living style with stop_set_daily_spend. Give an amount instead when you have researched one.
@@ -37,7 +38,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'place.remove': 'Remove a place that nothing uses.',
   'place.set_photo': 'Set the picture of a place.',
   'place.remove_photo': 'Remove the picture of a place.',
-  'transport.add': 'Shortlist a way to get from one place to another, as segments of flight, train, bus, car or boat between place ids, with door-to-door minutes and price per person.',
+  'transport.add': 'Shortlist a way to get from one place to another, as segments of flight, train, bus, car or boat between place ids, with door-to-door minutes, how many of them are extra time, and price per person.',
   'transport.update': 'Change a shortlisted way of getting somewhere. Draft legs that chose it follow.',
   'transport.remove': 'Remove a shortlisted way of getting somewhere.',
   'note.add': 'Add a note to the trip, such as research, with any links in the text.',
@@ -58,6 +59,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'plan.set_daily_spend': 'Set daily spending money per person per night for every stop without its own.',
   'stop.set_daily_spend': 'Set daily spending money per person per night at one stop: an amount, or a living style that the app estimates from. "one_meal" is self-made breakfast and lunch and dinner out, "eat_out" is every meal out, "splurge" is expensive places, "all_inclusive" is meals already paid for.',
   'plan.fill_estimates': 'Fill every blank price with the app\'s own rough estimate. It replaces nothing. Better to research a figure yourself.',
+  'plan.set_times': 'Set or clear the local times of leaving home and getting home, so the whole trip is timed exactly.',
   'stop.note_add': 'Add a note at a stop, such as research about the place, with any links in the text.',
   'stop.note_update': 'Change a note at a stop.',
   'stop.note_remove': 'Remove a note at a stop.',

@@ -1,6 +1,8 @@
 # 0011 When to go
 
-Status: Draft
+Status: Approved
+
+Not built yet: WHEN-1, WHEN-2, WHEN-3, WHEN-4, WHEN-5, WHEN-6, WHEN-7, WHEN-8, WHEN-9, WHEN-10, WHEN-11, WHEN-12, WHEN-13, WHEN-14, WHEN-15, WHEN-16, WHEN-17
 
 ## Goal
 
@@ -13,6 +15,10 @@ in peak season, or built around an event on a fixed date and shifted only a few 
 
 Everything here about weather is an average of past years, not a forecast. Crowd and cost levels are
 estimates.
+
+On 31 December 2026 the owner approved this spec, including what it marks as proposed, and said:
+place locations may be sent to the lookup services; the weather limits are about right, and the fewer
+wet days the better; rough crowd estimates by month from general travel information are good enough.
 
 ## Terms
 
@@ -153,7 +159,9 @@ entries it overlaps, then:
 
 Each night takes the conditions of the month it falls in, so a stop can span two. Nights in transit
 are not counted. Fair, moderate and mid are shown but are neither for nor against. Unknown nights and
-places not checked are listed. The order of stops matters: moving a stop changes its dates, and so
+places not checked are listed. Also shown is the number of wet days to expect on the nights with known
+weather: each night adds its month's wet days divided by the days in that month, and the sum is
+rounded to one decimal. Fewer is better. The order of stops matters: moving a stop changes its dates, and so
 what is shown.
 
 - **Accept:** Europe version 2 leaving 2027-05-14 and 2027-09-10 gives the stops and lists in
@@ -247,9 +255,20 @@ travellers read those sites and record what they need.
 - **Accept:** an entry sourced from a link shows that link, after export and import too.
 - **Accept:** the only outside addresses added to the app's code for this spec are the four above.
 
-## Changes to other specs on approval
+### WHEN-17 Rough figures are enough [Decided]
 
-The same pull request that approves this spec makes these:
+Crowd and cost levels are a rough guide. Any level the user did not type is shown as rough. When the
+assistant fills a trip in, it gives a crowd level and a cost level to each month of each stay, from
+general travel knowledge when it has nothing better, marked `estimate`.
+
+- **Accept:** a level from the assistant or a lookup shows as rough, and one typed by the user does
+  not.
+- **Accept:** reading a period as the assistant names each place and month with no crowd or cost
+  level.
+
+## Changes to other specs
+
+Made with the approval:
 
 | Spec | Change |
 | --- | --- |
@@ -261,13 +280,6 @@ The same pull request that approves this spec makes these:
 
 The design system needs a period grid and a pros and cons list before these screens are built
 ([PLAT-6](0001-platform.md)).
-
-## Open questions
-
-- Is it acceptable to send place locations to the four services when a lookup is asked for?
-- Outside Europe, crowd levels are typed or researched. Is that enough, or should Thrill Data or
-  Queue-Times be asked for permission to use theirs?
-- Do the weather limits in WHEN-2 match what the two of you find comfortable?
 
 ## Not included
 

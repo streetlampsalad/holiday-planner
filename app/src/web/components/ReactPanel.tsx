@@ -19,9 +19,11 @@ interface Props {
   /** The trip's feedback, including what has been given during this presentation. */
   history: Feedback[];
   onSaved(item: Feedback): void;
+  /** Part of the page, as on the remote, not floating over a presentation. */
+  inline?: boolean;
 }
 
-export function ReactPanel({ trip, version, travellers, subjects, traveller, onTraveller, history, onSaved }: Props) {
+export function ReactPanel({ trip, version, travellers, subjects, traveller, onTraveller, history, onSaved, inline }: Props) {
   const [picked, setPicked] = useState(0);
   const [note, setNote] = useState('');
   const [status, setStatus] = useState('');
@@ -47,7 +49,7 @@ export function ReactPanel({ trip, version, travellers, subjects, traveller, onT
   };
 
   return (
-    <form className="present__react hp-card" aria-label={`What you think of ${subject.name}`} onSubmit={(e) => { e.preventDefault(); if (note.trim()) void save(); }}>
+    <form className={`${inline ? 'remote__react' : 'present__react'} hp-card`} aria-label={`What you think of ${subject.name}`} onSubmit={(e) => { e.preventDefault(); if (note.trim()) void save(); }}>
       <div className="hp-segmented" role="group" aria-label="Who is this">
         {travellers.map((t) => <button type="button" key={t} aria-pressed={t === traveller} onClick={() => { onTraveller(t); setStatus(''); }}>{t}</button>)}
       </div>

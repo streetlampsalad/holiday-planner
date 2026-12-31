@@ -7,6 +7,7 @@ export const name = z.string().trim().min(1, 'cannot be empty').max(200);
 export const money = z.number().min(0, 'must be 0 or more').max(1e9);
 export const nights = z.number().int('must be a whole number').min(0, 'must be 0 or more').max(1000);
 export const minutes = z.number().int('must be a whole number').min(0, 'must be 0 or more').max(100_000);
+export const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be a time of day such as 11:00');
 export const position = z.number().int().min(1, 'must be 1 or more');
 export const halfDays = z.number().min(0, 'cannot be negative').max(1000).refine((d) => (d * 2) % 1 === 0, 'must be a multiple of 0.5');
 export const split = z.array(z.number().min(0).max(100)).min(1);
@@ -47,6 +48,7 @@ const activity = z.strictObject({
 });
 const legFields = {
   duration_minutes: minutes.nullable(),
+  extra_minutes: minutes.optional(),
   price_per_person: money.nullable(),
   ...priced,
   segments: z.array(segment),
@@ -85,6 +87,8 @@ const version = z.strictObject({
   daily_spend_per_person: money.nullable(),
   ...ownDailySpend,
   daily_spend_provenance: provenance.optional(),
+  leave_home_at: clock.optional(),
+  get_home_at: clock.optional(),
   tickets: z.array(ticket),
   cost_items: z.array(costItem),
   stops: z.array(stop),

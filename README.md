@@ -20,7 +20,7 @@ Then open <http://localhost:8080>. The first start takes a few minutes while it 
 | Run every check | `docker compose run --rm --build verify` |
 
 Your trips are kept in a Docker volume on this computer, and survive stops and updates. `docker compose
-down -v` deletes them. To back a trip up, open it and choose **Export**; **Import a file** on the home
+down -v` deletes them. To back a trip up, open it and choose **Export**; **Import a backup** on the home
 page brings it back.
 
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
@@ -105,6 +105,12 @@ device at home" and scan the code. If Windows asks whether Docker may accept con
 private networks. Only presenting and feedback are offered to other devices, and only with that link.
 If the computer's address changes, update `.env`; the app does not start with an address the computer
 does not have.
+
+### Show it on the TV, with your phone as the remote
+
+The same panel shows a short TV address. Open it in the TV's web browser and bookmark it. Then scan
+the code with your phone and press **Show on the TV**. The TV follows your phone: next, back, play the
+route and stop, with reactions on the phone too. Casting from the phone is not built yet.
 
 ## Test casting to the TV
 
