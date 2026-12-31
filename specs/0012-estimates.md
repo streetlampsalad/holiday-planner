@@ -69,7 +69,7 @@ restaurant price for the other two meals. The quarter is an assumption.
 - **Accept:** the places in [cost-estimates.json](fixtures/cost-estimates.json) give the daily spend
   for each style in [cost-estimates.expected.json](fixtures/cost-estimates.expected.json).
 - **Accept:** turning an estimate of 150 up one step gives a typed 160 and removes its mark.
-- **Accept:** a style, a step up and a step down each take one press from the plan.
+- **Accept:** with a stop open in the plan, a style, a step up and a step down each take one press.
 
 ### EST-3 Blank figures are estimated [Decided]
 
@@ -166,9 +166,11 @@ improve the budget it knows what to research first. An app estimate is not a mis
 
 ## Screens
 
-Each stop in the plan grid shows its daily spend, its style and the steps up and down. The totals show
-how many figures are estimates and offer "Estimate what's missing" when some are missing. Elements come
-from the [design system](../design-system/README.md).
+Each stop in the plan grid shows its daily spend on the line under its name. Opening the stop shows what
+it is based on, the styles and the steps up and down. Those are not on every row, so that the whole
+route still fits on the screen ([UX-4](0010-look-and-feel.md)). The totals show how many figures are
+estimates and offer "Estimate what's missing" when some are missing. Elements come from the
+[design system](../design-system/README.md).
 
 ## Not included
 
