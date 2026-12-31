@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { Conversations } from '../components/Conversations.tsx';
+import { FeedbackList } from '../components/Feedback.tsx';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
 import { PresentButton } from '../components/Present.tsx';
@@ -122,7 +123,7 @@ export function TripPage({ id }: { id: string }) {
       <div className="row row--between">
         <h1>{trip.name}</h1>
         <div className="row">
-          <PresentButton trip={trip} />
+          <PresentButton trip={trip} onLeave={() => void reload()} />
           <a className="hp-button" href={`/api/trips/${id}/export`} download>Export</a>
           <button type="button" className="hp-button" onClick={() => setForm(settings)}>Trip settings</button>
         </div>
@@ -178,6 +179,7 @@ export function TripPage({ id }: { id: string }) {
           </ul>
           <div><button type="button" className="hp-button hp-button--compact" onClick={() => setForm(placeForm(null))}><Icon name="plus" />Add a place</button></div>
         </section>
+        <FeedbackList trip={trip} openForm={setForm} send={send} run={run} />
         <section className="hp-card" aria-label="Trip notes">
           <h2>Notes</h2>
           <ul className="plain stack">

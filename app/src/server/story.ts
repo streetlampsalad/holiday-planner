@@ -1,4 +1,5 @@
 // The screens of a presentation (specs/0009, SHOW-2). The presentation draws only this.
+import { shownFeedback } from '../core/feedback.ts';
 import { stopActivities } from '../core/activities.ts';
 import { summarise } from '../core/calc.ts';
 import { compare } from '../core/compare.ts';
@@ -138,7 +139,7 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
         }
       : {}),
   };
-  const open = trip.feedback.filter((f) => !f.done);
+  const open = shownFeedback(trip.feedback).filter((f) => !f.done);
   const about = (on: Feedback['on']) =>
     on.kind === 'place' ? nameOf(on.id!) : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? trip.name) : trip.name;
   const wrapUp: WrapUpScreen = {

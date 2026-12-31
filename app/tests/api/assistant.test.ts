@@ -230,3 +230,9 @@ test('AI-8: the command in the README starts the connection in the app\'s contai
   expect(existsSync(root('app/src/mcp/main.ts'))).toBe(true);
   expect(server.env).toBeUndefined();
 });
+
+test('SHOW-10: a scripted assistant reads the feedback for a trip, with who gave it', async () => {
+  const id = await europe();
+  await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'trip' }, note: 'What about Siena?' });
+  expect((await tool('get_trip', { trip: id })).feedback).toMatchObject([{ traveller: 'Traveller B', note: 'What about Siena?' }]);
+});
