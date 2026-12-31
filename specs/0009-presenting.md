@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-12, SHOW-15, SHOW-19
+Not built yet: SHOW-12, SHOW-15, SHOW-20
 
 ## Goal
 
@@ -290,17 +290,31 @@ SHOW-18.
 - **Accept (person):** the owner steps through a presentation on their TV and finds the movement
   smooth and worth watching.
 
-## The 4K presentation (plan)
+### SHOW-20 The 4K presentation [Decided]
 
-This is the plan, not yet a requirement. The TV shows a page of the app's own that plays video
-(SHOW-17), and the phone stays the remote, with the same reactions. Each step of a screen (SHOW-19)
-is a short 3840×2160 video that ends on its last picture. The computer records them from the same
-page a browser shows, when a version is saved, and keeps them, so presenting rarely waits. As a
-guide, 2 seconds of video took about 10 seconds to record on the machine it was tried on. "Cast to
-TV" lists the screens by name (SHOW-12). Casting the TV page, which moves live and is drawn at up to
-1080p, remains if the videos will not play or are not ready. So that nothing still sits on an OLED
-screen for long, a step left untouched for 5 minutes gives way to black, and the next press brings it
-back.
+A presentation cast to the TV (SHOW-12) is shown in full 4K where the screen can. Each step of a
+screen (SHOW-19) is a 3840×2160 video of that step being built, which stays on its last picture. The
+computer makes the videos from the same page a browser shows, when a version is saved or first asked
+for, and keeps them until what they show changes. The TV plays them in a page of the app's own
+(SHOW-17), with no player's controls, and the phone stays the remote, with the same reactions
+(SHOW-8). While a step's video is not ready, or the screen will not play it, the TV shows that step as
+the live page, drawn at up to 1080p, and the remote says so. So that nothing still sits on an OLED
+screen for long, the TV page, playing video or live, goes black after 5 minutes without a press, and
+the next press brings the step back.
+
+- **Accept:** for Europe version 2, every step of every screen gets a 3840×2160 video, at most 2
+  seconds long, whose last picture looks the same as the page's picture of that step, allowing for
+  what video compression loses.
+- **Accept:** a change to a trip that changes what one screen says makes that screen's videos again,
+  and leaves the others.
+- **Accept:** with a browser window as the TV, next on the remote plays the next step's video. With
+  that video not ready, the TV shows the step as the live page and the remote says so.
+- **Accept:** with nothing pressed for the idle time, which a test can shorten, the TV page is black,
+  and next brings the step back.
+- **Accept (person):** the owner steps through a presentation on their TV, sees it sharp and waits for
+  nothing they mind.
+
+As a guide, 2 seconds of video took about 10 seconds to make on the machine it was tried on.
 
 ## Screens
 
@@ -339,8 +353,8 @@ Only the owner can decide to pay the US$5, and is asked when the build reaches i
 1920×1080 on an Android TV device such as the Shield
 ([Google](https://developers.google.com/cast/docs/caf_receiver_features)). The 4K TV enlarges it, so
 casting a page cannot give 4K. Cast media pictures are limited to 720p
-([Google](https://developers.google.com/cast/docs/media)). A 4K route would be cast video or a
-computer plugged into the TV. Neither has been tried here.
+([Google](https://developers.google.com/cast/docs/media)). Video is not held to those limits, so 4K is
+reached by playing video (SHOW-20).
 
 **Found so far** (31 December 2026):
 
