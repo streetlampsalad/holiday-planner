@@ -1,0 +1,22 @@
+[
+ {"step": "add", "actions": [
+  {"action": "activity.add", "stop": 1, "name": "Venice Beach", "days": 0.5},
+  {"action": "activity.add", "stop": 1, "name": "Universal Studios", "price": 150, "currency": "USD", "rate_to_trip_currency": 1.5},
+  {"action": "activity.add", "stop": 2, "name": "Disneyland", "price": 170.25, "currency": "USD", "rate_to_trip_currency": 1.523},
+  {"action": "activity.add", "stop": 2, "name": "Baseball game", "days": 0.5, "price": 90, "per_person": false, "split_percent": [100, 0]},
+  {"action": "activity.add", "stop": 5, "name": "Two day hike", "days": 2, "price": 35.5}
+ ]},
+ {"step": "fewer nights", "actions": [
+  {"action": "stop.update", "stop": 2, "nights": 0}
+ ]},
+ {"step": "stop removed", "actions": [
+  {"action": "stop.remove", "stop": 2}
+ ]},
+ {"step": "price cleared", "actions": [
+  {"action": "activity.update", "stop": 1, "activity": 2, "price": null}
+ ]},
+ {"step": "compare", "compare_with": "add", "actions": [
+  {"action": "activity.update", "stop": 2, "activity": 1, "price": 180},
+  {"action": "activity.add", "stop": 1, "name": "Beach day", "price": 40}
+ ]}
+]
