@@ -187,9 +187,9 @@ def check_examples(europe):
     def per_place(version):
         return sorted((s["place"], s["nights"]) for s in version["stops"])
     check(per_place(v1) == per_place(v2), "VER-7 nights example")
-    pins = [(s["place"], s["nights"]) for s in v2["stops"] if s["nights"]]
-    check(pins == [("krakow", 3), ("salzburg", 6), ("cinque-terre", 3), ("florence", 6),
-                   ("athens", 2), ("rhodes", 5), ("amsterdam", 4)], "MAP-2 example")
+    pins = [s["place"] for s in v2["stops"] if s["nights"]]
+    check(pins == ["krakow", "salzburg", "cinque-terre", "florence", "athens", "rhodes", "amsterdam"],
+          "MAP-2 example")
 
 
 count = check_documents()

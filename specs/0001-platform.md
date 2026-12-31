@@ -59,6 +59,11 @@ design system lacks something, it is added there first.
 - **Accept (person):** the owner approves reference screenshots of each screen once. Later runs
   compare against them and fail on a difference.
 
+## Open question
+
+PLAT-2 assumes the app is only opened on the computer running it. Does the second traveller need it
+from another computer on the home network?
+
 ## Proposed technology [Proposed]
 
 Not yet agreed. Change freely before approval.

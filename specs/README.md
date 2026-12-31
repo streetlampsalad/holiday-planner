@@ -20,6 +20,8 @@ Look and feel (colours, type, spacing, components, how each transport mode is dr
 - **Draft**: under review. No app code is written against it.
 - **Approved**: the owner has said so. A pull request that changes the status records it.
 
+Merging a draft does not approve it.
+
 ## Requirements
 
 Each requirement has an ID (for example `VER-3`), a tag and one or more **Accept** lines.
