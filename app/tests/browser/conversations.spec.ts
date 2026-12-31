@@ -5,6 +5,7 @@ test('AI-6: an uploaded file is kept with the trip and can be read', async ({ pa
   const id = await app.load('europe-2026.json');
   await page.goto(`${app.url}/#/trip/${id}`);
   const research = page.getByRole('region', { name: 'Conversations and research' });
+  await page.getByRole('tab', { name: 'Conversations and research' }).click();
   await page.getByLabel('Conversation file').setInputFiles('../specs/fixtures/sample-conversation.md');
   await expect(research.getByRole('listitem', { name: 'sample-conversation' })).toBeVisible();
   await research.getByRole('button', { name: 'Read' }).click();
@@ -15,6 +16,7 @@ test('AI-9: a link that is not a Gemini share link is refused on screen with not
   const id = await app.load('europe-2026.json');
   await page.goto(`${app.url}/#/trip/${id}`);
   const research = page.getByRole('region', { name: 'Conversations and research' });
+  await page.getByRole('tab', { name: 'Conversations and research' }).click();
   await research.getByRole('button', { name: 'Gemini link' }).click();
   await page.getByRole('dialog').getByLabel('Gemini share link').fill('https://example.com/chat');
   await page.getByRole('dialog').getByRole('button', { name: 'Read the link' }).click();

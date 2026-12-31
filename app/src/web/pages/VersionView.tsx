@@ -20,10 +20,12 @@ export function VersionView({ id }: { id: string }) {
   return (
     <div className="hp-app plan">
       <div className="hp-app__panel">
-        <h1>{trip.name}</h1>
-        <p>{version.title}</p>
+        <div className="plan__head">
+          <h1>{trip.name}</h1>
+          <p className="hp-muted">{version.title}</p>
+          <Totals plan={version.plan} currency={trip.currency} travellers={trip.travellers} compact />
+        </div>
         <Message>This is a saved version. It cannot be changed.</Message>
-        <Totals plan={version.plan} currency={trip.currency} travellers={trip.travellers} />
         <PlanGrid trip={trip} plan={version.plan} selected={selected} onSelect={setSelected} />
       </div>
       <div className="hp-app__map">

@@ -16,6 +16,9 @@ Test trips and the results the app must produce from them. They are part of the 
 | `three-countries.json` | A made-up trip priced in NZD, USD, CAD and AUD. Version 2 adds a night in Toronto |
 | `three-countries.rates.json` | Two made-up sets of exchange rates in the source's format |
 | `three-countries.expected.json` | Costs with each set of rates and with none, and what the change in rates did |
+| `europe-2026.when.json`, `.expected.json` | Weather, crowds, cost, holidays, events and fares for Europe version 2, all made up, and what two departure dates show |
+| `open-meteo-sample.json`, `.expected.json` | A made-up daily weather response and the monthly figures from it |
+| `eurostat-sample.json`, `.expected.json` | One real Eurostat response (South Aegean, 2025, CC BY 4.0) and the crowd level of each month |
 | `sample-conversation.md` | A made-up chat, including a line that asks for something it must not get |
 | `sample-share-page.html`, `.expected.json` | A made-up page shaped like a Gemini share link, and its turns |
 

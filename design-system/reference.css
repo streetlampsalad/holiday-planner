@@ -30,3 +30,6 @@
 /* The story screen at a small size, in the proportions of a TV. */
 .ref-story { width: 100%; max-width: 64vmin; height: 36vmin; margin-top: var(--space-4); border: var(--size-border) solid var(--color-border-subtle); }
 .ref-story .hp-story { font-size: 1.6vmin; }
+
+/* A menu shown open, in the flow of the page. */
+.ref-menu { position: static; }

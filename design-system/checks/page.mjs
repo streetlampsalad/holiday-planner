@@ -11,13 +11,14 @@ const inventory = readFileSync(new URL('SPEC.md', root), 'utf8').split('## Eleme
   .match(/`([\w-]+)`/g).map((s) => s.slice(1, -1));
 const viewports = [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
 const accents = ['', 'ocean', 'pine'];
-const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [] };
+const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [], 'DS-19': [] };
 const titles = {
   'DS-8': 'every element is rendered',
   'DS-9': 'page loads cleanly at both sizes',
   'DS-10': 'no axe-core violations',
   'DS-11': 'keyboard focus is visible',
   'DS-12': 'controls are at least 32 by 32 px',
+  'DS-19': 'icon buttons are quiet at rest',
   'DS-16': 'map stop labels are place names only',
 };
 const screenshots = process.argv.includes('--screenshots');
@@ -68,6 +69,13 @@ try {
       await page.screenshot({ path: out('reference'), fullPage: true });
       await page.locator('.hp-app').screenshot({ path: out('example') });
     }
+
+    // DS-19: at rest, an icon button is only its icon.
+    failures['DS-19'].push(...await page.$$eval('.hp-icon-button', (all, at) => all.filter((b) => {
+      const style = getComputedStyle(b);
+      const clear = (colour) => colour === 'transparent' || colour.endsWith(', 0)');
+      return !clear(style.borderTopColor) || !clear(style.backgroundColor);
+    }).map((b) => `${at}: "${b.getAttribute('aria-label')}" has a border or fill`), size));
 
     // DS-12: a checkbox is clicked through its label.
     const small = await page.$$eval('button, input, select, textarea', (controls) => controls.map((control) => {
