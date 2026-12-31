@@ -90,7 +90,8 @@ figures. Fraunces and Newsreader were tried for headings and set aside as more d
 
 Presentation screens are read from across a room, so their type follows the screen's height and not
 the styles above. The smallest text is 1/36 of the height (60 pixels on a 3840×2160 picture), body
-text about 1/27 and a screen's title at least 1/12. [SHOW-18](../specs/0009-presenting.md) is the
+text about 1/27 and a screen's title at least 1/12. On a highlight's card, which leaves the photo to
+be seen, the name is at least 1/18. [SHOW-18](../specs/0009-presenting.md) is the
 requirement, tested in the app.
 
 ## Photos
