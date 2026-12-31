@@ -14,7 +14,7 @@ const server = createApp(store, {
   presentBind: process.env.PRESENT_BIND,
   presentPort: Number(process.env.PRESENT_PORT || 8081),
 });
-const presenting = createPresentingApp(store, server.announce);
+const presenting = createPresentingApp(store, server);
 server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`Holiday Planner is on port ${port}`));
 // Inside Docker this is always 8081, and PRESENT_PORT is where it is published.
 const presentListen = Number(process.env.PRESENT_LISTEN || 8081);

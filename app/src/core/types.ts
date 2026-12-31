@@ -59,7 +59,10 @@ export interface Segment {
 }
 export interface Leg extends Payable {
   transit_nights: number;
+  /** Door to door. */
   duration_minutes: number | null;
+  /** The part of it spent getting to and from the station or airport and waiting (TIME-4). */
+  extra_minutes?: number;
   price_per_person: number | null;
   segments: Segment[];
   ticket?: string;
@@ -99,6 +102,9 @@ export interface Plan {
   daily_spend_currency?: string;
   daily_spend_rate_to_trip_currency?: number;
   daily_spend_provenance?: Provenance;
+  /** Local times at home, such as 11:00 (TIME-2). */
+  leave_home_at?: string;
+  get_home_at?: string;
   tickets: Ticket[];
   cost_items: CostItem[];
   stops: Stop[];
@@ -115,7 +121,10 @@ export interface TransportOption extends Priced {
   from: string;
   to: string;
   transit_nights: number;
+  /** Door to door. */
   duration_minutes: number | null;
+  /** The part of it spent getting to and from the station or airport and waiting (TIME-4). */
+  extra_minutes?: number;
   price_per_person: number | null;
   segments: Segment[];
   split_percent?: number[];

@@ -7,7 +7,8 @@ import type { Outline } from '../../present/map.ts';
 import { createPresentation, type Position, type Presentation } from '../../present/render.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
-import { ReactPanel, type Subject } from './ReactPanel.tsx';
+import { ReactPanel } from './ReactPanel.tsx';
+import { subjectsOf } from './subjects.ts';
 import { IconButton } from './ui.tsx';
 
 export interface Choice {
@@ -101,19 +102,7 @@ export function Presenting({ choice, feedback, onLeave }: { choice: Choice; feed
     };
   }, []);
 
-  // What the screen being shown is about, if it is something to react to (SHOW-8).
-  const subjects: Subject[] = [];
-  if (story && position?.kind === 'stop') {
-    subjects.push({ on: { kind: 'place', id: position.place }, name: position.title ?? 'This stop' });
-  } else if (story && position?.kind === 'comparison') {
-    const compared = story.screens.find((s) => s.screen === 'comparison');
-    [choice.version, ...choice.others].forEach((id, i) => {
-      const label = id.split('.')[1];
-      if (!subjects.some((s) => s.on.id === label)) subjects.push({ on: { kind: 'option', id: label }, name: compared?.columns[i]?.name ?? label });
-    });
-  } else if (position?.kind === 'wrap_up') {
-    subjects.push({ on: { kind: 'trip' }, name: 'the whole trip' });
-  }
+  const subjects = story && position ? subjectsOf(story, choice, position.screen) : [];
   const screenNumber = position?.screen;
   useEffect(() => setReacting(false), [screenNumber]);
   const saved = (item: Feedback) => {

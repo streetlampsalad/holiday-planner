@@ -6,8 +6,9 @@ import { listRemoved, putBack } from './actions/removed.ts';
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
-import { changePresentCode, presentCode } from './present-app.ts';
+import { changePresentCode, presentCode, tvCode } from './present-app.ts';
 import { priced, pricedTrip, readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
 import { keepRates, type RateSource } from './rates.ts';
 import type { Store } from './store.ts';
@@ -28,7 +29,9 @@ export function createApp(store: Store, settings: Settings) {
   const listeners = new Set<ServerResponse>();
   const getTrip = (id: string) => pricedTrip(store, id);
 
+  const shows = createShows();
   const announce = (trip: string | null | undefined) => {
+    shows.touch();
     for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip })}\n\n`);
   };
   // Open screens read their prices again when new rates arrive.
@@ -41,7 +44,7 @@ export function createApp(store: Store, settings: Settings) {
   /** How another device at home opens a presentation (SHOW-7). */
   const sharing = () => {
     const address = (settings.presentBind ?? '').trim();
-    return { code: presentCode(store), address: isHomeAddress(address) ? address : null, port: settings.presentPort ?? 8081 };
+    return { code: presentCode(store), tv: tvCode(store), address: isHomeAddress(address) ? address : null, port: settings.presentPort ?? 8081 };
   };
 
   async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
@@ -70,9 +73,13 @@ export function createApp(store: Store, settings: Settings) {
     if (req.method === 'POST' && first === 'present' && second === 'code') {
       await readBody(req);
       changePresentCode(store);
+      shows.disconnect();
       return send(res, 200, sharing());
     }
+    // This computer as the remote for the TV (SHOW-12).
+    if (req.method === 'POST' && first === 'show' && !second) return setShow(req, res, store, shows);
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
+    if (first === 'show') return second === 'events' ? void shows.watch(req, res) : send(res, 200, shows.state);
     if (first === 'present' && !second) return send(res, 200, sharing());
 
     if (first === 'health') return send(res, 200, { ok: true });
@@ -139,6 +146,9 @@ export function createApp(store: Store, settings: Settings) {
       }
     })();
   });
-  server.on('close', () => listeners.forEach((l) => l.end()));
-  return Object.assign(server, { announce });
+  server.on('close', () => {
+    listeners.forEach((l) => l.end());
+    shows.disconnect();
+  });
+  return Object.assign(server, { announce, shows });
 }

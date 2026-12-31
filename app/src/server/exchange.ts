@@ -12,6 +12,7 @@ export function transportValues(leg: Leg | TransportOption | Values): Values {
   return clone({
     transit_nights: leg.transit_nights,
     duration_minutes: leg.duration_minutes,
+    ...(leg.extra_minutes === undefined ? {} : { extra_minutes: leg.extra_minutes }),
     price_per_person: leg.price_per_person,
     ...(leg.currency ? { currency: leg.currency } : {}),
     ...(leg.rate_to_trip_currency ? { rate_to_trip_currency: leg.rate_to_trip_currency } : {}),
@@ -21,6 +22,13 @@ export function transportValues(leg: Leg | TransportOption | Values): Values {
   });
 }
 export const sameTransport = (a: Leg | TransportOption, b: Leg | TransportOption) => JSON.stringify(transportValues(a)) === JSON.stringify(transportValues(b));
+
+/** Extra time is a part of the door-to-door time (TIME-4). */
+export function extraProblem({ duration_minutes, extra_minutes }: Pick<Leg, 'duration_minutes' | 'extra_minutes'>): string | null {
+  if (extra_minutes === undefined) return null;
+  if (duration_minutes === null) return 'Extra time needs a door-to-door time';
+  return extra_minutes > duration_minutes ? 'Extra time is part of the door-to-door time, so it cannot be longer' : null;
+}
 
 export const nextId = (prefix: string, taken: { id?: string }[]) => {
   let n = taken.length + 1;
@@ -72,6 +80,8 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
       if (i && leg.segments[i - 1].to !== segment.from) bad(where, 'segments do not join');
     });
     badSplit(where, leg.split_percent);
+    const extra = extraProblem(leg);
+    if (extra) bad(where, extra);
     for (const value of [leg.duration_minutes, leg.price_per_person]) if (value !== null && leg.segments.length === 0) bad(where, 'has figures but no segments');
   };
 

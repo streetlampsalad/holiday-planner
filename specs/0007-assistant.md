@@ -50,7 +50,8 @@ still asks first. The Claude desktop app's own permission prompts are a setting 
 ### AI-11 What the assistant removes can be brought back [Proposed]
 
 A trip it deletes, unsaved changes it discards or undoes, and anything it removes or replaces outside a
-draft are kept. The user puts them back from a list in the app. If the thing has changed again since,
+draft are kept, including the conditions, dated entries and flight prices of
+[0011](0011-when-to-go.md). The user puts them back from a list in the app. If the thing has changed again since,
 the app says so before overwriting it. The assistant can neither put back nor empty the list.
 
 - **Accept:** after an assistant `trip.delete`, `draft.discard`, `transport.update` and `note.remove`,

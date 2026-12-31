@@ -4,9 +4,9 @@ import { splitProblem } from '../../core/calc.ts';
 import { chain, relink } from '../../core/chain.ts';
 import { emptyLeg, emptyPlan, type Leg, type Plan, type Priced, type TransportOption, type Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
-import { nextId, transportValues } from '../exchange.ts';
+import { extraProblem, nextId, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { addPlace, at, changeFigure, getOption, getPlace, placeRef, pricedShape, resolvePlace, reworksPrice, setPrice, type Ctx } from './context.ts';
+import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setPrice, type Ctx } from './context.ts';
 
 export interface TripAction {
   input: z.ZodObject;
@@ -105,10 +105,11 @@ function followTransport(trip: Trip, id: string, apply: (leg: Leg) => void) {
 }
 
 /** What a leg may or may not take from the option it chose. */
-const TRANSPORT_EXTRAS = ['split_percent', 'provenance', 'currency', 'rate_to_trip_currency'] as const;
+const TRANSPORT_EXTRAS = ['split_percent', 'provenance', 'extra_minutes', 'currency', 'rate_to_trip_currency'] as const;
 
 const transportShape = {
-  duration_minutes: s.minutes.nullable().optional(),
+  duration_minutes: s.minutes.nullable().optional().describe('Door to door, in minutes really spent, not the difference between local clock times'),
+  extra_minutes: s.minutes.nullable().optional().describe('How much of duration_minutes goes on getting to and from the station or airport, checking in and waiting. 0 means none'),
   price_per_person: s.money.nullable().optional(),
   ...pricedShape,
   segments: z.array(s.segment).min(1).optional(),
@@ -141,6 +142,10 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
       target.split_percent = input.split_percent;
     }
   }
+  // Extra time is as sure as the duration it is part of, so a typed one stays too (TIME-4, AI-12).
+  if (input.extra_minutes !== undefined) keepTyped(ctx, target.provenance?.duration_minutes, target.extra_minutes, input.extra_minutes !== target.extra_minutes, 'the extra time');
+  if (input.extra_minutes === null || (input.extra_minutes === undefined && input.duration_minutes === null)) delete target.extra_minutes;
+  else if (input.extra_minutes !== undefined) target.extra_minutes = input.extra_minutes;
   if (input.duration_minutes !== undefined) changeFigure(ctx, target, 'duration_minutes', input.duration_minutes, input);
   setPrice(ctx, trip, target, 'price_per_person', input.price_per_person, input);
   for (const field of ['duration_minutes', 'price_per_person'] as const) {
@@ -152,6 +157,8 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
       target.provenance = { ...target.provenance, [field]: { ...current, ...(input.source !== undefined ? { source: input.source } : {}), ...(input.checked_on ? { checked_on: input.checked_on } : {}) } };
     }
   }
+  const extra = extraProblem(target);
+  if (extra) fail(extra);
 }
 
 export const tripActions: Record<string, TripAction> = {

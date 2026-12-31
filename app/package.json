@@ -6,7 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "node scripts/build-data.ts && vite build",
+    "build": "node scripts/build-data.ts && vite build && vite build -c vite.tv.config.ts",
     "start": "node src/server/main.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -15,6 +15,7 @@
     "test:browser": "playwright test --trace off"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
     "@modelcontextprotocol/server": "^2.6.0",
     "castv2": "^0.1.10",
     "decimal.js": "^10.6.0",

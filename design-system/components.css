@@ -225,6 +225,7 @@ textarea.hp-input { padding: var(--space-2) var(--space-3); resize: vertical; }
 .hp-delta--better { color: var(--color-status-success); }
 .hp-delta--worse { color: var(--color-status-danger); }
 .hp-total { display: grid; gap: var(--space-2); }
+.hp-total > :empty { display: none; }
 .hp-total__amount { font: var(--text-display); letter-spacing: var(--text-display-tracking); }
 .hp-total__split { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); margin: 0; }
 .hp-total__split dt { color: var(--color-text-muted); }
@@ -359,6 +360,16 @@ textarea.hp-input { padding: var(--space-2) var(--space-3); resize: vertical; }
 .hp-days__block.is-over.is-full { border-style: solid; }
 .hp-days__text { display: inline-flex; align-items: center; gap: var(--space-1); }
 .hp-days--over .hp-days__text { color: var(--color-status-warning); font-weight: var(--font-weight-semibold); }
+
+/* ---------- time-bar ---------- */
+/* Travelling is the part to weigh up, so it is the darkest. */
+.hp-time { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font: var(--text-caption); color: var(--color-text-muted); }
+.hp-time__bar { display: flex; flex: 1 1 var(--space-6); height: var(--space-2); overflow: hidden; border: var(--size-border) solid var(--color-border-strong); border-radius: var(--radius-sm); }
+.hp-time__part { flex: 0 1 0; }
+.hp-time__part + .hp-time__part { border-left: var(--size-border) solid var(--color-border-strong); }
+.hp-time__part--travel { background: var(--color-text-primary); }
+.hp-time__part--awake { background: var(--color-surface-raised); }
+.hp-time__part--asleep { background: var(--color-surface-selected); }
 
 /* ---------- activity-list ---------- */
 .hp-activities { display: grid; margin: 0; padding: 0; list-style: none; }

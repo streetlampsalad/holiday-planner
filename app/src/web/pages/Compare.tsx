@@ -5,15 +5,15 @@ import type { LegInfo, PlaceCell } from '../../core/compare.ts';
 import type { Comparison, TripView } from '../../server/views.ts';
 import { useData } from '../api.ts';
 import { Badge, Icon, Message } from '../components/ui.tsx';
-import { duration, MODE_NAMES, fullDay, money, nights, plural, price } from '../format.ts';
+import { duration, MODE_NAMES, fullDay, money, nights, plural, price, travelShare } from '../format.ts';
 import { RouteMap } from '../map/RouteMap.tsx';
 
 interface CompareMap { first: MapData; second: MapData; legs: { shared: number; only_first: number; only_second: number } }
 
-function Delta({ by, text }: { by: number; text(size: number): string }) {
+function Delta({ by, text, moreIsBetter = false }: { by: number; text(size: number): string; moreIsBetter?: boolean }) {
   if (!by) return null;
   return (
-    <span className={`hp-delta hp-delta--${by > 0 ? 'worse' : 'better'}`}>
+    <span className={`hp-delta hp-delta--${by > 0 === moreIsBetter ? 'better' : 'worse'}`}>
       <Icon name={by > 0 ? 'arrow-up' : 'arrow-down'} />{text(Math.abs(by))} {by > 0 ? 'more' : 'less'}
     </span>
   );
@@ -61,8 +61,13 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
               const s = columns[i].summary;
               return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{s.unconverted > 0 && <Badge kind="warning">Incomplete: {plural(s.unconverted, 'price')} not converted</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
             }, (i) => columns[i].summary.cost.total !== base.cost.total)}
-            {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
+            {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{travelShare(columns[i].summary.time) && ` · ${travelShare(columns[i].summary.time)} of waking time`}{columns[i].summary.time.flights_without_extra > 0 && <div className="hp-caption">{plural(columns[i].summary.time.flights_without_extra, 'flight')} may leave out airport time</div>}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
             {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
+            {row('Awake in places', (i) => {
+              const [time, first] = [columns[i].summary.time, base.time];
+              if (time.awake_minutes === null) return <span className="hp-muted">Not known yet</span>;
+              return <>{duration(time.awake_minutes, time.approximate)}{i > 0 && first.awake_minutes !== null && <Delta by={time.awake_minutes - first.awake_minutes} text={duration} moreIsBetter />}</>;
+            }, (i) => columns[i].summary.time.awake_minutes !== base.time.awake_minutes)}
             {trip.travellers.map((t, n) => <tr key={t}><th scope="row">{t}'s share</th>{columns.map((c, i) => <td key={c.key} className={changed(i > 0 && c.summary.shares[n] !== base.shares[n])}>{money(c.summary.shares[n], trip.currency)}</td>)}</tr>)}
             {places.map((p) => [
               <tr key={p.place}>

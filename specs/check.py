@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Context, Decimal
 from math import ceil
@@ -512,6 +513,7 @@ def period(trip, version, when, departure):
               "flight_price_per_person": next((f["price_per_person"] for f in when["fares"]
                                                if f["month"] == int(departure[5:7])), None)}
     seen = set()
+    wet = Decimal(0)
 
     def overlapping(place, days):
         return sorted((e for e in when["dated"] if e["place"] == place
@@ -540,6 +542,8 @@ def period(trip, version, when, departure):
             month = info["months"].get(str(night.month), {})
             found = {"weather": weather_level(month) if month else "unknown",
                      "crowds": month.get("crowds", "unknown"), "cost": month.get("cost", "unknown")}
+            if month:
+                wet += D(month["wet_days"]) / monthrange(night.year, night.month)[1]
             for factor, level in found.items():
                 levels[factor][level] = levels[factor].get(level, 0) + 1
                 result["unknown_nights"][factor] += level == "unknown"
@@ -557,6 +561,7 @@ def period(trip, version, when, departure):
     for entry in when["dated"]:
         if entry.get("wanted") and entry["name"] not in seen:
             result["against"].append({"place": entry["place"], "entry": entry["name"]})
+    result["wet_days"] = float(wet.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
     return result
 
 

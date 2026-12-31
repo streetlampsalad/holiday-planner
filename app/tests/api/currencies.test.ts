@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createPresentingApp, presentCode } from '../../src/server/present-app.ts';
 import { keepRates, ratesFrom, RATES_URL, readRates } from '../../src/server/rates.ts';
+import { createShows } from '../../src/server/show.ts';
 import { Store } from '../../src/server/store.ts';
 import { fixture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
@@ -125,7 +126,7 @@ test('FX-2: a price in another currency comes with what it is in the trip curren
 test('FX-2: a presentation opened on a phone has the same total as the planner', async () => {
   await start('second');
   const id = await app.load(fixture('three-countries.json'));
-  const phone = createPresentingApp(app.store, () => undefined);
+  const phone = createPresentingApp(app.store, { announce: () => undefined, shows: createShows() });
   await new Promise<void>((done) => phone.listen(0, '127.0.0.1', done));
   const story = `/api/versions/${id}.A.2/story`;
   const answer = await fetch(`http://127.0.0.1:${(phone.address() as AddressInfo).port}${story}`, { headers: { cookie: `present=${presentCode(app.store)}` } });

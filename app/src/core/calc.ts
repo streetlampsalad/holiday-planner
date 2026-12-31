@@ -1,6 +1,7 @@
 // Totals, dates and missing values (specs/0002). Plain functions: no database, no screen.
 import { Decimal } from 'decimal.js';
 import { convert, dailySpendPrice, isForeign, oldest, type Rates } from './money.ts';
+import { timeSplit, type TimeSplit } from './time.ts';
 import type { Activity, Figures, Payable, Plan, Provenance, Trip } from './types.ts';
 
 export type Money = string;
@@ -20,6 +21,7 @@ export interface Summary {
   /** Figures in the total that are the assistant's unconfirmed estimates (DATA-10). */
   estimates: number;
   estimated_durations: number;
+  time: TimeSplit;
   stops?: { place: string; arrive: string; depart: string }[];
   home_arrive?: string;
 }
@@ -138,6 +140,7 @@ export function summarise(trip: Basics, plan: Plan): Summary {
     unconverted,
     estimates,
     estimated_durations: estimatedDurations,
+    time: timeSplit(plan),
   };
 
   const date = oldest(Object.values(used).map((r) => r.date));
