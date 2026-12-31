@@ -62,11 +62,11 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
               return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
             }, (i) => columns[i].summary.cost.total !== base.cost.total)}
             {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{travelShare(columns[i].summary.time) && ` · ${travelShare(columns[i].summary.time)} of waking time`}{columns[i].summary.time.flights_without_extra > 0 && <div className="hp-caption">{plural(columns[i].summary.time.flights_without_extra, 'flight')} may leave out airport time</div>}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
+            {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
             {data.when.some(Boolean) && row('Leaving', (i) => {
               const period = data.when[i];
               return period ? <><div>{day(period.departure)} {period.departure.slice(0, 4)}</div><Points period={period} /></> : <span className="hp-muted">No date yet</span>;
             }, (i) => data.when[i]?.departure !== data.when[0]?.departure)}
-            {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
             {row('Awake in places', (i) => {
               const [time, first] = [columns[i].summary.time, base.time];
               if (time.awake_minutes === null) return <span className="hp-muted">Not known yet</span>;

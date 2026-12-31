@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // The when-to-go screens (specs/0011), with the made-up conditions of the fixtures.
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';

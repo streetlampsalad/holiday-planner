@@ -528,7 +528,7 @@ function Places({ trip, openForm, run, busy, version }: Shared) {
             </div>
             <div className="compare">
               <table className="hp-table hp-periods" aria-label={`${place.name} by month`}>
-                <thead><tr>{['Month', 'High °C', 'Low °C', 'Wet days', 'Weather', 'Crowds', 'Cost'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+                <thead><tr>{['Month', 'High °C', 'Low °C', 'Wet days', 'Weather', 'Crowds', 'Cost'].map((h) => <th key={h} scope="col">{h}</th>)}<th scope="col"><span className="visually-hidden">Clear</span></th></tr></thead>
                 <tbody>
                   {MONTHS.map((name, i) => {
                     const record = records.find((c) => c.month === i + 1);
@@ -541,6 +541,7 @@ function Places({ trip, openForm, run, busy, version }: Shared) {
                         <td>{LEVEL_NAMES[weatherLevel(record)]}</td>
                         <td>{shown(record, 'crowds')}</td>
                         <td>{shown(record, 'cost')}</td>
+                        <td>{record && <IconButton icon="trash-2" label={`Clear ${place.name} in ${name}`} onClick={() => void run('conditions.clear_month', { place: place.id, month: i + 1 })} />}</td>
                       </tr>
                     );
                   })}

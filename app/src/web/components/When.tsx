@@ -59,7 +59,7 @@ export function Points({ period, only }: { period: PeriodView; only?: 'for' | 'a
     <div className="hp-points">
       {LISTS.filter((l) => !only || l.key === only).map((list) => (
         <ul key={list.key} className={`hp-points__list hp-points__list--${list.kind}`} aria-label={list.title}>
-          {!only && <li><h3>{list.title}</h3></li>}
+          {!only && <li className="hp-points__title">{list.title}</li>}
           {period[list.key].map((point, i) => (
             <li key={i} className="hp-points__item"><Icon name={list.icon} />{reason(point, list.key === 'for')}</li>
           ))}
