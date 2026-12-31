@@ -18,6 +18,8 @@ export interface Position {
   kind: Screen['screen'];
   /** The place a stop screen is about. */
   place?: string;
+  /** That place's name. */
+  title?: string;
   /** Legs drawn so far on the route screen, out of `steps`. */
   step: number;
   steps: number;
@@ -61,6 +63,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
       screens: screens.length,
       kind: here.screen,
       place: here.screen === 'stop' ? story.stops[here.number - 1].place : undefined,
+      title: here.screen === 'stop' ? here.place : undefined,
       step: stepsHere() ? step : 0,
       steps: stepsHere(),
     };

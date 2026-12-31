@@ -1,6 +1,6 @@
 // Two to four versions side by side (VER-7, LIST-6). No winner is picked.
 import { stopActivities } from './activities.ts';
-import { summarise, type Summary } from './calc.ts';
+import { activityCost, summarise, type Summary } from './calc.ts';
 import { chain, pairKey, type Pair } from './chain.ts';
 import type { Leg, Plan, Trip } from './types.ts';
 
@@ -20,7 +20,8 @@ export interface PlaceCell {
   planned: number | null;
   free: number | null;
   estimated: boolean;
-  activities: { name: string; days: number; highlight: boolean }[];
+  /** cost is in the trip's currency, null when it has no price (LIST-9). */
+  activities: { name: string; days: number; cost: string | null; estimated_cost: boolean; highlight: boolean }[];
 }
 export interface PlaceRow {
   place: string;
@@ -68,17 +69,17 @@ export function compare(trip: Trip, columns: Column[]): Comparison {
         planned: items.length ? planned : null,
         free: items.length ? nights - planned : null,
         estimated: stops.some((s) => stopActivities(s)?.estimated),
-        activities: items.map((a) => ({ name: a.name, days: a.days, highlight: false })),
+        activities: items.map((a) => ({ name: a.name, days: a.days, cost: activityCost(trip, a)?.toFixed(2) ?? null, estimated_cost: a.provenance?.price?.basis === 'estimate', highlight: false })),
       };
     });
-    // Match activities with the first column by name; unmatched ones and changed times stand out.
+    // Match activities with the first column by name; unmatched ones and changed times or costs stand out.
     let activitiesDiffer = false;
     for (const cell of cells.slice(1)) {
       const spare = [...cells[0].activities];
       for (const item of cell.activities) {
         const i = spare.findIndex((o) => norm(o.name) === norm(item.name));
         const match = i >= 0 ? spare.splice(i, 1)[0] : undefined;
-        if (!match || match.days !== item.days) {
+        if (!match || match.days !== item.days || match.cost !== item.cost) {
           item.highlight = true;
           if (match) match.highlight = true;
           activitiesDiffer = true;

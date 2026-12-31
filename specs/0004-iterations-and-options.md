@@ -68,7 +68,8 @@ the difference from the first column:
 4. Total cost and each traveller's share, marked incomplete if so.
 5. Nights away.
 
-Places and legs that differ are highlighted. The app does not pick a winner.
+Every column is converted at the same exchange rates ([FX-5](0013-currencies.md)). Places and legs
+that differ are highlighted. The app does not pick a winner.
 
 - **Accept:** Europe version 1 against version 2 shows equal nights in every place, equal cost,
   250 minutes less travel, and exactly these legs: removed Salzburg to Florence, Florence to Cinque

@@ -1,6 +1,6 @@
 // What the screens and an assistant read (ACT-5). Totals are only ever worked out here.
 import { dayWords, stopActivities, stopsOver } from '../core/activities.ts';
-import { addDays, difference, summarise } from '../core/calc.ts';
+import { activityCost, addDays, difference, summarise } from '../core/calc.ts';
 import { brokenTickets, chain } from '../core/chain.ts';
 import { compare } from '../core/compare.ts';
 import { compareMapData, mapData } from '../core/mapdata.ts';
@@ -24,7 +24,12 @@ export function planView(trip: Trip, plan: Plan) {
       name: nameOf(stop.place),
       arrive: dates?.arrive ?? null,
       depart: dates?.depart ?? null,
-      days: activities ? { ...activities, words: dayWords(stop.nights, activities) } : null,
+      days: activities ? {
+        ...activities,
+        /** Each with what its price comes to in the trip's currency (LIST-9). */
+        list: activities.list.map((a) => ({ ...a, cost: activityCost(trip, a)?.toFixed(2) ?? null })),
+        words: dayWords(stop.nights, activities),
+      } : null,
     };
   });
   const legs = plan.legs.map((leg, i) => {

@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 export APP_PORT="${CI_APP_PORT:-8765}"
+export PRESENT_PORT="${CI_PRESENT_PORT:-8766}"
 compose() { docker compose -p holiday-planner-ci "$@"; }
 cleanup() { compose --profile verify down --volumes --remove-orphans >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -39,6 +40,8 @@ compose exec -T reader node --input-type=module -e "import { chromium } from 'pl
 
 echo "PLAT-2: published on this computer only, and the trip is still there after a restart"
 compose port app 8080 | grep -q '^127\.0\.0\.1:'
+compose port app 8081 | grep -q '^127\.0\.0\.1:'
+test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PRESENT_PORT/")" = 403
 compose down
 compose up -d --wait
 curl -fsS "$url/api/trips" | grep -q 'Kept across a restart'

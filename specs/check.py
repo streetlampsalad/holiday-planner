@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
 from math import ceil
 from pathlib import Path
 
@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN|EST|TIME)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN|EST|FX|TIME)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -55,7 +55,15 @@ def check_documents():
     return len(seen)
 
 
-def calculate(trip, version, ticket_split=None):
+def rate_table(answer, currency):
+    """What 1 unit of each currency is worth in the trip currency (FX-2)."""
+    units = {row["quote"]: D(row["rate"]) for row in answer}
+    units[answer[0]["base"]] = Decimal(1)
+    six = Context(prec=6, rounding=ROUND_HALF_UP)
+    return {code: six.divide(units[currency], value) for code, value in units.items()}
+
+
+def calculate(trip, version, ticket_split=None, rates=None):
     travellers = len(trip["travellers"])
     default = trip["split_percent"]
     check(sum(default) == 100, f"{trip['name']}: split does not add to 100")
@@ -64,8 +72,18 @@ def calculate(trip, version, ticket_split=None):
     missing_prices = missing_durations = minutes = 0
     ticket_ids = {t["id"] for t in version["tickets"]}
     covered = set()
+    unconverted = 0
 
-    def add(part, amount, split):
+    def add(part, amount, split, item, prefix=""):
+        nonlocal unconverted
+        currency = item.get(f"{prefix}currency", trip["currency"])
+        if currency != trip["currency"]:
+            fixed = item.get(f"{prefix}rate_to_trip_currency")
+            rate = D(fixed) if fixed else (rates or {}).get(currency)
+            if rate is None:
+                unconverted += 1
+                return
+            amount *= rate
         lines[part].append((cents(amount), split))
 
     for leg in legs:
@@ -80,37 +98,35 @@ def calculate(trip, version, ticket_split=None):
         elif leg["price_per_person"] is None:
             missing_prices += 1
         else:
-            add("transport", D(leg["price_per_person"]) * travellers, leg.get("split_percent", default))
+            add("transport", D(leg["price_per_person"]) * travellers, leg.get("split_percent", default), leg)
     for ticket in version["tickets"]:
         check(ticket["id"] in covered, f"{trip['name']}: ticket {ticket['id']} covers no leg")
         add("tickets", D(ticket["price_per_person"]) * travellers,
-            ticket_split or ticket.get("split_percent", default))
+            ticket_split or ticket.get("split_percent", default), ticket)
     for stop in stops:
         if not stop["nights"]:
             continue
         if stop["nightly_rate"] is None:
             missing_prices += 1
         else:
-            add("stays", D(stop["nightly_rate"]) * stop["nights"], stop.get("split_percent", default))
+            add("stays", D(stop["nightly_rate"]) * stop["nights"], stop.get("split_percent", default), stop)
     nights = sum(s["nights"] for s in stops)
     own = [s for s in stops if s.get("daily_spend_per_person") is not None]
     for stop in own:
-        add("daily_spend", D(stop["daily_spend_per_person"]) * travellers * stop["nights"], default)
+        add("daily_spend", D(stop["daily_spend_per_person"]) * travellers * stop["nights"], default,
+            stop, "daily_spend_")
     if version["daily_spend_per_person"] is not None:
         rest = nights - sum(s["nights"] for s in own)
-        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * rest, default)
+        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * rest, default,
+            version, "daily_spend_")
     for item in version["cost_items"]:
         amount = D(item["amount"]) * (travellers if item["per_person"] else 1)
-        if item["currency"] != trip["currency"]:
-            amount *= D(item["rate_to_trip_currency"])
-        add("cost_items", amount, item.get("split_percent", default))
+        add("cost_items", amount, item.get("split_percent", default), item)
     for item in (i for stop in stops for i in stop.get("activities", [])):
         if item.get("price") is None:
             continue
         amount = D(item["price"]) * (travellers if item.get("per_person", True) else 1)
-        if item.get("currency", trip["currency"]) != trip["currency"]:
-            amount *= D(item["rate_to_trip_currency"])
-        add("activities", amount, item.get("split_percent", default))
+        add("activities", amount, item.get("split_percent", default), item)
 
     cost = {part: cents(sum((a for a, _ in rows), Decimal(0))) for part, rows in lines.items()}
     total = sum(cost.values(), Decimal(0))
@@ -127,6 +143,7 @@ def calculate(trip, version, ticket_split=None):
         "shares": [str(cents(s)) for s in shares],
         "missing_prices": missing_prices,
         "missing_durations": missing_durations,
+        "unconverted": unconverted,
     }
     if trip["start_date"]:
         day = date.fromisoformat(trip["start_date"])
@@ -139,6 +156,27 @@ def calculate(trip, version, ticket_split=None):
         result["stops"] = dated
         result["home_arrive"] = (day + timedelta(days=legs[-1]["transit_nights"])).isoformat()
     return result
+
+
+def check_currencies():
+    """The three countries trip at each set of rates and with none (0013)."""
+    trip, answers, expected = (json.loads((FIXTURES / f"three-countries{part}.json").read_text(encoding="utf-8"))
+                               for part in ("", ".rates", ".expected"))
+    tables = {name: rate_table(answer, trip["currency"]) for name, answer in answers.items()}
+    versions = trip["options"][0]["versions"]
+    fields = ("cost", "shares", "unconverted")
+    actual = {}
+    for name in (*tables, "none"):
+        results = [calculate(trip, v, rates=tables.get(name)) for v in versions]
+        actual[name] = {
+            **{f"A{v['number']}": {f: r[f] for f in fields} for v, r in zip(versions, results)},
+            "difference": str(D(results[1]["cost"]["total"]) - D(results[0]["cost"]["total"])),
+        }
+    used = ("CAD", "NZD", "USD")
+    actual["saved_rates"] = {"date": answers["first"][0]["date"], "rates": {c: float(tables["first"][c]) for c in used}}
+    actual["rate_change"] = str(D(actual["second"]["A1"]["cost"]["total"]) - D(actual["first"]["A1"]["cost"]["total"]))
+    for key in sorted({*actual, *expected}):
+        check(actual.get(key) == expected.get(key), f"three countries: {key} is {json.dumps(actual.get(key))}")
 
 
 def chain(trip, version):
@@ -611,6 +649,7 @@ check_share_page()
 check_activities(trips["us-canada"], europe)
 check_activity_prices(trips["us-canada"], europe)
 check_story(europe)
+check_currencies()
 check_when(europe)
 check_estimates(europe)
 if failures:

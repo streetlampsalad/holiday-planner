@@ -6,11 +6,14 @@ import { Badge } from './ui.tsx';
 export function Totals({ plan, currency, travellers, compact }: { plan: PlanView; currency: string; travellers: string[]; compact?: boolean }) {
   const s = plan.summary;
   const estimate = s.estimates > 0;
+  const activityEstimate = plan.stops.some((stop) => stop.days?.list.some((a) => a.provenance?.price?.basis === 'estimate'));
   return (
     <section className={`hp-total${compact ? ' hp-total--compact' : ''}`} aria-label="Totals">
       <div className="hp-total__head">
         <span className="hp-total__amount" data-testid="total">{money(s.cost.total, currency, estimate)}</span>
-        <span className="hp-total__facts">{nights(s.nights_away)} · <span data-testid="travel-time">{duration(s.travel_minutes, s.estimated_durations > 0)}</span> travel</span>
+        <span className="hp-total__facts">{nights(s.nights_away)} · <span data-testid="travel-time">{duration(s.travel_minutes, s.estimated_durations > 0)}</span> travel
+          {s.cost.activities && <> · <span data-testid="activities-total">{money(s.cost.activities, currency, activityEstimate)}</span> activities</>}
+        </span>
       </div>
       <dl className="hp-total__shares">
         {travellers.map((t, i) => <div key={t}><dt>{t}</dt><dd>{money(s.shares[i], currency, estimate)}</dd></div>)}
