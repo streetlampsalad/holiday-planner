@@ -29,7 +29,7 @@ The owner agreed the order of steps 1 to 3 on 31 December 2026. Step 4 is still 
 | Step | What the user gets | Specs |
 | --- | --- | --- |
 | 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006, 0008 |
-| 2 | Connect the Claude desktop app: start a trip from a rough idea, research, change, review, undo | AI-1, AI-2, AI-4, AI-5, AI-8, AI-10 to AI-13 |
+| 2 | Connect the Claude desktop app: start a trip from a rough idea, research, change, review, undo | AI-1, AI-2, AI-4, AI-5, AI-8, AI-10 to AI-14 |
 | 3 | Bring a conversation or Gemini share link into a trip and turn it into a plan | AI-6, AI-7, AI-9 |
 | 4 | Present a trip on the TV and collect feedback, starting with a cast test (SHOW-14) | 0009 |
 | Later | A chat panel in the app, route order search | Own specs |

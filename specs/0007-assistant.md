@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: AI-14
+
 ## Goal
 
 Move much of the admin, research and planning into a conversation: ask an assistant to research or to
@@ -15,6 +17,12 @@ Later that day the owner decided that the assistant may change, save and delete 
 first, that it should put an estimate against every price, and that a price typed by hand stays. AI-10
 to AI-13 record this. They replace the earlier requirement to confirm in the app. AI-10 and AI-11 are
 built together.
+
+The owner then found no way in the Claude desktop app to edit its settings file, and no place to add
+a connection other than uploading a plugin. A plugin's local program does not run in ordinary chat
+([Anthropic's plugin page](https://claude.com/docs/plugins/platform-support)), and installing an
+extension file has failed in some versions of the Windows app. AI-14 therefore adds the connection
+to the settings file itself.
 
 ## Requirements
 
@@ -127,16 +135,32 @@ The app offers its actions and reads as a Model Context Protocol (MCP) server on
 The user talks in the Claude desktop app, which connects to it, and reviews in this app. This app
 holds no AI key. A chat panel inside the app may be added later on the same actions, in its own spec.
 
-The user adds one entry to the Claude desktop app's settings. It starts a small program inside the
-running app's container with `docker exec`, so nothing else is installed, no port is opened and no
-key is needed. The README gives the steps for Windows. Each action is a tool named for it, with `_`
-in place of the dot. Each action tool also takes a short label of what the person asked, and changes
+The connection starts a small program inside the running app's container with `docker exec`, so no
+port is opened and no key is needed. The user adds it to the Claude desktop app by double-clicking
+one file (AI-14). Each action is a tool named for it, with `_` in place of the dot. Each action tool
+also takes a short label of what the person asked, and changes
 with the same label undo as one step ([ACT-4](0006-actions.md)).
 
 - **Accept:** an MCP client connected to the app lists a tool for every action and read, and none
   that puts something back (AI-11).
-- **Accept:** with the app running in Docker, the command in the README answers an MCP client.
+- **Accept:** with the app running in Docker, the connection's command answers an MCP client.
 - **Accept (person):** the owner connects the Claude desktop app and makes one change.
+
+### AI-14 Connect by double-clicking one file [Decided]
+The user connects the Claude desktop app by double-clicking `connect-claude.cmd` in the repository's
+folder. It needs no menu in that app and nothing installed beyond Docker. It adds the connection of
+AI-8 to the app's settings file, wherever the Windows app keeps it, and keeps everything else in the
+file, with a copy of the file as it was. The app can write over that file while it is open, so with
+the app open it asks the user to quit it and changes nothing. It says what it did and what to do
+next. If it cannot find Docker, or cannot read a settings file, it changes nothing and says why. The
+README gives the steps for Windows.
+- **Accept:** with no settings file, one is made that holds the connection.
+- **Accept:** other settings and connections stay as they were and a copy of the old file is kept.
+  Running it again changes nothing.
+- **Accept:** where the app keeps a second, private settings file (the Microsoft Store kind), both
+  files get the connection and neither loses anything.
+- **Accept:** with a file it cannot read, with no Docker, or with the app open, nothing is changed.
+- **Accept (person):** the owner runs it on Windows and asks Claude about a trip in an ordinary chat.
 
 ### AI-12 Every figure has at least an estimate [Decided]
 
