@@ -40,7 +40,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -161,6 +161,32 @@ def check_fixtures():
     return trips
 
 
+def check_actions(europe):
+    """The worked script turns version 1 into version 2, and uses only listed actions."""
+    v1, v2 = europe["options"][0]["versions"]
+    script = json.loads((FIXTURES / "europe-2026.actions.json").read_text(encoding="utf-8"))
+    table = (SPECS / "0006-actions.md").read_text(encoding="utf-8")
+    plan = json.loads(json.dumps(v1))
+    shortlist = {}
+    for step in script:
+        name = step["action"]
+        check(f"`{name}`" in table, f"actions script: {name} is not in 0006")
+        if name == "stop.move":
+            before = chain(europe, plan)
+            kept = dict(zip(before, plan["legs"]))
+            plan["stops"].insert(step["to"] - 1, plan["stops"].pop(step["from"] - 1))
+            plan["legs"] = [kept.get(pair) for pair in chain(europe, plan)]
+        elif name == "transport.add":
+            shortlist[step["id"]] = step
+        elif name == "leg.choose_transport":
+            chosen = shortlist[step["transport"]]
+            fields = ("duration_minutes", "price_per_person", "segments")
+            plan["legs"][step["leg"] - 1] = {"transit_nights": 0, **{f: chosen[f] for f in fields}}
+        else:
+            check(False, f"actions script: check.py cannot run {name}")
+    check(plan["stops"] == v2["stops"] and plan["legs"] == v2["legs"], "ACT-3 script does not give version 2")
+
+
 def check_examples(europe):
     """The worked numbers quoted in the Accept lines."""
     v1, v2 = europe["options"][0]["versions"]
@@ -193,7 +219,9 @@ def check_examples(europe):
 
 
 count = check_documents()
-check_examples(check_fixtures()["europe-2026"])
+europe = check_fixtures()["europe-2026"]
+check_examples(europe)
+check_actions(europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)

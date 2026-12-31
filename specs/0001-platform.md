@@ -11,7 +11,8 @@ The app runs on a home computer with Docker, and any agent can prove its own wor
 ### PLAT-1 Starts with one command [Decided]
 
 `docker compose up` builds and starts the whole app. Nothing but Docker is installed on the computer,
-and no account or API key is needed.
+and nothing done by hand needs an account or API key. An AI assistant is optional
+([0007](0007-assistant.md)).
 
 - **Accept:** from a fresh clone, `docker compose up -d --wait` exits 0 and
   `GET http://localhost:8080/api/health` returns 200.
@@ -19,7 +20,7 @@ and no account or API key is needed.
 ### PLAT-2 Data survives restarts and stays on the computer [Proposed]
 
 All trip data is stored in one Docker volume. The app is reachable only from the computer it runs on.
-There are no logins.
+There are no logins. Trip data leaves the computer only through an assistant the user connects.
 
 - **Accept:** create a trip, run `docker compose down` then `up -d --wait`: the trip is still there.
 - **Accept:** the published port is bound to `127.0.0.1`.

@@ -1,0 +1,77 @@
+# 0006 Actions: one way to change anything
+
+Status: Draft
+
+## Goal
+
+A person and an AI assistant can do the same things, through the same actions, under the same rules.
+Anything the assistant changes can also be changed by hand.
+
+## Actions
+
+A **change** to a **draft** is a change to the plan being worked on. It is unsaved and can be undone.
+Everything else belongs to the trip and takes effect at once.
+
+| Item | Actions | In a draft? |
+| --- | --- | --- |
+| Trip | `trip.create`, `trip.update`, `trip.archive`, `trip.restore`, `trip.delete` | No |
+| Place | `place.add`, `place.update`, `place.remove` | No |
+| Shortlisted transport | `transport.add`, `transport.update`, `transport.remove` | No |
+| Trip note | `note.add`, `note.update`, `note.remove` | No |
+| Stop | `stop.add`, `stop.move`, `stop.update`, `stop.remove` | Yes |
+| Leg | `leg.update`, `leg.choose_transport` | Yes |
+| Ticket | `ticket.add`, `ticket.update`, `ticket.remove` | Yes |
+| Cost item | `cost.add`, `cost.update`, `cost.remove` | Yes |
+| Daily spend | `plan.set_daily_spend` | Yes |
+| Stop note | `stop.note_add`, `stop.note_update`, `stop.note_remove` | Yes |
+| Draft | `draft.start`, `draft.undo`, `draft.discard`, `draft.save` | |
+| Option | `option.rename`, `option.choose`, `option.reopen` | No |
+| Conversation | `conversation.add`, `conversation.remove` | No |
+
+`draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
+is no default.
+
+In a draft, a stop is addressed by its position and a leg by its number, counting from 1.
+[fixtures/europe-2026.actions.json](fixtures/europe-2026.actions.json) is a worked script.
+
+## Requirements
+
+### ACT-1 Every change is an action [Proposed]
+
+Data changes only through the actions above, served by the app. The screens and the assistant both
+use them. Each action publishes the shape of its input.
+
+- **Accept:** `GET /api/actions` lists every action in the table with its input shape.
+- **Accept:** no other endpoint changes data, apart from the person's confirmation
+  ([AI-3](0007-assistant.md)).
+
+### ACT-2 Anything can be done by hand [Decided]
+
+Every action can be performed from a screen, with no assistant set up.
+
+- **Accept:** a browser test performs each action in the table.
+
+### ACT-3 Same rules for both [Decided]
+
+Checks, calculations and the draft, iteration and option rules live in the actions, not the screens.
+
+- **Accept:** running the worked script on a draft of Europe version 1, then saving as an iteration,
+  gives the expected results of version 2, whether sent as the person or as the assistant.
+- **Accept:** invalid input, such as negative nights or a split that does not add to 100, is refused
+  with the same message for both, and nothing changes.
+
+### ACT-4 Who changed what, and undo [Proposed]
+
+Each change records who made it (person or assistant) and when. `draft.undo` steps back one change,
+latest first. All the changes from one request to the assistant undo as one step.
+
+- **Accept:** an assistant request that makes three changes, then one change by hand: the first undo
+  removes the hand change, the second removes all three, and the draft matches its starting point.
+
+### ACT-5 Read what you can see [Proposed]
+
+The assistant can read everything a person can see, including drafts, comparisons and totals as the
+app calculated them. It never works out totals itself.
+
+- **Accept:** reading the comparison of Europe versions 1 and 2 returns the same nights, costs,
+  travel minutes and changed legs that the compare screen shows.
