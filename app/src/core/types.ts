@@ -30,6 +30,12 @@ export interface Activity {
   day?: number | null;
   note?: string;
   link?: string;
+  /** Optional, to count it in the trip's budget (LIST-9). Per person unless per_person is false. */
+  price?: number;
+  per_person?: boolean;
+  currency?: string;
+  rate_to_trip_currency?: number;
+  split_percent?: number[];
   provenance?: Figures;
 }
 export interface Segment {

@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN|EST)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -93,8 +93,12 @@ def calculate(trip, version, ticket_split=None):
         else:
             add("stays", D(stop["nightly_rate"]) * stop["nights"], stop.get("split_percent", default))
     nights = sum(s["nights"] for s in stops)
+    own = [s for s in stops if s.get("daily_spend_per_person") is not None]
+    for stop in own:
+        add("daily_spend", D(stop["daily_spend_per_person"]) * travellers * stop["nights"], default)
     if version["daily_spend_per_person"] is not None:
-        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * nights, default)
+        rest = nights - sum(s["nights"] for s in own)
+        add("daily_spend", D(version["daily_spend_per_person"]) * travellers * rest, default)
     for item in version["cost_items"]:
         amount = D(item["amount"]) * (travellers if item["per_person"] else 1)
         if item["currency"] != trip["currency"]:
@@ -536,6 +540,41 @@ def check_when(europe):
     check(levels == wanted_levels, f"WHEN-4 example: {levels}")
 
 
+def check_estimates(europe):
+    """The worked figures of 0012, and the example quoted in EST-1."""
+    given = json.loads((FIXTURES / "cost-estimates.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "cost-estimates.expected.json").read_text(encoding="utf-8"))
+    meals = {1: 75, 2: 110, 3: 150, 4: 195, 5: 235, 6: 280, "AU": 145}
+    extras = {1: 25, 2: 30, 3: 35, 4: 35, 5: 40, 6: 45, "AU": 25}
+    top_meals = {1: 120, 2: 180, 3: 230, 4: 290, 5: 365, 6: 415, "AU": 145}
+    top_extras = {1: 30, 2: 40, 3: 45, 4: 50, 5: 60, 6: 60, "AU": 25}
+    travel = {"flight": (250, "0.055"), "train": (20, "0.10"), "bus": (10, "0.07"), "car": (0, "0.15"), "boat": (40, "0.20")}
+
+    def nearest(value, step):
+        return int((value / step).quantize(Decimal(1), rounding=ROUND_HALF_UP) * step)
+
+    actual = {"places": {}, "journeys": {}}
+    for p in given["places"]:
+        group, city = p["group"], p.get("us_city")
+        scale = D(city["meals"]) / 92 if city else Decimal(1)
+        base = meals[group] * scale
+        daily = {"one_meal": base * D("0.58") + extras[group], "eat_out": base + extras[group],
+                 "splurge": top_meals[group] * scale + top_extras[group], "all_inclusive": D(extras[group])}
+        room = D(city["hotel"]) * D("1.15") if city else meals[group] * D("1.6")
+        actual["places"][p["name"]] = {**{k: nearest(v, 5) for k, v in daily.items()},
+                                       "nightly_rate": nearest(room * ceil(p["travellers"] / 2), 10),
+                                       "rate_currency": "USD" if city else "AUD"}
+    for j in given["journeys"]:
+        amount = sum((travel[s["mode"]][0] + D(travel[s["mode"]][1]) * s["km"] for s in j["segments"]), Decimal(0))
+        actual["journeys"][j["name"]] = nearest(amount, 10)
+    check(actual == expected, f"cost estimates: got {json.dumps(actual)}")
+
+    v2 = json.loads(json.dumps(europe["options"][0]["versions"][1]))
+    next(s for s in v2["stops"] if s["place"] == "rhodes")["daily_spend_per_person"] = 200
+    cost = calculate(europe, v2)["cost"]
+    check(cost["daily_spend"] == "9200.00" and cost["total"] == "35033.31", f"EST-1 example: {cost}")
+
+
 count = check_documents()
 trips = check_fixtures()
 europe = trips["europe-2026"]
@@ -546,6 +585,7 @@ check_activities(trips["us-canada"], europe)
 check_activity_prices(trips["us-canada"], europe)
 check_story(europe)
 check_when(europe)
+check_estimates(europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)

@@ -7,7 +7,7 @@ import { clone, emptyLeg, emptyPlan, type Activity, type CostItem, type Draft, t
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { at, changeFigure, getOption, getPlace, keepTyped, placeRef, resolvePlace, setDailySpend, setFigure, type Ctx } from './context.ts';
+import { at, changeFigure, getOption, getPlace, isTyped, keepTyped, placeRef, resolvePlace, setDailySpend, setFigure, type Ctx } from './context.ts';
 
 export interface DraftAction {
   input: z.ZodObject;
@@ -40,6 +40,48 @@ function setSplit(trip: Trip, target: { split_percent?: number[] }, split: numbe
 
 function checkDay(day: number | null | undefined, nights: number) {
   if (day && !dayInStay(day, nights)) fail(`Day ${day} is outside this stay, which has days 1 to ${nights + 1}`);
+}
+const priceShape = {
+  price: s.money.nullable().optional(),
+  per_person: z.boolean().optional(),
+  currency: s.currency.optional(),
+  rate_to_trip_currency: s.rate.optional(),
+  split_percent: s.split.nullable().optional(),
+};
+type PriceInput = z.infer<z.ZodObject<typeof priceShape>> & { source?: string; checked_on?: string };
+
+/** An activity's optional price (LIST-9). A price of null takes it off, with all that goes with it. */
+function setPrice(ctx: Ctx, trip: Trip, item: Activity, input: PriceInput) {
+  const details = [input.per_person, input.currency, input.rate_to_trip_currency, input.split_percent].some((v) => v !== undefined && v !== null);
+  // What the price comes to also depends on who it is for, its currency and the rate.
+  const differs = (key: 'per_person' | 'currency' | 'rate_to_trip_currency') => input[key] !== undefined && input[key] !== item[key];
+  const reworked = differs('per_person') || differs('currency') || differs('rate_to_trip_currency');
+  const changes = (input.price !== undefined && (input.price ?? undefined) !== item.price) || reworked;
+  keepTyped(ctx, item.provenance?.price, item.price, changes, `the price of ${item.name}`);
+  // An assistant sending a typed price back unchanged leaves it typed.
+  const stays = ctx.actor === 'assistant' && !changes && item.price !== undefined && isTyped(item.provenance?.price);
+  if (input.price === null) {
+    delete item.price;
+    delete item.per_person;
+    delete item.currency;
+    delete item.rate_to_trip_currency;
+    delete item.split_percent;
+    setFigure(ctx, item, 'price', null);
+    return;
+  }
+  if (input.price === undefined && item.price === undefined) {
+    if (details) fail('Give the price first');
+    return;
+  }
+  if (input.price !== undefined) item.price = input.price;
+  item.per_person = input.per_person ?? item.per_person ?? true;
+  item.currency = input.currency ?? item.currency ?? trip.currency;
+  if (input.rate_to_trip_currency) item.rate_to_trip_currency = input.rate_to_trip_currency;
+  if (item.currency === trip.currency) delete item.rate_to_trip_currency;
+  else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
+  setSplit(trip, item, input.split_percent);
+  // An assistant changing what it comes to unconfirms it (AI-4).
+  if (!stays && (input.price !== undefined || (ctx.actor === 'assistant' && reworked))) setFigure(ctx, item, 'price', item.price, input);
 }
 function setOptional(target: Activity, key: 'note' | 'link', value: string | undefined) {
   if (value === undefined) return;
@@ -189,6 +231,8 @@ export const draftActions: Record<string, DraftAction> = {
     const reworked = differs('per_person') || differs('currency') || differs('rate_to_trip_currency');
     const changes = differs('amount') || reworked;
     keepTyped(ctx, item.provenance?.amount, item.amount, changes, `the cost ${item.name}`);
+    // An assistant sending a typed cost back unchanged leaves it typed.
+    const stays = ctx.actor === 'assistant' && !changes && isTyped(item.provenance?.amount);
     if (input.name) item.name = input.name;
     if (input.per_person !== undefined) item.per_person = input.per_person;
     if (input.currency) item.currency = input.currency;
@@ -196,8 +240,8 @@ export const draftActions: Record<string, DraftAction> = {
     if (item.currency === trip.currency) delete item.rate_to_trip_currency;
     else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
     if (input.amount !== undefined) item.amount = input.amount;
-    // An assistant changing what it comes to unconfirms it (AI-4). The person sending it confirms it.
-    if (ctx.actor === 'assistant' ? changes : input.amount !== undefined) setFigure(ctx, item, 'amount', item.amount, input);
+    // An assistant changing what it comes to unconfirms it (AI-4).
+    if (!stays && (input.amount !== undefined || (ctx.actor === 'assistant' && reworked))) setFigure(ctx, item, 'amount', item.amount, input);
     setSplit(trip, item, input.split_percent);
     return `Changed the cost ${item.name}`;
   }),
@@ -229,7 +273,7 @@ export const draftActions: Record<string, DraftAction> = {
   }),
 
   'activity.add': action({
-    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...meta,
+    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     checkDay(input.day, stop.nights);
@@ -237,11 +281,12 @@ export const draftActions: Record<string, DraftAction> = {
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     changeFigure(ctx, item, 'days', input.days, input);
+    setPrice(ctx, trip, item, input);
     (stop.activities ??= []).push(item);
     return `Added ${input.name} at ${nameOf(trip, stop.place)}`;
   }),
   'activity.update': action({
-    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...meta,
+    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
@@ -253,6 +298,7 @@ export const draftActions: Record<string, DraftAction> = {
     if (input.days !== undefined) {
       changeFigure(ctx, item, 'days', input.days, input);
     }
+    setPrice(ctx, trip, item, input);
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     return `Changed ${item.name} at ${nameOf(trip, stop.place)}`;

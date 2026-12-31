@@ -82,6 +82,11 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
       version.stops.forEach((stop, i) => {
         if (!places.has(stop.place)) bad(`${at}.stops[${i}]`, `unknown place ${stop.place}`);
         badSplit(`${at}.stops[${i}]`, stop.split_percent);
+        stop.activities?.forEach((a, j) => {
+          const where = `${at}.stops[${i}].activities[${j}]`;
+          badSplit(where, a.split_percent);
+          if (a.price !== undefined && a.currency && a.currency !== file.currency && !a.rate_to_trip_currency) bad(where, 'needs rate_to_trip_currency');
+        });
       });
       version.tickets.forEach((t, i) => badSplit(`${at}.tickets[${i}]`, t.split_percent));
       version.cost_items.forEach((c, i) => {
@@ -139,7 +144,7 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
 function assistantFigures(version: Version) {
   for (const stop of version.stops) {
     stop.provenance = unconfirmed(stop.provenance, { nightly_rate: stop.nightly_rate });
-    for (const item of stop.activities ?? []) item.provenance = unconfirmed(item.provenance, { days: item.days });
+    for (const item of stop.activities ?? []) item.provenance = unconfirmed(item.provenance, { days: item.days, price: item.price });
     for (const note of stop.notes ?? []) note.author = 'assistant';
   }
   for (const leg of version.legs) leg.provenance = unconfirmed(leg.provenance, { price_per_person: leg.price_per_person, duration_minutes: leg.duration_minutes });

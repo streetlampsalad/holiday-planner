@@ -381,6 +381,21 @@ test('AI-12: a second, cheaper copy of the same way of getting there does not re
   expect((await optionOf(id)).plan.legs[index].price_per_person).toBe(1);
 });
 
+test('AI-12: a typed activity price stays, whether the assistant changes it or takes it off', async () => {
+  const id = await europe();
+  await app.edit(id, 'activity.add', { stop: 1, name: 'Salt mine', price: 40 });
+  const before = (await optionOf(id)).plan.stops[0].activities[0];
+  const args = { trip: id, option: 'A', revision: (await optionOf(id)).revision, stop: 1, activity: 1, ask: 'x' };
+  for (const change_ of [{ price: 1 }, { price: null }, { per_person: false }]) {
+    const refused = await call('activity_update', { ...args, ...change_ });
+    expect(refused.body.error, JSON.stringify(change_)).toContain('typed');
+  }
+  await change(id, 'activity_update', { stop: 1, activity: 1, price: 40, note: 'Book ahead' });
+  expect((await optionOf(id)).plan.stops[0].activities[0].provenance).toEqual(before.provenance);
+  await change(id, 'activity_update', { stop: 1, activity: 1, price: null, replace_typed: true });
+  expect((await optionOf(id)).plan.stops[0].activities[0].price).toBeUndefined();
+});
+
 test('AI-13: the connection tells the assistant to research activities and nights, and to fill every figure', () => {
   const instructions = claude.getInstructions()!;
   for (const words of ['rough idea', 'nothing needs to be imported', 'Research things to do in each place and how long to stay', 'give every price, nightly rate, duration and daily spend a figure']) {
