@@ -80,6 +80,10 @@
   --size-legend-line: 32px;
   --size-header: 56px;
   --size-menu: 200px;
+  --size-photo-row: 52px;
+  --size-photo-item: 72px;
+  --size-photo-banner: 168px;
+  --size-dialog-wide: 600px;
   --size-text-measure: 640px;
   --radius-sm: 6px;
   --radius-md: 10px;

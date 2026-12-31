@@ -1,7 +1,7 @@
 // Import and export of a whole trip (DATA-9). Drafts are not exported.
 import { splitProblem } from '../core/calc.ts';
 import { chain } from '../core/chain.ts';
-import { clone, emptyPlan, type Actor, type Figures, type Leg, type TransportOption, type Trip, type Version } from '../core/types.ts';
+import { clone, emptyPlan, type Actor, type Figures, type Leg, type Photo, type TransportOption, type Trip, type Version } from '../core/types.ts';
 import { fail } from './errors.ts';
 import { exported, firstProblem, type Exported } from './schemas.ts';
 
@@ -61,6 +61,7 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
   badSplit('split_percent', file.split_percent);
   const places = new Set(file.places.map((p) => p.id));
   if (places.size !== file.places.length) bad('places', 'two places share an id');
+  (file.activity_photos ?? []).forEach((a, i) => { if (!places.has(a.place)) bad(`activity_photos[${i}]`, `unknown place ${a.place}`); });
   if (file.home && !places.has(file.home)) bad('home', `unknown place ${file.home}`);
   if (new Set(file.options.map((o) => o.label)).size !== file.options.length) bad('options', 'two options share a label');
   if (file.chosen && !file.options.some((o) => o.label === file.chosen)) bad('chosen', `there is no option ${file.chosen}`);
@@ -148,6 +149,7 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
     chosen: file.chosen ?? null,
     conversations: file.conversations ?? [],
     feedback: file.feedback ?? [],
+    activity_photos: file.activity_photos ?? [],
   };
 }
 
@@ -166,7 +168,12 @@ function assistantFigures(version: Version) {
 }
 
 /** Removes empty and internal fields, leaving the file format. */
-export function exportTrip(trip: Trip): Exported {
+export function exportTrip(trip: Trip, image: (id: string) => Buffer | undefined): Exported {
+  /** With the picture itself, so that the file is complete. */
+  const whole = (photo: Photo) => {
+    const { image: id, ...rest } = photo;
+    return { ...rest, data_base64: photo.data_base64 ?? image(id!)?.toString('base64') };
+  };
   const used = trip.options.flatMap((o) => o.versions.flatMap((v) => v.legs));
   const spare = trip.shortlist.filter((entry) => !used.some((leg) => sameTransport(leg, entry)));
   const options = trip.options.map((option) => ({
@@ -192,7 +199,7 @@ export function exportTrip(trip: Trip): Exported {
     length_limit_nights: trip.length_limit_nights,
     travellers: trip.travellers,
     split_percent: trip.split_percent,
-    places: trip.places,
+    places: trip.places.map((p) => (p.photo ? { ...p, photo: whole(p.photo) } : p)),
     options,
     ...(spare.length ? { shortlist: spare.map(transportValues) } : {}),
     ...(trip.notes.length ? { notes: trip.notes } : {}),
@@ -200,5 +207,6 @@ export function exportTrip(trip: Trip): Exported {
     ...(trip.archived ? { archived: true } : {}),
     ...(trip.conversations.length ? { conversations: trip.conversations } : {}),
     ...(trip.feedback.length ? { feedback: trip.feedback } : {}),
+    ...(trip.activity_photos.length ? { activity_photos: trip.activity_photos.map((a) => ({ ...a, photo: a.photo && whole(a.photo) })) } : {}),
   }) as Exported;
 }

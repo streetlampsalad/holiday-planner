@@ -11,7 +11,7 @@ const inventory = readFileSync(new URL('SPEC.md', root), 'utf8').split('## Eleme
   .match(/`([\w-]+)`/g).map((s) => s.slice(1, -1));
 const viewports = [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
 const accents = ['', 'ocean', 'pine'];
-const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [], 'DS-19': [] };
+const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [], 'DS-19': [], 'DS-20': [] };
 const titles = {
   'DS-8': 'every element is rendered',
   'DS-9': 'page loads cleanly at both sizes',
@@ -19,6 +19,7 @@ const titles = {
   'DS-11': 'keyboard focus is visible',
   'DS-12': 'controls are at least 32 by 32 px',
   'DS-19': 'icon buttons are quiet at rest',
+  'DS-20': 'photos and placeholders fill the same frames',
   'DS-16': 'map stop labels are place names only',
 };
 const screenshots = process.argv.includes('--screenshots');
@@ -76,6 +77,27 @@ try {
       const clear = (colour) => colour === 'transparent' || colour.endsWith(', 0)');
       return !clear(style.borderTopColor) || !clear(style.backgroundColor);
     }).map((b) => `${at}: "${b.getAttribute('aria-label')}" has a border or fill`), size));
+
+    // DS-20
+    failures['DS-20'].push(...await page.$$eval('.hp-thumb, .hp-banner, .hp-photo-choice', (all, at) => {
+      const sizes = {};
+      return all.flatMap((frame) => {
+        const box = frame.getBoundingClientRect();
+        const kind = frame.className;
+        const image = frame.querySelector('img');
+        const problems = [];
+        if (kind.startsWith('hp-thumb')) {
+          sizes[kind] ??= [box.width, box.height];
+          if (Math.abs(sizes[kind][0] - box.width) > 0.5 || Math.abs(sizes[kind][1] - box.height) > 0.5) problems.push(`${at}: "${kind}" has two sizes`);
+        }
+        if (image) {
+          const inner = image.getBoundingClientRect();
+          if (!image.naturalWidth || Math.abs(inner.width - box.width) > 0.5 || Math.abs(inner.height - box.height) > 0.5) problems.push(`${at}: a photo does not fill its "${kind}"`);
+          if (getComputedStyle(image).objectFit !== 'cover') problems.push(`${at}: a photo is stretched in "${kind}"`);
+        }
+        return problems;
+      });
+    }, size));
 
     // DS-12: a checkbox is clicked through its label.
     const small = await page.$$eval('button, input, select, textarea', (controls) => controls.map((control) => {

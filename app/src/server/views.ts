@@ -5,10 +5,17 @@ import { activityCost, addDays, difference, summarise, type Summary } from '../c
 import { brokenTickets, chain } from '../core/chain.ts';
 import { compare } from '../core/compare.ts';
 import { compareMapData, mapData } from '../core/mapdata.ts';
+import { activityPhoto } from '../core/photos.ts';
 import { convert, dailySpendPrice, fromSaved, isForeign, isOld, type Rates } from '../core/money.ts';
-import type { Option, Plan, Priced, SavedRates, Stop, Trip } from '../core/types.ts';
+import type { Option, Photo, Plan, Priced, SavedRates, Stop, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest } from './actions/draft.ts';
+
+/** What a screen needs to show a photo. Null when there is none. */
+function shown(photo: Photo | null | undefined) {
+  return photo ? { url: `/api/images/${photo.image}`, credit: photo.credit ?? null, link: photo.link ?? null, found: photo.found ?? false } : null;
+}
+export type PhotoView = ReturnType<typeof shown>;
 
 /** A trip as it is read, with the exchange rates to its currency (FX-2). */
 export type PricedTrip = Trip & { rates?: Rates };
@@ -83,12 +90,13 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
       daily_spend: dailySpendAt(trip, plan, stop),
       position: i + 1,
       name: nameOf(stop.place),
+      photo: shown(trip.places.find((p) => p.id === stop.place)?.photo),
       arrive: dates?.arrive ?? null,
       depart: dates?.depart ?? null,
       days: activities ? {
         ...activities,
         /** Each with what its price comes to in the trip's currency (LIST-9). */
-        list: activities.list.map((a) => ({ ...a, ...converted(trip, a, a.price), cost: activityCost(trip, a)?.toFixed(2) ?? null })),
+        list: activities.list.map((a) => ({ ...a, photo: shown(activityPhoto(trip, stop.place, a.name)?.photo), ...converted(trip, a, a.price), cost: activityCost(trip, a)?.toFixed(2) ?? null })),
         words: dayWords(stop.nights, activities),
       } : null,
     };
@@ -179,13 +187,15 @@ export type OptionView = ReturnType<typeof optionView>;
 
 export function tripView(trip: PricedTrip) {
   // A trip saved by an earlier version may still hold requests that were waiting to be confirmed.
-  const { options, rates, ...rest } = trip as PricedTrip & { requests?: unknown };
+  const { options, activity_photos, rates, ...rest } = trip as PricedTrip & { requests?: unknown };
   delete rest.requests;
   return {
     ...rest,
     /** Every currency there is a rate for, to choose from. */
     currencies: [trip.currency, ...Object.keys(rates ?? {}).sort()],
-    places: trip.places.map(({ photo, ...place }) => ({ ...place, has_photo: Boolean(photo) })),
+    /** Each plan has its activities' photos. Here, only which were chosen or removed. */
+    activity_photos: activity_photos.map((a) => ({ place: a.place, activity: a.activity, photo: shown(a.photo) })),
+    places: trip.places.map(({ photo, ...place }) => ({ ...place, photo: shown(photo) })),
     conversations: trip.conversations.map(({ text, ...c }) => ({ ...c, length: text.length })),
     options: options.map((o) => optionView(trip, o)),
   };

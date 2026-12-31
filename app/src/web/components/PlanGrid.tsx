@@ -1,5 +1,6 @@
 // The plan: stops in order with nights and dates, and the leg between each pair (PLAN-4).
 import { useState, type ReactNode } from 'react';
+import { PhotoButton, Thumb, type PhotoTarget } from './Photos.tsx';
 import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
@@ -21,6 +22,7 @@ interface Props {
   /** Missing when the plan is a saved version being read. */
   edit?: Edit;
   openForm?(form: FormSpec): void;
+  openPhoto?(target: PhotoTarget): void;
   run?(work: () => Promise<unknown>): void;
   /** Shown between the route and its other costs. */
   afterRoute?: ReactNode;
@@ -170,7 +172,7 @@ function DayMeter({ stop }: { stop: Stop }) {
   );
 }
 
-function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
+function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props & { stop: Stop }) {
   const [name, setName] = useState('');
   const list = stop.days?.list ?? [];
   const full = new Set(stop.days?.full_days);
@@ -186,6 +188,7 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
           const date = (d: number) => (stop.arrive ? `Day ${d}, ${dayText(addDay(stop.arrive, d - 1))}` : `Day ${d}`);
           return (
             <li key={a.position} className="hp-activity">
+              <PhotoButton photo={a.photo} name={a.name} icon="image" onOpen={openPhoto && (() => openPhoto({ place: stop.place, activity: a.name, name: a.name }))} />
               <span className="hp-activity__name">
                 {a.name}
                 {a.price !== undefined && (
@@ -286,28 +289,44 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
   const { stop, number, trip, plan, selected, onSelect, edit, openForm, run } = props;
   const open = selected?.kind === 'stop' && selected.n === stop.position;
   const dates = stop.arrive ? (stop.nights ? `${dayText(stop.arrive)} to ${dayText(stop.depart!)}` : dayText(stop.arrive)) : '';
+  const spend = stop.nights ? perDay(stop, trip.currency) : '';
+  const cost = spend && <span className="hp-caption">{spend}</span>;
   const change = (by: number) => run!(() => edit!('stop.update', (p) => ({ stop: stop.position, nights: p.stops[stop.position - 1].nights + by })));
   return (
     <li aria-label={`Stop ${stop.position}, ${stop.name}`}>
       <div className="hp-stop" aria-current={open} data-testid={`stop-${stop.position}`}>
         <span className="hp-stop__marker">{number ? <span className="hp-pin">{number}</span> : <span className="hp-pin hp-pin--pass" />}</span>
+        <Thumb photo={stop.photo} icon="map-pin" row />
         <button type="button" className="row-button" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'stop', n: stop.position })}>
           <span className="hp-stop__name">
             {stop.name}
-            <span>{[dates, stop.nights ? perDay(stop, trip.currency) : 'passing through', stop.days ? stop.days.words : ''].filter(Boolean).join(' · ')}</span>
+            <span title={stop.days?.words}>
+              {[dates, stop.nights ? '' : 'transit'].filter(Boolean).join(' · ')}
+              {stop.days && <><span className="row-days" aria-hidden="true">{dates || !stop.nights ? ' · ' : ''}{daysLeft(stop.days.free)}</span><span className="visually-hidden"> {stop.days.words}</span></>}
+            </span>
           </span>
         </button>
         {edit ? (
           <span className="hp-stepper">
             <IconButton icon="minus" label={`One night less in ${stop.name}`} disabled={stop.nights === 0} onClick={() => change(-1)} />
-            <output aria-label={`Nights in ${stop.name}`}>{nights(stop.nights)}</output>
+            <span className="row-nights"><output aria-label={`Nights in ${stop.name}`}>{nights(stop.nights)}</output>{cost}</span>
             <IconButton icon="plus" label={`One night more in ${stop.name}`} onClick={() => change(1)} />
           </span>
-        ) : <span>{nights(stop.nights)}</span>}
+        ) : <span className="row-nights"><span>{nights(stop.nights)}</span>{cost}</span>}
       </div>
       <StopFeedback trip={trip} place={stop.place} />
       {open && (
         <div className="details">
+          {(stop.photo || props.openPhoto) && (
+            <div className={stop.photo ? 'hp-banner' : undefined}>
+              {stop.photo && <img src={stop.photo.url} alt="" />}
+              {props.openPhoto && (
+                <button type="button" className="hp-button hp-button--compact" onClick={() => props.openPhoto!({ place: stop.place, name: stop.name })}>
+                  <Icon name="image" />{stop.photo ? 'Change photo' : 'Add a photo'}<span className="visually-hidden"> of {stop.name}</span>
+                </button>
+              )}
+            </div>
+          )}
           {stop.nights > 0 && <DailySpend {...props} />}
           <div className="row">
             <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${priceText(stop.nightly_rate, stop, trip.currency, isEstimate(stop.provenance?.nightly_rate))} a night`}</span>
@@ -342,6 +361,9 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
     </li>
   );
 }
+
+/** Short enough for one line on the row. The opened stop says how it is made up. */
+const daysLeft = (free: number) => (free === 0 ? 'full' : `${plural(Math.abs(free), 'day')} ${free > 0 ? 'free' : 'over'}`);
 
 export const linked = (text: string) => text.split(/(https?:\/\/\S+)/).map((part, i) => (i % 2 ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a> : part));
 

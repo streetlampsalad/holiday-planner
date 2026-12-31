@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { dayInStay } from '../../core/activities.ts';
 import { splitProblem, summarise } from '../../core/calc.ts';
+import { keepPhoto } from '../../core/photos.ts';
 import { brokenTickets, chain, relink } from '../../core/chain.ts';
 import { STYLE_NAMES } from '../../core/estimates.ts';
 import { ratesTo } from '../../core/money.ts';
@@ -325,7 +326,10 @@ export const draftActions: Record<string, DraftAction> = {
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
-    if (input.name) item.name = input.name;
+    if (input.name) {
+      keepPhoto(trip, { place: stop.place, name: item.name }, { place: stop.place, name: input.name });
+      item.name = input.name;
+    }
     if (input.day !== undefined) {
       if (input.day !== item.day) checkDay(input.day, stop.nights);
       item.day = input.day;
@@ -343,6 +347,7 @@ export const draftActions: Record<string, DraftAction> = {
     const target = at(plan.stops, input.to_stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
     stop.activities!.splice(input.activity - 1, 1);
+    keepPhoto(trip, { place: stop.place, name: item.name }, { place: target.place, name: item.name });
     (target.activities ??= []).push({ ...item, day: null });
     return `Moved ${item.name} to ${nameOf(trip, target.place)}`;
   }),

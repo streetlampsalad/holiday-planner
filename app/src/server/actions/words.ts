@@ -66,6 +66,8 @@ export function describe(trip: Trip, action: string, input: Input): string {
     case 'place.remove': return `Removed the place ${placeName(input.place)}`;
     case 'place.set_photo': return `${trip.places.find((p) => p.id === input.place)?.photo ? 'Replaced' : 'Added'} the photo of ${placeName(input.place)}`;
     case 'place.remove_photo': return `Removed the photo of ${placeName(input.place)}`;
+    case 'activity.set_photo': return `Set the photo of ${quote(String(input.activity))} at ${placeName(input.place)}`;
+    case 'activity.remove_photo': return `Removed the photo of ${quote(String(input.activity))} at ${placeName(input.place)}`;
     case 'transport.add': return `Added a ${route(input as unknown as TransportOption)}`;
     case 'transport.update': {
       const fields: [string, string, string][] = [];

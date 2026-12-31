@@ -45,7 +45,26 @@ export interface Place {
   name: string;
   lat: number;
   lon: number;
-  photo?: { mime: string; data_base64: string; credit?: string };
+  /** Null when the user removed it, so that none is found again (PIC-4). */
+  photo?: Photo | null;
+}
+/** One picture with its credit (specs/0014). */
+export interface Photo {
+  mime: string;
+  /** The picture itself, on its way in or out. The store keeps it apart, as `image`. */
+  data_base64?: string;
+  image?: string;
+  credit?: string;
+  /** The page it came from. */
+  link?: string;
+  /** The app picked it by itself. */
+  found?: boolean;
+}
+/** An activity's photo goes with its place and name, so every version shares it (PIC-5). */
+export interface ActivityPhoto {
+  place: string;
+  activity: string;
+  photo: Photo | null;
 }
 export interface Note {
   text: string;
@@ -201,6 +220,7 @@ export interface Trip {
   chosen: string | null;
   conversations: Conversation[];
   feedback: Feedback[];
+  activity_photos: ActivityPhoto[];
 }
 
 export const clone = <T>(value: T): T => structuredClone(value);

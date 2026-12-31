@@ -127,11 +127,12 @@ test('ACT-1: every action in the spec is listed with its input shape', async () 
   const table = spec.slice(spec.indexOf('| Item |'), spec.indexOf('`draft.save` must say'));
   const listed = [...table.matchAll(/`([a-z]+\.[a-z_]+)`/g)].map((m) => m[1]).sort();
   const actions = await app.get('/api/actions');
-  // These may be served while the spec still names them as not built yet (0006). Once a spec
+  const served = actions.map((a: any) => a.name).sort();
+  // These alone may be served while the spec still names them as not built yet (0006). Once a spec
   // change moves them to the table, this allows nothing.
-  const waiting = spec.match(/^Actions not built yet[\s\S]*?\n\n/m)?.[0] ?? '';
-  const coming = ['stop.set_daily_spend', 'plan.fill_estimates', 'plan.set_times'].filter((name) => waiting.includes(`\`${name}\``));
-  expect(actions.map((a: any) => a.name).sort()).toEqual([...listed, ...coming].sort());
+  const unbuilt = spec.match(/^Actions not built yet[\s\S]*?\n\n/m)?.[0] ?? '';
+  const coming = ['stop.set_daily_spend', 'plan.fill_estimates', 'plan.set_times', 'activity.set_photo', 'activity.remove_photo'].filter((name) => unbuilt.includes(`\`${name}\``));
+  expect(served).toEqual([...listed, ...coming].sort());
   expect(actions.every((a: any) => a.input.type === 'object')).toBe(true);
 });
 

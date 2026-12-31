@@ -3,7 +3,8 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { chain, relink } from '../../core/chain.ts';
-import { clone, type Change, type Draft, type Leg, type Note, type Place, type Plan, type Trip } from '../../core/types.ts';
+import { activityPhoto } from '../../core/photos.ts';
+import { clone, type ActivityPhoto, type Change, type Draft, type Leg, type Note, type Place, type Plan, type Trip } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport } from '../exchange.ts';
 import type { Store } from '../store.ts';
@@ -22,6 +23,7 @@ type Part =
   | { kind: 'setting'; key: Setting; before: unknown; after: unknown }
   | { kind: 'item'; list: List; index: number; before: Item; after: Item | null }
   | { kind: 'note'; index: number; before: Note; after: Note | null }
+  | { kind: 'activity_photo'; before: ActivityPhoto; after: ActivityPhoto | null }
   | { kind: 'option_name'; label: string; before: string; after: string }
   | { kind: 'leg'; label: string; index: number; pair: [string, string]; before: Leg; after: Leg }
   | { kind: 'draft'; label: string; before: Draft; versions: number }
@@ -45,8 +47,9 @@ const stored = (value: unknown) => (value === undefined ? undefined : JSON.parse
 const same = (a: unknown, b: unknown) => isDeepStrictEqual(stored(a), stored(b));
 const empty = (value: unknown) => value === null || value === undefined || value === '';
 
-/** An item as it compares: the list of changes made from a conversation is only a record. */
+/** An item as it compares: the list of changes made from a conversation is only a record, and a photo the app found by itself comes and goes. */
 function plain(list: List, item: Item): Item {
+  if (list === 'places') return { ...item, photo: (item.photo as Place['photo'])?.found ? undefined : item.photo };
   if (list !== 'conversations') return item;
   const rest = { ...item };
   delete rest.changes;
@@ -79,6 +82,10 @@ function parts(before: Trip, after: Trip, action: string, input: Record<string, 
       if (now && (same(plain(list, item), plain(list, now)) || (list === 'places' && onlyAddsPhoto(item, now)))) return;
       out.push({ kind: 'item', list, index, before: item, after: now });
     });
+  }
+  for (const was of before.activity_photos) {
+    const now = activityPhoto(after, was.place, was.activity) ?? null;
+    if (!same(was, now)) out.push({ kind: 'activity_photo', before: was, after: now });
   }
   // Notes have no id, so the action says which one it was.
   if (action === 'note.update' || action === 'note.remove') {
@@ -198,6 +205,12 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       at = Math.min(part.index, trip.notes.length);
       trip.notes.splice(at, trip.notes[at] ? 1 : 0, clone(part.before));
       return true;
+    }
+    case 'activity_photo': {
+      const { place, activity } = part.before;
+      const current = activityPhoto(trip, place, activity) ?? null;
+      trip.activity_photos = [...trip.activity_photos.filter((a) => a !== current), clone(part.before)];
+      return !same(current, part.after) && !same(current, part.before);
     }
     case 'option_name': {
       const found = option(part.label);
