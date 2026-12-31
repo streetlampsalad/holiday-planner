@@ -43,6 +43,14 @@ function say(words: string) {
   root.appendChild(line);
 }
 
+// Nothing still stays on the screen for long: without a press it goes black (SHOW-20).
+let resting: number | undefined;
+function wake(after: number) {
+  window.clearTimeout(resting);
+  root.classList.remove('tv--resting');
+  resting = window.setTimeout(() => root.classList.add('tv--resting'), after);
+}
+
 async function follow(state: ShowState) {
   const show = state.show;
   if (!show) return say('Press "Show on the TV" on your phone.');
@@ -78,6 +86,7 @@ const events = new EventSource('/api/show/events');
 let queue: Promise<unknown> = Promise.resolve();
 events.onmessage = (event) => {
   const state = JSON.parse(event.data as string) as ShowState;
+  wake(state.rest);
   queue = queue.then(() => follow(state)).catch((error: unknown) => {
     console.error(String(error));
     say('This could not be shown. Press "Show on the TV" again.');

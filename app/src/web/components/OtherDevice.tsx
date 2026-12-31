@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { renderSVG } from 'uqr';
 import { get } from '../api.ts';
+import { CastToTv } from './CastToTv.tsx';
 import { storyQuery, type Choice } from './Presenting.tsx';
 
 interface Sharing {
@@ -28,26 +29,29 @@ export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): 
   const link = sharing?.address && `http://${sharing.address}:${sharing.port}/?code=${sharing.code}#${choice.version}${storyQuery(choice) && `?${storyQuery(choice)}`}`;
 
   return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Open on a phone, a TV or another device at home</summary>
-      <div className="stack">
-        {error && <p role="alert">{error}</p>}
-        {sharing && !link && (
-          <p>Home network sharing is off, so only this computer can reach the presentation. The README says how to turn it on, under "Present from your phone".</p>
-        )}
-        {link && (
-          <>
-            <p>Scan this with your phone:</p>
-            <img className="present__qr" alt="QR code of the link" src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />
-            <a className="present__link" href={link}>{link}</a>
-            <p className="hp-caption">Anyone on your Wi-Fi with this link can see the trip's presentation and add feedback.</p>
-            <p>For the TV, open this in its web browser and bookmark it. Then press "Show on the TV" on your phone.</p>
-            <strong className="present__link" data-testid="tv-address">{`http://${sharing!.address}:${sharing!.port}/tv/${sharing!.tv}`}</strong>
-            <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => void replace()}>Make new addresses, and stop the old ones working</button>
-          </>
-        )}
-        <div><button type="button" className="hp-button hp-button--compact" onClick={onRemote}>Use this computer as the TV's remote</button></div>
-      </div>
-    </details>
+    <>
+      <CastToTv onCast={onRemote} />
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Open on a phone, a TV or another device at home</summary>
+        <div className="stack">
+          {error && <p role="alert">{error}</p>}
+          {sharing && !link && (
+            <p>Home network sharing is off, so only this computer can reach the presentation. The README says how to turn it on, under "Present from your phone".</p>
+          )}
+          {link && (
+            <>
+              <p>Scan this with your phone:</p>
+              <img className="present__qr" alt="QR code of the link" src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />
+              <a className="present__link" href={link}>{link}</a>
+              <p className="hp-caption">Anyone on your Wi-Fi with this link can see the trip's presentation and add feedback.</p>
+              <p>For the TV, open this in its web browser and bookmark it. Then press "Show on the TV" on your phone.</p>
+              <strong className="present__link" data-testid="tv-address">{`http://${sharing!.address}:${sharing!.port}/tv/${sharing!.tv}`}</strong>
+              <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => void replace()}>Make new addresses, and stop the old ones working</button>
+            </>
+          )}
+          <div><button type="button" className="hp-button hp-button--compact" onClick={onRemote}>Use this computer as the TV's remote</button></div>
+        </div>
+      </details>
+    </>
   );
 }

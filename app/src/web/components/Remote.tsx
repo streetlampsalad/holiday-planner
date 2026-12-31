@@ -31,10 +31,14 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
   /** When next last moved the TV on, and how many movements have been ended early. */
   const movedAt = useRef(0);
   const finishes = useRef(0);
+  /** When the TV was last told anything, and how long it waits before going black (SHOW-20). */
+  const toldAt = useRef(Date.now());
+  const rest = useRef(Infinity);
   const stopPlaying = () => window.clearInterval(timer.current);
 
   const show = (to: At, finish?: number) => {
     here.current = to;
+    toldAt.current = Date.now();
     setAt(to);
     tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then(() => setError(''), (e: Error) => setError(e.message));
   };
@@ -46,6 +50,7 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
       .then(([loaded, state]) => {
         if (gone) return;
         setStory(loaded);
+        rest.current = state.rest;
         // A reloaded remote picks up where the TV is.
         show(isShowing(state, choice) ? { screen: state.show!.screen, step: state.show!.step } : { screen: 0, step: 0 });
         // Another remote may move the TV too.
@@ -65,6 +70,8 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
 
   const press = (by: 1 | -1) => {
     stopPlaying();
+    // The first press after the TV has gone black brings back what was there, and goes no further.
+    if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current);
     // A press while the TV is still moving ends the movement and goes no further (SHOW-19).
     if (by === 1 && here.current && Date.now() - movedAt.current < MOVING_MS) {
       movedAt.current = 0;

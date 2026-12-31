@@ -8,6 +8,7 @@ import '../../../design-system/icons.css';
 import '../../../design-system/components.css';
 import './app.css';
 import { get } from './api.ts';
+import { CastToTv } from './components/CastToTv.tsx';
 import { Presenting, type Choice } from './components/Presenting.tsx';
 import { isShowing, Remote } from './components/Remote.tsx';
 import type { ShowState } from '../server/show.ts';
@@ -30,8 +31,9 @@ function PresentPage() {
   return (
     <div className="page">
       <h1>Holiday Planner</h1>
+      <CastToTv onCast={() => setRemote(true)} />
       <div className="row">
-        <button type="button" className="hp-button hp-button--primary" onClick={() => setRemote(true)}>Show on the TV</button>
+        <button type="button" className="hp-button" onClick={() => setRemote(true)}>Show on the TV</button>
         <button type="button" className="hp-button" onClick={() => {
           // Asked for here, while the browser still counts this as the person's own tap (SHOW-11).
           void document.documentElement.requestFullscreen?.().catch(() => {});

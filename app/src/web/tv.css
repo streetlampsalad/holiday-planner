@@ -1,3 +1,6 @@
 html, body { margin: 0; height: 100%; }
 .tv { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--color-surface-page); color: var(--color-text-primary); font-family: var(--font-family-sans); }
 .tv__message { position: absolute; top: 45%; right: 0; left: 0; margin: 0; font-size: 4vmin; text-align: center; }
+/* Black, without writing a colour here. */
+.tv--resting { filter: brightness(0); }
+.tv--resting > * { visibility: hidden; }
