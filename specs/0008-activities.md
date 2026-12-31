@@ -36,7 +36,8 @@ price ([LIST-9](#list-9-an-activity-can-have-a-price-decided)).
 
 A stop that has activities shows its planned days against its nights and says, in words, how many
 days are free, that it is full, or how many days it is over. A stop without activities shows none of
-this. Being over is a warning, not a block. The version's totals area says how many stops are over.
+this. A closed stop's row has room only for the second part, such as "1.5 days free". Being over is a
+warning, not a block. The version's totals area says how many stops are over.
 
 A stay of N nights counts as N days to fill: the days of arriving and leaving count as half a day
 each. The app does not take travel hours off; a person who wants time to recover or pack adds it as
