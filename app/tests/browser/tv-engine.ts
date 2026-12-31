@@ -19,8 +19,16 @@ export async function openTv() {
     });
     child.on('exit', () => fail(new Error(`Chromium 68 stopped: ${said.slice(-500)}`)));
   });
-  const pages = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
-  const socket = new WebSocket(pages.find((p) => p.type === 'page')!.webSocketDebuggerUrl);
+  // The port can answer before the first page is there.
+  type Target = { type: string; webSocketDebuggerUrl: string };
+  let page: Target | undefined;
+  for (let tries = 0; !page && tries < 100; tries += 1) {
+    if (tries) await new Promise((done) => setTimeout(done, 100));
+    const listed = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as Target[];
+    page = listed.find((p) => p.type === 'page');
+  }
+  if (!page) throw new Error('Chromium 68 opened no page');
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((done) => socket.addEventListener('open', done));
 
   /** What the page said went wrong. */
