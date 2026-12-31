@@ -52,6 +52,13 @@ services:
     environment:
       PRESENT_BIND: ${PRESENT_BIND:-}
       TV_ADDRESS: ${TV_ADDRESS:-}
+      TV_NAME: ${TV_NAME:-}
+
+  # The 4K video test (SHOW-16), on the same terms.
+  cast4k:
+    extends:
+      service: cast
+    command: ["node", "--no-deprecation", "src/cast/main.ts", "4k"]
 
   # Every check, on a new empty database, with no network (specs/0001, PLAT-3).
   verify:

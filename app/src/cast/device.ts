@@ -3,6 +3,8 @@ import { Client, type Channel } from 'castv2';
 
 /** A free receiver made by a third party, which opens whatever page it is given. */
 export const DASHCAST = { appId: '84912283', namespace: 'urn:x-cast:com.madmod.dashcast' };
+/** Google's free built-in player of videos. */
+export const MEDIA_RECEIVER = { appId: 'CC1AD845', namespace: 'urn:x-cast:com.google.cast.media' };
 
 const CONNECTION = 'urn:x-cast:com.google.cast.tp.connection';
 const HEARTBEAT = 'urn:x-cast:com.google.cast.tp.heartbeat';
@@ -43,7 +45,7 @@ export class CastDevice {
       device.client.on('error', (error: NodeJS.ErrnoException) => fail(error.code ?? error.message));
       device.client.connect({ host, port }, () => {
         clearTimeout(timer);
-        device.open();
+        device.hello();
         resolve(device);
       });
     });
@@ -53,7 +55,7 @@ export class CastDevice {
     return this.client.createChannel('sender-0', destination, namespace, 'JSON');
   }
 
-  private open() {
+  private hello() {
     this.channel('receiver-0', CONNECTION).send({ type: 'CONNECT' });
     const heartbeat = this.channel('receiver-0', HEARTBEAT);
     heartbeat.on('message', (message: Reply) => {
@@ -96,6 +98,14 @@ export class CastDevice {
   send(app: ReceiverApp, namespace: string, message: unknown) {
     this.channel(app.transportId, CONNECTION).send({ type: 'CONNECT' });
     this.channel(app.transportId, namespace).send(message);
+  }
+
+  /** A two way line to the app the device is running. Each request sent is given a number. */
+  talk<T>(app: ReceiverApp, namespace: string, listen: (message: T) => void) {
+    this.channel(app.transportId, CONNECTION).send({ type: 'CONNECT' });
+    const channel = this.channel(app.transportId, namespace);
+    channel.on('message', listen);
+    return (message: object) => channel.send({ ...message, requestId: ++this.requests });
   }
 
   stop(app: ReceiverApp) {

@@ -148,7 +148,22 @@ command lists each by address and name and casts to none. Run the command it pri
 of the TV. If it cannot find the TV, look up the TV's address in its network settings and set
 `$env:TV_ADDRESS = "192.168.x.y"` first.
 
+With several Cast devices you can name one instead of giving its address, so switching between them
+needs no looking up: add `-e TV_NAME="part of its name"` to the command.
+
 The page is on your home network only while the command runs.
+
+### 4K video test
+
+A cast web page is drawn at 1080p at most. This test casts a still picture as video, to find out
+whether the TV can show 4K that way. It takes the same settings, and stays for 10 minutes:
+
+```powershell
+docker compose run --rm --build --service-ports -e TV_NAME="Shield" cast4k
+```
+
+Walk up to the TV. Stripes in the first two boxes mean every 4K pixel is drawn, and three flat grey
+boxes mean it is not. A device that cannot play 4K gets a 1080p copy, and the command says so.
 
 ## How changes are checked
 

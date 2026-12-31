@@ -10,6 +10,8 @@ export interface CastTest {
   ownAddress: string;
   /** The TV's address. Found by asking around when not given. */
   tvAddress?: string;
+  /** The TV's name, or part of it, instead of an address. */
+  tvName?: string;
   log: (line: string) => void;
   stop?: AbortSignal;
   port?: number;
@@ -23,20 +25,48 @@ export interface CastTest {
   reportEveryMs?: number;
 }
 
-const minutes = (ms: number) => `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
+export const minutes = (ms: number) => `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`;
 
-async function chooseDevice({ ownAddress, tvAddress, castPort = CAST_PORT, infoPort, scan = findCastDevices, log }: CastTest) {
-  if (tvAddress) return tvAddress;
+/** The device to cast to: the one named, the one at the address, or the only one there is. */
+export async function chooseDevice({ ownAddress, tvAddress, tvName, castPort = CAST_PORT, infoPort, scan = findCastDevices, log }: CastTest, service = 'cast') {
+  if (tvAddress && !tvName) return tvAddress;
   log(`Looking for Cast devices near ${ownAddress}...`);
   const found = await scan(ownAddress, castPort);
-  if (found.length === 1) return found[0];
   if (!found.length) throw new CastError("No Cast device answered. Turn the TV on, find its address in its network settings, set TV_ADDRESS to it and run again.");
+  if (found.length === 1 && !tvName) return found[0];
   const names = await Promise.all(found.map((address) => nameOf(address, infoPort)));
-  throw new CastError(`More than one Cast device answered:
-${found.map((address, i) => `  ${address}  ${names[i] ?? '(no name given)'}`).join('\n')}
-Run again with the TV's address, for example:
-  docker compose run --rm -e TV_ADDRESS=${found[0]} --service-ports cast
-If you cannot tell which is the TV, its network settings show its address.`);
+  const list = found.map((address, i) => `  ${address}  ${names[i] ?? '(no name given)'}`).join('\n');
+  const again = `Run again with the TV's address, for example:
+  docker compose run --rm -e TV_ADDRESS=${found[0]} --service-ports ${service}
+or with its name, or part of it: -e TV_NAME="..." in place of the address.
+If you cannot tell which is the TV, its network settings show its address.`;
+  if (!tvName) throw new CastError(`More than one Cast device answered:\n${list}\n${again}`);
+  const matches = found.filter((_, i) => names[i]?.toLowerCase().includes(tvName.toLowerCase()));
+  if (matches.length === 1) {
+    log(`"${names[found.indexOf(matches[0])]}" is at ${matches[0]}.`);
+    return matches[0];
+  }
+  throw new CastError(`${matches.length ? 'More than one' : 'No'} Cast device is called something like "${tvName}". These answered:\n${list}\n${again}`);
+}
+
+/** Waits, unless the person stops the test first. */
+export const pause = (ms: number, stop?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  const stopped = () => reject(new CastError('Stopped before the test finished.'));
+  if (stop?.aborted) return stopped();
+  const done = () => {
+    stop?.removeEventListener('abort', stopped);
+    resolve();
+  };
+  setTimeout(done, ms);
+  stop?.addEventListener('abort', stopped, { once: true });
+});
+
+/** Says why a test failed, and what an address that did not answer does offer. */
+export async function explain(error: unknown, log: (line: string) => void, silent?: string) {
+  log(`FAIL: ${error instanceof CastError ? error.message : `something unexpected went wrong: ${(error as Error).message}`}`);
+  if (!silent) return;
+  const offers = await clues(silent);
+  log(offers.length ? `That address does offer: ${offers.join(', ')}.` : 'Nothing at that address answered on the ports a TV usually has open. Check the address.');
 }
 
 export async function runCastTest(test: CastTest): Promise<boolean> {
@@ -50,18 +80,8 @@ export async function runCastTest(test: CastTest): Promise<boolean> {
   });
   let device: CastDevice | undefined;
   let app: ReceiverApp | undefined;
-  let tv = test.tvAddress;
-
-  const wait = (ms: number) => new Promise<void>((resolve, reject) => {
-    const stopped = () => reject(new CastError('Stopped before the test finished.'));
-    if (stop?.aborted) return stopped();
-    const done = () => {
-      stop?.removeEventListener('abort', stopped);
-      resolve();
-    };
-    setTimeout(done, ms);
-    stop?.addEventListener('abort', stopped, { once: true });
-  });
+  let tv = test.tvName ? undefined : test.tvAddress;
+  const wait = (ms: number) => pause(ms, stop);
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -113,12 +133,7 @@ export async function runCastTest(test: CastTest): Promise<boolean> {
       log('Stopped early, so whether the page stays was not tested.');
       return false;
     }
-    const known = error instanceof CastError;
-    log(`FAIL: ${known ? (error as Error).message : `something unexpected went wrong: ${(error as Error).message}`}`);
-    if (!device && tv) {
-      const offers = await clues(tv);
-      log(offers.length ? `That address does offer: ${offers.join(', ')}.` : 'Nothing at that address answered on the ports a TV usually has open. Check the address.');
-    }
+    await explain(error, log, device ? undefined : tv);
     return false;
   } finally {
     if (device && app) {
