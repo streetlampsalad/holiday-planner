@@ -1,0 +1,31 @@
+name: holiday-planner
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    # Rebuilds after an update, so "docker compose up" always runs the code that is here.
+    pull_policy: build
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      BASEMAP_STYLE_URL: ${BASEMAP_STYLE_URL:-}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      start_period: 5s
+
+  # Every check, on a new empty database, with no network (specs/0001, PLAT-3).
+  verify:
+    build:
+      context: .
+      target: verify
+    network_mode: none
+    profiles: [verify]
+
+volumes:
+  data:

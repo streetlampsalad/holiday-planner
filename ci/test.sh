@@ -91,6 +91,13 @@ else
   failed=1
 fi
 
+new_repo
+mkdir -p "$repo/app" "$repo/ci"
+echo '{}' >"$repo/app/package.json"
+echo 'exit 1' >"$repo/ci/app.sh"
+mkdir -p "$repo/ci" && echo 'exit 0' >"$repo/ci/test.sh"
+expect "CI-3: the app check runs ci/app.sh and fails with it" 1 'FAIL +app'
+
 # The review's two decisions (ci/review.sh).
 review="$(cd "$(dirname "$run")" && pwd)/review.sh"
 

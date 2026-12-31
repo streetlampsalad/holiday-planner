@@ -1,0 +1,45 @@
+// Searching the bundled place list (PLAN-3). No internet needed.
+import { existsSync, readFileSync } from 'node:fs';
+
+export interface FoundPlace {
+  name: string;
+  country: string;
+  lat: number;
+  lon: number;
+}
+type Row = [string, string, number, number, number?];
+
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gi, 'l').replace(/ø/gi, 'o').toLowerCase().trim();
+let index: { key: string; row: Row; rank: number }[] | undefined;
+
+function load() {
+  if (index) return index;
+  const file = new URL('../../dist/data/places.json', import.meta.url);
+  if (!existsSync(file)) throw new Error('The place list is missing: run "npm run build"');
+  const cities = JSON.parse(readFileSync(file, 'utf8')) as Row[];
+  const regions = JSON.parse(readFileSync(new URL('./regions.json', import.meta.url), 'utf8')) as Row[];
+  index = [
+    ...regions.map((row) => ({ key: fold(row[0]), row, rank: Number.MAX_SAFE_INTEGER })),
+    ...cities.map((row) => ({ key: fold(row[0]), row, rank: row[4] ?? 0 })),
+  ];
+  return index;
+}
+
+export function searchPlaces(query: string, limit = 8): FoundPlace[] {
+  const q = fold(query);
+  if (q.length < 2) return [];
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  const found = load()
+    .filter((e) => e.key.startsWith(q) || e.key.includes(` ${q}`))
+    .sort((a, b) => Number(b.key === q) - Number(a.key === q) || b.rank - a.rank);
+  const seen = new Set<string>();
+  const results: FoundPlace[] = [];
+  for (const { row } of found) {
+    const id = `${fold(row[0])}|${row[1]}|${Math.round(row[2])}|${Math.round(row[3])}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    results.push({ name: row[0], country: names.of(row[1]) ?? row[1], lat: row[2], lon: row[3] });
+    if (results.length === limit) break;
+  }
+  return results;
+}

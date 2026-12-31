@@ -1,0 +1,264 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { expect, fixture, test } from './fixtures.ts';
+import type { Page } from '@playwright/test';
+
+const dialog = (page: Page) => page.getByRole('dialog');
+const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const submit = async (page: Page, name: string) => {
+  await dialog(page).getByRole('button', { name, exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+};
+const fill = (page: Page, label: string, value: string) => dialog(page).getByLabel(label, { exact: true }).fill(value);
+
+async function addStop(page: Page, name: string, country: string) {
+  await page.getByRole('textbox', { name: 'Add a stop' }).fill(name);
+  await page.getByRole('button', { name: `${name} ${country}`, exact: true }).click();
+  await expect(page.getByRole('listitem', { name: new RegExp(`, ${name}$`) }).first()).toBeVisible();
+}
+
+test('ACT-2: every action that has a screen can be done by hand', async ({ page, app }) => {
+  test.setTimeout(240_000);
+  const done = new Set<string>();
+  page.on('request', (r) => {
+    const action = r.url().match(/\/api\/actions\/(.+)$/)?.[1];
+    if (action) done.add(action);
+  });
+  const saved = async (action: string) => expect.poll(() => done.has(action), { message: action }).toBe(true);
+
+  await page.goto(app.url);
+  await press(page, 'New trip');
+  await fill(page, 'Trip name', 'Japan');
+  await submit(page, 'Create');
+  await expect(page.getByRole('heading', { name: 'Japan' })).toBeVisible();
+  const id = page.url().match(/plan\/([^/]+)/)![1];
+
+  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await press(page, 'Trip settings');
+  await fill(page, 'Leaving from', 'Melbourne');
+  await dialog(page).getByRole('button', { name: 'Melbourne Australia', exact: true }).click();
+  await fill(page, 'Start date', '2027-04-01');
+  await submit(page, 'Save');
+  await expect(page.getByText(/Leaving from Melbourne/)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Open plan' }).click();
+  await addStop(page, 'Tokyo', 'Japan');
+  await addStop(page, 'Kyoto', 'Japan');
+  const tokyo = page.getByRole('listitem', { name: 'Stop 1, Tokyo' });
+  await press(page, 'One night more in Tokyo');
+  await expect(tokyo.getByLabel('Nights in Tokyo')).toHaveText('2 nights');
+
+  // Activities and notes.
+  await tokyo.getByRole('button', { name: /^Tokyo/ }).click();
+  await page.getByRole('textbox', { name: 'New activity at Tokyo' }).fill('Fish market');
+  await tokyo.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(tokyo.getByText('1 of 2 days planned, 1 day free').first()).toBeVisible();
+  await page.getByLabel('Day for Fish market').selectOption('2');
+  await expect(page.getByLabel('Day for Fish market')).toHaveValue('2');
+  await press(page, 'Half a day more for Fish market');
+  await expect(page.getByLabel('Time needed for Fish market')).toHaveText('1.5 days');
+  await press(page, 'Add a note');
+  await fill(page, 'Note', 'Go early');
+  await submit(page, 'Save');
+  await press(page, 'Change note 1');
+  await fill(page, 'Note', 'Go very early');
+  await submit(page, 'Save');
+  await expect(tokyo.getByText('Go very early')).toBeVisible();
+  await press(page, 'Remove note 1');
+  await saved('stop.note_remove');
+  await press(page, 'Change Fish market');
+  await dialog(page).getByLabel('Move to another stop').selectOption('2');
+  await submit(page, 'Save');
+  await page.getByRole('listitem', { name: 'Stop 2, Kyoto' }).getByRole('button', { name: /^Kyoto/ }).click();
+  await press(page, 'Remove Fish market');
+  await saved('activity.remove');
+
+  // Order of stops and undo.
+  await press(page, 'Move Kyoto earlier');
+  await expect(page.getByRole('listitem', { name: 'Stop 1, Kyoto' })).toBeVisible();
+  await page.getByRole('listitem', { name: 'Stop 1, Kyoto' }).getByRole('button', { name: /^Kyoto/ }).click();
+  await press(page, 'Remove Kyoto');
+  await expect(page.getByRole('listitem', { name: /Kyoto/ })).toHaveCount(0);
+  await press(page, 'Undo');
+  await expect(page.getByRole('listitem', { name: 'Stop 1, Kyoto' })).toBeVisible();
+
+  // A leg's transport.
+  const leg = page.getByRole('listitem', { name: 'Leg 2, Kyoto to Tokyo' });
+  await leg.getByRole('button', { name: /^Kyoto to Tokyo/ }).click();
+  await press(page, 'Add a way to get there');
+  await fill(page, 'Door to door, hours', '3');
+  await fill(page, 'Price per person (AUD)', '120');
+  await submit(page, 'Add');
+  await expect(leg.getByRole('radio', { name: /Train, 3 h, \$120 each/ })).toBeChecked();
+  await press(page, 'Change Train, 3 h, $120 each');
+  await fill(page, 'Price per person (AUD)', '130');
+  await submit(page, 'Save');
+  await expect(leg.getByRole('radio', { name: /\$130 each/ })).toBeChecked();
+  await press(page, 'Nights and split');
+  await fill(page, 'Nights spent on the way', '1');
+  await submit(page, 'Save');
+  await saved('leg.update');
+  await press(page, 'Remove Train, 3 h, $130 each');
+  await saved('transport.remove');
+
+  // Tickets, costs and daily spend.
+  await press(page, 'Add a ticket');
+  await fill(page, 'Ticket name', 'Return flights');
+  await fill(page, 'Price per person (AUD)', '1500');
+  await dialog(page).getByLabel('Melbourne to Kyoto').check();
+  await dialog(page).getByLabel('Tokyo to Melbourne').check();
+  await submit(page, 'Add');
+  await expect(page.getByTestId('total')).toHaveText('$3,000');
+  await press(page, 'Change Return flights');
+  await fill(page, 'Price per person (AUD)', '1600');
+  await submit(page, 'Save');
+  await expect(page.getByTestId('total')).toHaveText('$3,200');
+  await press(page, 'Remove Return flights');
+  await saved('ticket.remove');
+  await press(page, 'Add a cost');
+  await fill(page, 'What it is', 'Insurance');
+  await fill(page, 'Amount', '200');
+  await submit(page, 'Add');
+  await press(page, 'Change Insurance');
+  await fill(page, 'Amount', '250');
+  await submit(page, 'Save');
+  await expect(page.getByTestId('total')).toHaveText('$250');
+  await press(page, 'Remove Insurance');
+  await saved('cost.remove');
+  await press(page, 'Change daily spend');
+  await fill(page, 'Per person, per night (AUD)', '150');
+  await submit(page, 'Save');
+  await expect(page.getByTestId('total')).toHaveText('$900');
+
+  // Saving, discarding, starting again from history, keeping both.
+  await press(page, 'Save');
+  await submit(page, 'Save');
+  await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
+  await press(page, 'One night more in Tokyo');
+  await press(page, 'Discard');
+  await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await press(page, 'Start from this');
+  await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeVisible();
+  await press(page, 'Keep both');
+  await submit(page, 'Keep both');
+  await expect(page).toHaveURL(new RegExp(`plan/${id}/B$`));
+
+  // Options, notes and places.
+  await page.getByRole('link', { name: 'Trip overview' }).click();
+  await press(page, 'Rename option B');
+  await fill(page, 'Option name', 'Longer');
+  await submit(page, 'Save');
+  const b = page.getByRole('article', { name: 'Option B' });
+  await expect(b.getByRole('heading', { name: 'Longer' })).toBeVisible();
+  await b.getByRole('button', { name: 'Choose this one' }).click();
+  await expect(page.getByText('Not chosen')).toBeVisible();
+  await b.getByRole('button', { name: 'Reopen the choice' }).click();
+  await expect(page.getByText('Not chosen')).toHaveCount(0);
+  const notes = page.getByRole('region', { name: 'Trip notes' });
+  await notes.getByRole('button', { name: 'Add a note' }).click();
+  await fill(page, 'Note', 'Cherry blossom');
+  await submit(page, 'Save');
+  await press(page, 'Change trip note 1');
+  await fill(page, 'Note', 'Cherry blossom season');
+  await submit(page, 'Save');
+  await press(page, 'Remove trip note 1');
+  await saved('note.remove');
+  await press(page, 'Add a place');
+  await fill(page, 'Place name', 'Nara');
+  await fill(page, 'Latitude', '34.68');
+  await fill(page, 'Longitude', '135.8');
+  await submit(page, 'Add');
+  await press(page, 'Change Nara');
+  await fill(page, 'Place name', 'Nara Park');
+  await submit(page, 'Save');
+  await press(page, 'Remove Nara Park');
+  await saved('place.remove');
+
+  // The trip itself.
+  await page.getByRole('link', { name: 'Holiday Planner' }).click();
+  await press(page, 'Archive');
+  await press(page, 'Restore');
+  await press(page, 'Delete');
+  await submit(page, 'Delete');
+  await expect(page.getByText('No trips yet.')).toBeVisible();
+
+  const all = (await app.get('/api/actions')).map((a: any) => a.name);
+  const later = /^(conversation|feedback)\.|^place\.(set|remove)_photo$/;
+  expect([...done].sort()).toEqual(all.filter((a: string) => !later.test(a)).sort());
+});
+
+test('PLAN-1: the home screen lists each trip with its options, nights and total', async ({ page, app }) => {
+  await app.load('europe-2026.json');
+  await app.load('us-canada.json');
+  await page.goto(app.url);
+  const europe = page.getByRole('article', { name: 'Europe 2026' });
+  await expect(europe).toContainText('31 nights away');
+  await expect(europe).toContainText('$34,533.31');
+  await expect(page.getByRole('article', { name: 'US and Canada' })).toContainText('Incomplete: 19 prices missing');
+});
+
+test('PLAN-4: the plan shows every stop, leg, date and total', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  const route = page.getByRole('list', { name: 'Route' });
+  await expect(route.getByRole('listitem', { name: /^Stop / })).toHaveCount(8);
+  await expect(route.getByRole('listitem', { name: /^Leg / })).toHaveCount(9);
+  await expect(route.getByRole('listitem', { name: 'Stop 3, Salzburg' })).toContainText('18 May to 24 May');
+  await expect(route.getByRole('listitem', { name: 'Leg 3, Krakow to Salzburg' })).toContainText('8 h 30 min · $50 each');
+  const totals = page.getByRole('region', { name: 'Totals' });
+  for (const text of ['$34,533.31', '$17,266.66', '$17,266.65', '31 nights', '71 h 5 min']) await expect(totals).toContainText(text);
+});
+
+test('VER-1: a draft survives a reload and shows changes the assistant makes', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await press(page, 'One night more in Krakow');
+  await expect(page.getByLabel('Nights in Krakow')).toHaveText('4 nights');
+  await page.reload();
+  await expect(page.getByLabel('Nights in Krakow')).toHaveText('4 nights');
+  const { options } = await app.get(`/api/trips/${id}`);
+  await app.post('stop.update', { trip: id, option: 'A', revision: options[0].revision, stop: 3, nights: 8 }, 'assistant');
+  await expect(page.getByLabel('Nights in Salzburg')).toHaveText('8 nights');
+  await page.getByText('2 changes').click();
+  await expect(page.getByRole('list', { name: 'Changes' })).toContainText('by the assistant');
+});
+
+test('PLAN-6: going over the limit is shown and the plan can still be saved', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await app.post('trip.update', { trip: id, length_limit_nights: 30 });
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await expect(page.getByRole('region', { name: 'Totals' })).toContainText('1 night over');
+  await press(page, 'One night more in Krakow');
+  await press(page, 'Replace with this');
+  await submit(page, 'Replace');
+  await expect(page.getByRole('region', { name: 'Totals' })).toContainText('2 nights over');
+});
+
+test('LIST-2: a stop shows planned days against nights in words, and the totals say how many are over', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await app.post('activity.add', { trip: id, option: 'A', revision: 0, stop: 2, name: 'Long walk', days: 4.5 });
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await expect(page.getByRole('listitem', { name: 'Stop 2, Krakow' })).toContainText('4.5 of 3 days planned, 1.5 days over');
+  await expect(page.getByRole('region', { name: 'Totals' })).toContainText('1 stop over on activities');
+  await expect(page.getByRole('button', { name: 'Replace with this' })).toBeEnabled();
+});
+
+test('LIST-4: removing a stop says how many activities went with it, and undo brings them back', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await app.post('activity.add', { trip: id, option: 'A', revision: 0, stop: 2, name: 'Salt mine' });
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await page.getByRole('button', { name: /^Krakow 15 May/ }).click();
+  await press(page, 'Remove Krakow');
+  await expect(page.getByText('Removed Krakow and its 1 activity. Undo brings them back.')).toBeVisible();
+  await press(page, 'Undo');
+  await expect(page.getByRole('listitem', { name: 'Stop 2, Krakow' })).toContainText('1 of 3 days planned');
+});
+
+test('LIST-6: compare lists activities under each place and marks the difference', async ({ page, app }) => {
+  const id = await app.load(fixture('europe-2026.json'));
+  await app.post('activity.add', { trip: id, option: 'A', revision: 0, stop: 2, name: 'Salt mine' });
+  await page.goto(`${app.url}/#/compare/${id}?v=A.2&v=A.draft`);
+  const row = page.getByRole('row', { name: /Krakow, things to do/ });
+  await expect(row).toContainText('Salt mine, 1 day');
+  await expect(row).toContainText('Differs');
+});

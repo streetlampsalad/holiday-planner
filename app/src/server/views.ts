@@ -1,0 +1,150 @@
+// What the screens and an assistant read (ACT-5). Totals are only ever worked out here.
+import { dayWords, stopActivities, stopsOver } from '../core/activities.ts';
+import { addDays, difference, summarise } from '../core/calc.ts';
+import { brokenTickets, chain } from '../core/chain.ts';
+import { compare } from '../core/compare.ts';
+import { compareMapData, mapData } from '../core/mapdata.ts';
+import type { Option, Plan, Trip } from '../core/types.ts';
+import { ActionError } from './errors.ts';
+import { latest, planOf } from './actions/draft.ts';
+
+export const versionId = (trip: Trip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
+
+export function planView(trip: Trip, plan: Plan) {
+  const summary = summarise(trip, plan);
+  const nameOf = (id: string) => trip.places.find((p) => p.id === id)?.name ?? (id || 'Home');
+  const pairs = chain(trip.home, plan);
+  const stops = plan.stops.map((stop, i) => {
+    const dates = summary.stops?.[i];
+    const activities = stopActivities(stop, dates?.arrive, addDays);
+    return {
+      ...stop,
+      position: i + 1,
+      name: nameOf(stop.place),
+      arrive: dates?.arrive ?? null,
+      depart: dates?.depart ?? null,
+      days: activities ? { ...activities, words: dayWords(stop.nights, activities) } : null,
+    };
+  });
+  const legs = plan.legs.map((leg, i) => {
+    const [from, to] = pairs[i];
+    return {
+      ...leg,
+      number: i + 1,
+      from,
+      to,
+      from_name: nameOf(from),
+      to_name: nameOf(to),
+      segments: leg.segments.map((g) => ({ ...g, from_name: nameOf(g.from), to_name: nameOf(g.to) })),
+      transport: leg.option ?? null,
+      shortlist: trip.shortlist
+        .filter((o) => o.from === from && o.to === to)
+        .map((o) => ({ ...o, segments: o.segments.map((g) => ({ ...g, from_name: nameOf(g.from), to_name: nameOf(g.to) })) })),
+    };
+  });
+  const broken = new Set(brokenTickets(trip.home, plan).map((t) => t.id));
+  const over = trip.length_limit_nights === null ? null : summary.nights_away - trip.length_limit_nights;
+  return {
+    summary,
+    stops,
+    legs,
+    tickets: plan.tickets.map((t) => ({ ...t, legs: plan.legs.flatMap((l, i) => (l.ticket === t.id ? [i + 1] : [])), broken: broken.has(t.id) })),
+    cost_items: plan.cost_items,
+    daily_spend_per_person: plan.daily_spend_per_person,
+    daily_spend_provenance: plan.daily_spend_provenance ?? null,
+    stops_over: stopsOver(plan.stops),
+    nights_over_limit: over,
+  };
+}
+export type PlanView = ReturnType<typeof planView>;
+
+export function optionView(trip: Trip, option: Option) {
+  const current = latest(option);
+  const draft = option.draft;
+  const base = draft?.base ? option.versions[draft.base - 1] : undefined;
+  const view = planView(trip, draft ? draft.plan : planOf(current!));
+  const before = base ? summarise(trip, base) : null;
+  return {
+    label: option.label,
+    name: option.name,
+    revision: option.revision,
+    state: trip.chosen === null ? 'open' : trip.chosen === option.label ? 'chosen' : 'not chosen',
+    versions: option.versions.map((v) => ({
+      number: v.number,
+      id: versionId(trip, option.label, v.number),
+      reason: v.reason,
+      saved_on: v.saved_on ?? null,
+      summary: summarise(trip, v),
+    })),
+    has_draft: draft !== null,
+    /** The plan on screen: the draft when there is one, otherwise the current version. */
+    plan: view,
+    plan_id: versionId(trip, option.label, draft ? 'draft' : current!.number),
+    base: draft?.base ?? null,
+    changes: (draft?.changes ?? []).map(({ actor, at, summary }) => ({ actor, at, summary })),
+    difference: before
+      ? {
+          total: difference(view.summary.cost.total, before.cost.total),
+          travel_minutes: view.summary.travel_minutes - before.travel_minutes,
+          nights_away: view.summary.nights_away - before.nights_away,
+          shares: view.summary.shares.map((s, i) => difference(s, before.shares[i])),
+        }
+      : null,
+  };
+}
+export type OptionView = ReturnType<typeof optionView>;
+
+export function tripView(trip: Trip) {
+  const { options, ...rest } = trip;
+  return {
+    ...rest,
+    places: trip.places.map(({ photo, ...place }) => ({ ...place, has_photo: Boolean(photo) })),
+    conversations: trip.conversations.map(({ text, ...c }) => ({ ...c, length: text.length })),
+    options: options.map((o) => optionView(trip, o)),
+  };
+}
+export type TripView = ReturnType<typeof tripView>;
+
+export function tripSummary(trip: Trip) {
+  return {
+    id: trip.id,
+    name: trip.name,
+    archived: trip.archived,
+    currency: trip.currency,
+    options: trip.options.map((option) => {
+      const current = latest(option);
+      const summary = summarise(trip, current ?? option.draft!.plan);
+      return {
+        label: option.label,
+        name: option.name,
+        saved: Boolean(current),
+        has_draft: option.draft !== null,
+        nights_away: summary.nights_away,
+        total: summary.cost.total,
+        missing_prices: summary.missing_prices,
+        estimates: summary.estimates,
+      };
+    }),
+  };
+}
+export type TripSummary = ReturnType<typeof tripSummary>;
+
+/** A version's plan by its key within a trip, such as "A.2" or "A.draft". */
+export function planByKey(trip: Trip, key: string): { plan: Plan; title: string } {
+  const [label, which] = key.split('.');
+  const option = trip.options.find((o) => o.label === label);
+  const plan = which === 'draft' ? option?.draft?.plan : option?.versions[Number(which) - 1];
+  if (!option || !plan) throw new ActionError(`There is no version ${key}`, 404);
+  return { plan, title: which === 'draft' ? `Option ${label}, draft` : `Option ${label}, version ${which}` };
+}
+
+export function comparison(trip: Trip, keys: string[]) {
+  if (keys.length < 2 || keys.length > 4) throw new ActionError('Compare two to four versions');
+  return compare(trip, keys.map((key) => ({ key, ...planByKey(trip, key) })));
+}
+
+export function versionMap(trip: Trip, key: string, other?: string) {
+  const { plan } = planByKey(trip, key);
+  return other ? compareMapData(trip, plan, planByKey(trip, other).plan) : mapData(trip, plan);
+}
+export type { Comparison } from '../core/compare.ts';

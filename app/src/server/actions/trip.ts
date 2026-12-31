@@ -1,0 +1,241 @@
+// Actions on things that belong to the whole trip. They take effect at once, not through a draft.
+import { z } from 'zod';
+import { splitProblem } from '../../core/calc.ts';
+import { chain, relink } from '../../core/chain.ts';
+import { emptyLeg, emptyPlan, type Leg, type TransportOption, type Trip } from '../../core/types.ts';
+import { fail } from '../errors.ts';
+import { nextId, transportValues } from '../exchange.ts';
+import * as s from '../schemas.ts';
+import { addPlace, at, getOption, getPlace, placeRef, resolvePlace, setFigure, type Ctx } from './context.ts';
+
+export interface TripAction {
+  input: z.ZodObject;
+  run(ctx: Ctx, trip: Trip, input: never): object | void;
+}
+function action<T extends z.ZodRawShape>(shape: T, run: (ctx: Ctx, trip: Trip, input: z.infer<z.ZodObject<T>>) => object | void): TripAction {
+  return { input: z.strictObject(shape), run: run as TripAction['run'] };
+}
+
+const meta = { source: z.string().max(2000).optional(), checked_on: s.isoDate.optional() };
+
+export function newTrip(id: string, name: string): Trip {
+  return {
+    id, name, archived: false, home: null, currency: 'AUD', start_date: null, length_limit_nights: null,
+    travellers: ['Traveller A', 'Traveller B'], split_percent: [50, 50], places: [], notes: [], shortlist: [],
+    options: [{ label: 'A', name: 'Main plan', revision: 0, versions: [], draft: { base: null, plan: emptyPlan(), changes: [] } }],
+    chosen: null, conversations: [], feedback: [],
+  };
+}
+
+const equalSplit = (count: number) => {
+  const each = Math.floor(10000 / count) / 100;
+  return Array.from({ length: count }, (_, i) => (i === count - 1 ? Math.round((100 - each * (count - 1)) * 100) / 100 : each));
+};
+
+const hasVersions = (trip: Trip) => trip.options.some((o) => o.versions.length > 0);
+
+function setHome(trip: Trip, home: string | null) {
+  if (home === trip.home) return;
+  if (hasVersions(trip) && trip.home !== null) fail('Home cannot change once a version is saved');
+  for (const option of trip.options) {
+    if (!option.draft) continue;
+    for (const plan of [option.draft.plan, ...option.draft.changes.map((c) => c.before)]) {
+      relink(plan, chain(trip.home, plan), home);
+    }
+    option.revision += 1;
+  }
+  trip.home = home;
+}
+
+/** Every plan of every draft, including the states undo can return to, with the option it is in. */
+function draftPlans(trip: Trip) {
+  return trip.options.flatMap((option) => (option.draft ? [option.draft.plan, ...option.draft.changes.map((c) => c.before)].map((plan) => ({ option, plan })) : []));
+}
+
+/** Draft legs follow the option they chose; saved versions keep their own copy (PLAN-7). */
+function followTransport(trip: Trip, id: string, apply: (leg: Leg) => void) {
+  const touched = new Set<string>();
+  for (const { option, plan } of draftPlans(trip)) {
+    for (const leg of plan.legs) {
+      if (leg.option !== id) continue;
+      apply(leg);
+      touched.add(option.label);
+    }
+  }
+  for (const label of touched) getOption(trip, label).revision += 1;
+}
+
+const transportShape = {
+  duration_minutes: s.minutes.nullable().optional(),
+  price_per_person: s.money.nullable().optional(),
+  segments: z.array(s.segment).min(1).optional(),
+  transit_nights: s.nights.optional(),
+  split_percent: s.split.nullable().optional(),
+  ...meta,
+};
+
+function checkTransport(trip: Trip, segments: TransportOption['segments']) {
+  segments.forEach((segment, i) => {
+    getPlace(trip, segment.from);
+    getPlace(trip, segment.to);
+    if (i && segments[i - 1].to !== segment.from) fail('The segments do not join');
+  });
+}
+
+function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.infer<z.ZodObject<typeof transportShape>>) {
+  if (input.segments) {
+    checkTransport(trip, input.segments);
+    target.segments = input.segments;
+    target.from = input.segments[0].from;
+    target.to = input.segments.at(-1)!.to;
+  }
+  if (input.transit_nights !== undefined) target.transit_nights = input.transit_nights;
+  if (input.split_percent !== undefined) {
+    if (input.split_percent === null) delete target.split_percent;
+    else {
+      const problem = splitProblem(input.split_percent, trip.travellers.length);
+      if (problem) fail(problem);
+      target.split_percent = input.split_percent;
+    }
+  }
+  for (const field of ['duration_minutes', 'price_per_person'] as const) {
+    const given = input[field] !== undefined;
+    if (given) target[field] = input[field]!;
+    if (given) setFigure(ctx, target, field, target[field], input);
+    else if ((input.source !== undefined || input.checked_on !== undefined) && target[field] !== null) {
+      // A new source or date for a figure that stays as it is does not confirm it.
+      const current = target.provenance?.[field];
+      target.provenance = { ...target.provenance, [field]: { ...current, ...(input.source !== undefined ? { source: input.source } : {}), ...(input.checked_on ? { checked_on: input.checked_on } : {}) } };
+    }
+  }
+}
+
+export const tripActions: Record<string, TripAction> = {
+  'trip.update': action({
+    name: s.name.optional(),
+    home: placeRef.nullable().optional(),
+    currency: s.currency.optional(),
+    start_date: s.isoDate.nullable().optional(),
+    length_limit_nights: s.nights.nullable().optional(),
+    travellers: z.array(s.name).min(1).max(20).optional(),
+    split_percent: s.split.optional(),
+  }, (_ctx, trip, input) => {
+    if (input.currency && input.currency !== trip.currency) {
+      if (hasVersions(trip)) fail('Currency cannot change once a version is saved');
+      trip.currency = input.currency;
+    }
+    if (input.home !== undefined) setHome(trip, input.home === null ? null : resolvePlace(trip, input.home));
+    if (input.travellers) {
+      if (input.travellers.length !== trip.travellers.length && !input.split_percent) trip.split_percent = equalSplit(input.travellers.length);
+      trip.travellers = input.travellers;
+    }
+    if (input.split_percent) {
+      const problem = splitProblem(input.split_percent, trip.travellers.length);
+      if (problem) fail(problem);
+      trip.split_percent = input.split_percent;
+    }
+    if (input.name) trip.name = input.name;
+    if (input.start_date !== undefined) trip.start_date = input.start_date;
+    if (input.length_limit_nights !== undefined) trip.length_limit_nights = input.length_limit_nights;
+  }),
+  'trip.archive': action({}, (_ctx, trip) => { trip.archived = true; }),
+  'trip.restore': action({}, (_ctx, trip) => { trip.archived = false; }),
+
+  'place.add': action({ id: s.name.optional(), name: s.name, lat: s.lat, lon: s.lon }, (_ctx, trip, input) => ({ place: addPlace(trip, input) })),
+  'place.update': action({ place: s.name, name: s.name.optional(), lat: s.lat.optional(), lon: s.lon.optional() }, (_ctx, trip, input) => {
+    const place = getPlace(trip, input.place);
+    if (input.name) place.name = input.name;
+    if (input.lat !== undefined) place.lat = input.lat;
+    if (input.lon !== undefined) place.lon = input.lon;
+  }),
+  'place.remove': action({ place: s.name }, (_ctx, trip, input) => {
+    const place = getPlace(trip, input.place);
+    const plans = [...trip.options.flatMap((o) => o.versions), ...draftPlans(trip).map((d) => d.plan)];
+    const used = trip.home === place.id
+      || plans.some((p) => p.stops.some((st) => st.place === place.id) || p.legs.some((l) => l.segments.some((g) => g.from === place.id || g.to === place.id)))
+      || trip.shortlist.some((o) => o.segments.some((g) => g.from === place.id || g.to === place.id))
+      || trip.feedback.some((f) => f.on.kind === 'place' && f.on.id === place.id);
+    if (used) fail(`${place.name} is still used by this trip, so it cannot be removed`);
+    trip.places = trip.places.filter((p) => p.id !== place.id);
+  }),
+  'place.set_photo': action({ place: s.name, ...s.photo.shape }, (_ctx, trip, input) => {
+    const { place, ...photo } = input;
+    getPlace(trip, place).photo = photo;
+  }),
+  'place.remove_photo': action({ place: s.name }, (_ctx, trip, input) => { delete getPlace(trip, input.place).photo; }),
+
+  'transport.add': action({ id: s.name.optional(), ...transportShape, segments: z.array(s.segment).min(1) }, (ctx, trip, input) => {
+    if (input.id && trip.shortlist.some((o) => o.id === input.id)) fail(`There is already a transport option ${input.id}`);
+    const added: TransportOption = { id: input.id ?? nextId('t', trip.shortlist), from: '', to: '', transit_nights: 0, duration_minutes: null, price_per_person: null, segments: [] };
+    writeTransport(ctx, trip, added, { ...input, duration_minutes: input.duration_minutes ?? null, price_per_person: input.price_per_person ?? null });
+    trip.shortlist.push(added);
+    return { transport: added.id };
+  }),
+  'transport.update': action({ transport: s.name, ...transportShape }, (ctx, trip, input) => {
+    const target = trip.shortlist.find((o) => o.id === input.transport) ?? fail(`There is no transport option ${input.transport}`);
+    const pair = [target.from, target.to];
+    writeTransport(ctx, trip, target, input);
+    const moved = target.from !== pair[0] || target.to !== pair[1];
+    followTransport(trip, target.id, (leg) => {
+      const ticket = leg.ticket;
+      for (const key of ['split_percent', 'provenance'] as const) delete leg[key];
+      Object.assign(leg, moved ? emptyLeg() : transportValues(target), ticket ? { ticket } : {});
+      if (moved) delete leg.option;
+    });
+  }),
+  'transport.remove': action({ transport: s.name }, (_ctx, trip, input) => {
+    if (!trip.shortlist.some((o) => o.id === input.transport)) fail(`There is no transport option ${input.transport}`);
+    followTransport(trip, input.transport, (leg) => {
+      for (const key of ['split_percent', 'provenance', 'option'] as const) delete leg[key];
+      Object.assign(leg, emptyLeg());
+    });
+    trip.shortlist = trip.shortlist.filter((o) => o.id !== input.transport);
+  }),
+
+  'note.add': action({ text: s.text }, (ctx, trip, input) => { trip.notes.push({ text: input.text, author: ctx.actor }); }),
+  'note.update': action({ note: s.position, text: s.text }, (ctx, trip, input) => {
+    Object.assign(at(trip.notes, input.note, 'note'), { text: input.text, author: ctx.actor });
+  }),
+  'note.remove': action({ note: s.position }, (_ctx, trip, input) => {
+    at(trip.notes, input.note, 'note');
+    trip.notes.splice(input.note - 1, 1);
+  }),
+
+  'option.rename': action({ option: s.name, name: s.name }, (_ctx, trip, input) => { getOption(trip, input.option).name = input.name; }),
+  'option.choose': action({ option: s.name }, (_ctx, trip, input) => {
+    const option = getOption(trip, input.option);
+    if (!option.versions.length) fail('Save this option before choosing it');
+    trip.chosen = option.label;
+  }),
+  'option.reopen': action({ option: s.name }, (_ctx, trip, input) => {
+    getOption(trip, input.option);
+    trip.chosen = null;
+  }),
+
+  'conversation.add': action({ title: s.name, text: z.string().min(1).max(2_000_000), source_link: z.string().max(2000).optional() }, (ctx, trip, input) => {
+    const id = nextId('c', trip.conversations);
+    trip.conversations.push({ id, ...input, added_at: ctx.now.toISOString() });
+    return { conversation: id };
+  }),
+  'conversation.remove': action({ conversation: s.name }, (_ctx, trip, input) => {
+    if (!trip.conversations.some((c) => c.id === input.conversation)) fail('There is no such conversation');
+    trip.conversations = trip.conversations.filter((c) => c.id !== input.conversation);
+  }),
+
+  'feedback.add': action({
+    traveller: s.name, on: s.subject, reaction: s.reaction.optional(), note: s.text.optional(), version: z.string().optional(),
+  }, (ctx, trip, input) => {
+    if (!trip.travellers.includes(input.traveller)) fail(`There is no traveller called ${input.traveller}`);
+    if (!input.reaction && !input.note) fail('Give a reaction, a note or both');
+    const id = nextId('f', trip.feedback);
+    trip.feedback.push({ id, ...input, at: ctx.now.toISOString() });
+    return { feedback: id };
+  }),
+  'feedback.resolve': action({ feedback: s.name }, (_ctx, trip, input) => {
+    (trip.feedback.find((f) => f.id === input.feedback) ?? fail('There is no such feedback')).done = true;
+  }),
+  'feedback.remove': action({ feedback: s.name }, (_ctx, trip, input) => {
+    if (!trip.feedback.some((f) => f.id === input.feedback)) fail('There is no such feedback');
+    trip.feedback = trip.feedback.filter((f) => f.id !== input.feedback);
+  }),
+};
