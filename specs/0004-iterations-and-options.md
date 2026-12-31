@@ -11,11 +11,13 @@ compared fairly.
 
 ### VER-1 Drafts [Proposed]
 
-Changing a saved version starts a draft. The draft is kept automatically, even if the browser closes,
-until it is saved or discarded. The saved version is untouched meanwhile. A new trip starts as a
-draft of option A, and its first save makes version 1.
+Changing a saved version starts a draft. An option has at most one draft, shared by every screen and
+the assistant. It is kept automatically, even if the browser closes, until it is saved or discarded.
+The saved version is untouched meanwhile. A new trip starts as a draft of option A, and its first save
+makes version 1.
 
 - **Accept:** edit, reload the page: the draft is still there and the saved version is unchanged.
+- **Accept:** a change made by the assistant appears in the draft the user has open.
 - **Accept:** discard: the draft is gone and nothing else changed.
 
 ### VER-2 Save as an iteration [Decided]
@@ -43,7 +45,8 @@ week in Hawaii").
 ### VER-5 History [Proposed]
 
 Every earlier version can be opened read-only. It can be used to start a draft, which is then saved
-as an iteration or an option like any other. History is never rewritten.
+as an iteration or an option like any other. If the option already has a draft, it must be saved or
+discarded first. History is never rewritten.
 
 - **Accept:** restoring version 1 adds a version 3 with version 1's plan; versions 1 and 2 remain.
 
@@ -76,11 +79,12 @@ Places and legs that differ are highlighted. The app does not pick a winner.
 
 ### VER-8 No silent overwrite [Proposed]
 
-If an option's current version changed after a draft was started (for example in a second browser
-tab), saving as an iteration is refused and the user chooses: save as a new option, or discard.
+Every change to a draft, and every save, says which state of the draft it was made against. If the
+draft has changed since (in a second browser tab, or by the assistant), it is refused and the current
+draft is shown.
 
-- **Accept:** two drafts from the same version, save both as iterations: the second is refused and
-  nothing is lost.
+- **Accept:** two sessions read the same draft and the first changes it: a change or save from the
+  second is refused and nothing is lost.
 
 ## Open question
 

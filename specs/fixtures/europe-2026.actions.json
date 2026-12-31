@@ -1,0 +1,13 @@
+[
+ {"action": "stop.move", "from": 5, "to": 4},
+ {"action": "transport.add", "id": "salzburg-cinque-terre", "duration_minutes": 360, "price_per_person": 50,
+  "segments": [{"mode": "flight", "from": "salzburg", "to": "cinque-terre"}]},
+ {"action": "transport.add", "id": "cinque-terre-florence", "duration_minutes": 210, "price_per_person": 50,
+  "segments": [{"mode": "train", "from": "cinque-terre", "to": "florence"}]},
+ {"action": "transport.add", "id": "florence-athens", "duration_minutes": 240, "price_per_person": 400,
+  "segments": [{"mode": "train", "from": "florence", "to": "pisa-airport"},
+               {"mode": "flight", "from": "pisa-airport", "to": "athens"}]},
+ {"action": "leg.choose_transport", "leg": 4, "transport": "salzburg-cinque-terre"},
+ {"action": "leg.choose_transport", "leg": 5, "transport": "cinque-terre-florence"},
+ {"action": "leg.choose_transport", "leg": 6, "transport": "florence-athens"}
+]

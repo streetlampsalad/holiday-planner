@@ -61,9 +61,12 @@ block.
 
 ### PLAN-7 Shortlisted transport [Decided]
 
-For each pair of places the trip keeps a shortlist of transport options typed by the user, each with
-segments, door-to-door duration, price per person, source and date checked. A leg chooses one. The
-shortlist is remembered by pair and direction, so reordering stops reuses what was already entered.
+For each pair of places the trip keeps a shortlist of transport options, entered by hand or by the
+assistant, each with segments, door-to-door duration, price per person, source and date checked. A leg
+chooses one. The shortlist is remembered by pair and direction, so reordering stops reuses what was
+already entered. A leg whose two places a reorder leaves unchanged keeps its choice; a leg between a
+new pair starts with none. A draft leg follows later edits to the option it chose; saved versions do
+not.
 
 - **Accept:** add two options Salzburg to Florence, choose the second: totals use it.
 - **Accept:** reorder stops away from that pair and back: both options are still listed.

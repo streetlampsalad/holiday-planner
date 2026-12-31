@@ -15,6 +15,8 @@ Status: Draft
 | **Segment** | One vehicle within a transport option: mode, from, to |
 | **Ticket** | One price that covers several legs, such as a return flight |
 | **Cost item** | Any other cost in a version, such as activities |
+| **Note** | Text, with any links, on a trip or a stop |
+| **Conversation** | A chat or research report brought into a trip ([AI-6](0007-assistant.md)) |
 
 Transport modes: `flight`, `train`, `bus`, `car`, `boat`.
 
@@ -96,14 +98,20 @@ incomplete with the number of missing values.
 
 ### DATA-8 Saved versions never change [Proposed]
 
-A version keeps its own copy of everything it uses, including prices. Editing a shortlisted transport
-option later does not alter any saved version.
+A version keeps its own copy of its plan: stops and stop notes, legs and their chosen transport,
+tickets, stay rates, daily spend, cost items and their splits. Editing a shortlisted transport option
+later does not alter any saved version.
+
+Home, travellers, currency, start date, default split, length limit and places belong to the trip and
+apply to every version, so changing one changes what all versions show. Home and currency cannot
+change once a version is saved.
 
 - **Accept:** change a price in the Europe shortlist: the totals of versions 1 and 2 are unchanged.
+- **Accept:** changing the Europe home or currency is refused.
 
 ### DATA-9 Import and export [Proposed]
 
-A trip with all its options and versions can be exported to one JSON file and imported again. This is
+A trip with all its options, versions, notes and conversations can be exported to one JSON file and imported again. This is
 the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
 versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
 when empty. Drafts are not exported.
@@ -112,10 +120,29 @@ when empty. Drafts are not exported.
 - **Accept:** an invalid file is rejected with a message naming the first problem, and nothing is
   saved.
 
-### DATA-10 Where a price came from [Proposed]
+### DATA-10 Where a figure came from [Proposed]
 
-Every price and duration may record a `source` (free text or link) and a `checked_on` date. In the
-first iteration all values are typed in by hand.
+Every price, rate and duration has a `basis`:
+
+| Basis | Meaning |
+| --- | --- |
+| `typed` | The user entered or confirmed it. Assumed when not stated |
+| `sourced` | The assistant found it and gives a link. The app does not check the link |
+| `estimate` | The assistant's figure with no link |
+
+It may also record a `source` (free text or link) and a `checked_on` date. A total that includes an
+`estimate` is marked and counts them. The user can confirm a figure with an ordinary update, which
+makes it `typed`.
 
 - **Accept:** a source and date entered on a transport option are shown with it and survive
   export and import.
+- **Accept:** an assistant price with no link is stored as `estimate` and marks the totals that use
+  it. Confirming it removes the mark.
+
+### DATA-11 Notes [Proposed]
+
+A trip and each stop take notes: text, any links, and who wrote it (user or assistant). Stop notes are
+part of the version.
+
+- **Accept:** a note added to a stop is still on that stop after it is moved, saved, exported and
+  imported.
