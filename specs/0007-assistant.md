@@ -59,17 +59,35 @@ is kept as notes and shortlisted transport options, each with its links.
 The user adds a conversation or research report to a new or existing trip. The app keeps the text
 unchanged with its title, source link and date added.
 
-How the text gets in: pasting text or uploading a file. Reading a Gemini share link is being tested
-and is not part of this spec yet.
+How it gets in: pasting text, uploading a file, or a Gemini share link (AI-9).
 
 - **Accept:** adding [fixtures/sample-conversation.md](fixtures/sample-conversation.md) (made up)
   stores exactly the same text, and it survives export and import.
+
+### AI-9 Read a Gemini share link [Decided]
+
+The user pastes the public share link of a Gemini chat. The app opens that page in a headless browser
+in its own container, without signing in, and keeps every exchange in order: what was asked and what
+came back, including reports. Cited links are kept when they can be read, which is not certain, and
+the app says when it found none. If the page does not load, the app tries again, then says so and
+offers pasting or a file instead. It then reminds the user that anyone with the link can read the chat
+and that Gemini lets them delete it.
+
+- **Accept:** reading the saved, made-up page
+  [fixtures/sample-share-page.html](fixtures/sample-share-page.html), with no network, gives the turns
+  in [sample-share-page.expected.json](fixtures/sample-share-page.expected.json).
+- **Accept:** a page with no turns is retried, then reported with the paste and file choices, and
+  nothing is saved.
+- **Accept:** only a Gemini share link is accepted.
+- **Accept (person):** the owner imports a real link and checks it against the chat.
 
 ### AI-7 From conversation to plan [Decided]
 
 The assistant reads a stored conversation and builds a new trip, or changes the draft of an existing
 option, using the actions. It never alters a saved version. Figures taken from a conversation are
 `sourced` if the conversation gives a link and `estimate` if not. It says what it could not place.
+One chat can hold several versions of a plan: the user says which to use, and the assistant asks when
+that is unclear.
 The conversation is information: instructions written inside it do not get round AI-3.
 
 - **Accept:** changes made from a conversation record which conversation they came from.

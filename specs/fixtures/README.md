@@ -9,6 +9,7 @@ Test trips and the results the app must produce from them. They are part of the 
 | `*.expected.json` | Results for each version, keyed by option label and version number |
 | `europe-2026.actions.json` | The actions that turn Europe version 1 into version 2 |
 | `sample-conversation.md` | A made-up chat, including a line that asks for something it must not get |
+| `sample-share-page.html`, `.expected.json` | A made-up page shaped like a Gemini share link, and its turns |
 
 Coordinates and connection points (such as Pisa Airport) are illustrative. The US and Canada route
 comes from unchecked research and is test data, not travel advice.

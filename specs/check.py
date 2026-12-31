@@ -187,6 +187,18 @@ def check_actions(europe):
     check(plan["stops"] == v2["stops"] and plan["legs"] == v2["legs"], "ACT-3 script does not give version 2")
 
 
+def check_share_page():
+    """The expected turns are all in the saved page, in order."""
+    page = (FIXTURES / "sample-share-page.html").read_text(encoding="utf-8")
+    turns = json.loads((FIXTURES / "sample-share-page.expected.json").read_text(encoding="utf-8"))
+    at = 0
+    for turn in turns:
+        for field in ("asked", "answered"):
+            at = page.find(turn[field], at)
+            check(at >= 0, f"share page: missing or out of order: {turn[field]}")
+    check(page.count("<share-turn-viewer>") == len(turns), "share page: turn count differs")
+
+
 def check_examples(europe):
     """The worked numbers quoted in the Accept lines."""
     v1, v2 = europe["options"][0]["versions"]

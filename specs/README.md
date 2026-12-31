@@ -20,8 +20,8 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | --- | --- | --- |
 | 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006 |
 | 2 | Connect the Claude desktop app: ask for research and changes, review, undo, confirm | AI-1 to AI-5, AI-8 |
-| 3 | Bring a conversation into a trip and turn it into a plan | AI-6, AI-7 |
-| Later | Reading a Gemini share link, a chat panel in the app, route order search | Own specs |
+| 3 | Bring a conversation or Gemini share link into a trip and turn it into a plan | AI-6, AI-7, AI-9 |
+| Later | A chat panel in the app, route order search | Own specs |
 
 Steps 1 to 3 make the first build. Actions come first because adding them after the screens would
 mean rewriting the screens.
@@ -81,7 +81,7 @@ in test data. Travellers in fixtures are `Traveller A` and `Traveller B`.
 ## Not in these specs yet
 
 Each needs its own spec before any work: searching route orders for the best plan, flight and train
-price lookup, a chat panel inside the app, reading a Gemini share link, stays and activities
+price lookup, a chat panel inside the app, stays and activities
 shortlists, day-by-day itinerary,
 bookings, payments and reminders, importing from Wanderlog or the old spreadsheet, offline and phone
 use.
