@@ -46,7 +46,7 @@ export function Presenting({ choice, feedback, onLeave }: { choice: Choice; feed
         presentation.current = createPresentation(stage.current!, story, {
           outline,
           reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-          photoUrl: (place) => `/api/photos/${encodeURIComponent(tripId)}/${encodeURIComponent(place)}`,
+          photoUrl: (place, activity) => `/api/photos/${encodeURIComponent(tripId)}/${encodeURIComponent(place)}${activity ? `?activity=${encodeURIComponent(activity)}` : ''}`,
           onChange: setPosition,
         });
       })
@@ -115,7 +115,7 @@ export function Presenting({ choice, feedback, onLeave }: { choice: Choice; feed
       <div className="present__stage" ref={stage}>{error && <p className="present__error">{error}</p>}</div>
       <div className="present__controls">
         <IconButton icon="x" label="Leave the presentation" onClick={onLeave} />
-        {position && position.steps > 0 && <button type="button" className="hp-button hp-button--compact" onClick={() => presentation.current?.play()}>Play the route</button>}
+        {position && position.kind === 'route' && position.steps > 0 && <button type="button" className="hp-button hp-button--compact" onClick={() => presentation.current?.play()}>Play the route</button>}
         <span className="grow" />
         {story && subjects.length > 0 && (
           <button type="button" className="hp-button" aria-expanded={reacting} onClick={() => setReacting(!reacting)}>

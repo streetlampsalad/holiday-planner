@@ -22,6 +22,7 @@ root.className = 'tv';
 let presentation: Presentation | null = null;
 let shown = '';
 let revision = -1;
+let finished = 0;
 let outline: Outline | null = null;
 
 function get<T>(path: string): Promise<T> {
@@ -59,7 +60,7 @@ async function follow(state: ShowState) {
       presentation = createPresentation(root, story, {
         outline,
         reducedMotion: false,
-        photoUrl: (place) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}`,
+        photoUrl: (place, activity) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}${activity ? `?activity=${encodeURIComponent(activity)}` : ''}`,
       });
     }
     shown = path;
@@ -67,6 +68,8 @@ async function follow(state: ShowState) {
   }
   const at = presentation!.position();
   if (at.screen !== show.screen || (at.steps > 0 && at.step !== show.step)) presentation!.goTo(show.screen, show.step);
+  else if ((show.finish ?? 0) > finished) presentation!.finish();
+  finished = show.finish ?? 0;
 }
 
 say('Waiting for your phone…');

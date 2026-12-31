@@ -15,6 +15,8 @@ async function start(page: Page, app: TestApp, id: string) {
 const screen = (page: Page, name: string) => page.locator(`.hp-story [data-screen="${name}"]`);
 const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
 const next = (page: Page) => page.keyboard.press('ArrowRight');
+/** Waits for a movement to end, so that the next press moves on (SHOW-19). */
+const settled = (page: Page) => expect(page.locator('.hp-story.is-moving')).toHaveCount(0);
 const salzburgOf = (trip: any) => trip.places.find((p: any) => p.name === 'Salzburg').id as string;
 
 /** Goes to the first screen of a kind, by the keyboard. */
@@ -37,11 +39,14 @@ test('SHOW-1: the app says unsaved changes are left out, and shows the saved fig
 
 test('SHOW-3: the route draws one leg at a time, in the mode styles', async ({ page, app }) => {
   await start(page, app, await app.load('europe-2026.json'));
+  await settled(page);
   await next(page);
   await expect(screen(page, 'route')).toBeVisible();
   expect(await legsDrawn(page)).toEqual([]);
-  await next(page);
-  await next(page);
+  for (let press = 0; press < 2; press += 1) {
+    await settled(page);
+    await next(page);
+  }
   expect(await legsDrawn(page)).toEqual(['1', '2']);
   await expect(screen(page, 'route').locator('g[data-leg="1"]').first()).toHaveClass('hp-mode--flight');
   await page.getByRole('button', { name: 'Play the route' }).click();
@@ -56,6 +61,7 @@ test('SHOW-3: with reduced motion, every leg is shown at once', async ({ page, a
 });
 
 test('SHOW-4: the Salzburg screen says how long, when and how to get there, without the stop notes', async ({ page, app }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const trip = fixture('europe-2026.json');
   trip.options[0].versions[1].stops.find((s: any) => s.place === 'salzburg').notes = [{ text: 'Surprise dinner booking', author: 'user' }];
   await start(page, app, await app.load(trip));
@@ -218,6 +224,7 @@ test('SHOW-11: presenting goes full screen, and leaving it leaves full screen', 
 });
 
 test('SHOW-8: a reaction given while presenting is kept with who, which version and when', async ({ page, app }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const id = await app.load('europe-2026.json');
   await page.goto(`${app.url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
@@ -245,6 +252,7 @@ test('SHOW-8: a reaction given while presenting is kept with who, which version 
 });
 
 test('SHOW-2: the wrap-up shows the feedback so far and takes an idea about the trip', async ({ page, app }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const id = await app.load('europe-2026.json');
   const on = { kind: 'place', id: salzburgOf(await app.get(`/api/trips/${id}`)) };
   await app.post('feedback.add', { trip: id, traveller: 'Traveller A', on, reaction: 'love' });
@@ -269,6 +277,7 @@ test.describe('with home network sharing on', () => {
   test.use({ presentBind: '192.168.1.9' });
 
   test('SHOW-8: the link opens the presentation on another device, and feedback given there is kept', async ({ page, app, context }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const id = await app.load('europe-2026.json');
     await page.goto(`${app.url}/#/trip/${id}`);
     await page.getByRole('button', { name: 'Present', exact: true }).click();
@@ -279,6 +288,7 @@ test.describe('with home network sharing on', () => {
 
     const phone = await context.newPage();
     await phone.setViewportSize({ width: 844, height: 390 });
+    await phone.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     phone.on('pageerror', (e) => errors.push(e.message));
     await phone.goto(link.replace('192.168.1.9', '127.0.0.1'));

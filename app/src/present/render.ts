@@ -4,20 +4,20 @@ import { REACTIONS } from '../core/feedback.ts';
 import type { PointProps } from '../core/mapdata.ts';
 import type { ComparisonScreen, Figures, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
-import { boundsOf, drawMap, type Box, type Outline } from './map.ts';
-import { legsOf, moved } from './steps.ts';
+import { boundsOf, drawMap, svg, type Box, type Outline } from './map.ts';
+import { legsOf, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
 
 export interface PresentationOptions {
   outline: Outline;
   reducedMotion: boolean;
-  photoUrl(place: string): string;
+  photoUrl(place: string, activity?: string): string;
   onChange?(position: Position): void;
 }
 export interface Position {
   screen: number;
   screens: number;
   kind: Screen['screen'];
-  /** Legs drawn so far on the route screen, out of `steps`. */
+  /** Steps taken on this screen, out of `steps`: legs on the route, parts of a stop (SHOW-19). */
   step: number;
   steps: number;
 }
@@ -44,28 +44,35 @@ const days = (n: number) => plural(n, 'day');
 /** No writing on a presentation is under this share of the screen's shorter side (SHOW-18). */
 const SMALLEST = 0.028;
 const smallest = () => SMALLEST * Math.min(window.innerWidth, window.innerHeight);
+/** Shown from this step of its screen on (SHOW-19). */
+function from<T extends Element>(step: number, element: T): T {
+  element.setAttribute('data-step', String(step));
+  return element;
+}
+const within = (element: Element, selector: string) => Array.prototype.slice.call(element.querySelectorAll(selector)) as Element[];
+let traces = 0;
 const stat = (value: string, label: string) => el('div', 'hp-story__stat', el('strong', '', value), el('span', '', label));
 
 export function createPresentation(container: HTMLElement, story: Story, options: PresentationOptions) {
   let screens: Screen[] = story.screens;
   const legs = legsOf(story);
   let current = 0;
-  let step = options.reducedMotion ? legs : 0;
+  let step = 0;
   let timer: number | undefined;
+  let settling: number | undefined;
+  /** Draws the route map again for another step of it. */
+  let redrawRoute: (() => void) | undefined;
   const root = el('div', 'hp-story');
   container.appendChild(root);
 
-  const stepsHere = () => (screens[current].screen === 'route' ? legs : 0);
-  const position = (): Position => {
-    const here = screens[current];
-    return {
-      screen: current,
-      screens: screens.length,
-      kind: here.screen,
-      step: stepsHere() ? step : 0,
-      steps: stepsHere(),
-    };
-  };
+  const stepsHere = () => stepsOf(story, screens[current]);
+  const position = (): Position => ({
+    screen: current,
+    screens: screens.length,
+    kind: screens[current].screen,
+    step,
+    steps: stepsHere(),
+  });
 
   const points = story.map.features.filter((f) => f.geometry.type === 'Point');
   const lines = story.map.features.filter((f) => f.geometry.type === 'LineString');
@@ -103,10 +110,13 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const before = previous ? [previous] : points.filter((f) => (f.properties as PointProps).kind === 'pass' && (f.properties as PointProps).stop! <= arriving);
     const focus: [number, number][] = stop ? before.map(at).concat([at(stop)]) : [[here.lon, here.lat]];
     const near: Box = boundsOf(focus);
-    box.appendChild(drawMap({
+    const map = drawMap({
       data: story.map, outline: options.outline, width: widthOf(box), box: near, text: textOf(box),
       leg: (number) => (mine(number) && lines.length ? 'mode' : 'faint'),
-    }));
+    });
+    // How you get here is drawn when the screen says so.
+    within(map, 'g[data-leg]').filter((g) => mine(Number(g.getAttribute('data-leg')))).forEach((g) => from(1, g));
+    box.appendChild(map);
   }
 
   function figures(screen: Figures, estimates = 0, estimatedTime = 0): HTMLElement[] {
@@ -161,10 +171,14 @@ export function createPresentation(container: HTMLElement, story: Story, options
       const visual = el('div', 'hp-story__visual');
       visual.style.flex = '1';
       add(el('h1', 'hp-story__title', 'The route'), visual);
-      return () => routeMap(visual);
+      redrawRoute = () => routeMap(visual);
+      return redrawRoute;
     } else if (screen.screen === 'stop') {
       const visual = el('div', 'hp-story__visual');
-      const list = el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`)));
+      const list = from(1, el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`))));
+      const pictures = picturesOf(story, screen);
+      // The step that brings in an activity's photo, so that its name can be picked out then.
+      const photoStep = (name: string) => 2 + pictures.map((p) => p.activity).indexOf(name);
       const activities = screen.activities;
       const free = screen.free_days ?? 0;
       const words = el('div', 'hp-story__words',
@@ -172,18 +186,27 @@ export function createPresentation(container: HTMLElement, story: Story, options
         el('h1', 'hp-story__title', screen.place),
         el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
         list,
-        screen.segments.length > 0 && el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`),
-        activities && el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do'),
-        activities && el('ul', 'hp-story__list', ...activities.map((a) => el('li', '', a.days ? `${a.name} (${days(a.days)})` : a.name))));
+        screen.segments.length > 0 && from(1, el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`)),
+        activities && from(1, el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do')),
+        activities && from(1, el('ul', 'hp-story__list', ...activities.map((a) => {
+          const item = el('li', '', a.days ? `${a.name} (${days(a.days)})` : a.name);
+          if (a.photo) item.setAttribute('data-now', String(photoStep(a.name)));
+          return item;
+        }))));
       add(el('div', 'hp-story__split', words, visual));
-      const here = story.stops[screen.number - 1];
       return () => {
         visual.textContent = '';
-        if (!here.photo) return stopMap(visual, screen);
-        const image = el('img') as HTMLImageElement;
-        image.alt = screen.place;
-        image.src = options.photoUrl(here.place);
-        visual.appendChild(el('figure', 'hp-photo', image, here.photo.credit ? el('figcaption', '', here.photo.credit) : null));
+        stopMap(visual, screen);
+        // Each photo comes in over the map, or over the one before.
+        pictures.forEach((picture, i) => {
+          const image = el('img') as HTMLImageElement;
+          image.alt = picture.activity ?? screen.place;
+          image.src = options.photoUrl(picture.place, picture.activity);
+          const caption = picture.activity || picture.credit
+            ? el('figcaption', '', picture.activity ? el('strong', '', picture.activity) : null, picture.credit ?? null)
+            : null;
+          visual.appendChild(from(2 + i, el('figure', 'hp-photo', image, caption)));
+        });
       };
     } else if (screen.screen === 'comparison') {
       add(...comparison(screen));
@@ -243,7 +266,56 @@ export function createPresentation(container: HTMLElement, story: Story, options
     cutLongest(over, 40);
   }
 
-  function draw() {
+  /** Shows what belongs to the steps taken so far, bringing in the last one if `moving`. */
+  function showStep(moving: boolean) {
+    within(root, '[data-step]').forEach((part) => {
+      const at = Number(part.getAttribute('data-step'));
+      part.classList.toggle('is-waiting', at > step);
+      part.classList.toggle('is-new', moving && at === step);
+    });
+    within(root, '[data-now]').forEach((item) => item.classList.toggle('is-now', Number(item.getAttribute('data-now')) === step));
+  }
+
+  /** Draws legs along their length, one after another, by uncovering each with a line of its own. */
+  function trace(groups: Element[]) {
+    groups.forEach((group, i) => {
+      const line = group.querySelector('.hp-line') as SVGPathElement | null;
+      const length = line ? Math.ceil(line.getTotalLength()) : 0;
+      if (!line || !length) return;
+      traces += 1;
+      const id = `hp-trace-${traces}`;
+      const map = line.ownerSVGElement!.viewBox.baseVal;
+      const mask = svg('mask', { id, class: 'hp-story__mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: map.width, height: map.height });
+      const pen = svg('path', { d: line.getAttribute('d')!, class: 'hp-story__pen' }) as SVGPathElement;
+      const each = MOVING_MS / groups.length;
+      pen.style.strokeDasharray = `${length}`;
+      pen.style.strokeDashoffset = `${length}`;
+      pen.style.animationDuration = `${each}ms`;
+      pen.style.animationDelay = `${i * each}ms`;
+      mask.appendChild(pen);
+      group.parentNode!.insertBefore(mask, group);
+      group.setAttribute('mask', `url(#${id})`);
+    });
+  }
+
+  /** Ends any movement: everything is as it will stay. */
+  function settle() {
+    window.clearTimeout(settling);
+    root.classList.remove('is-moving');
+    within(root, '.is-new').forEach((part) => part.classList.remove('is-new'));
+    within(root, '.is-entering').forEach((part) => part.classList.remove('is-entering'));
+    within(root, 'g[mask]').forEach((group) => group.removeAttribute('mask'));
+    within(root, 'mask').forEach((mask) => mask.parentNode!.removeChild(mask));
+  }
+
+  function moving() {
+    root.classList.add('is-moving');
+    settling = window.setTimeout(settle, MOVING_MS);
+  }
+
+  function draw(entering = false) {
+    settle();
+    redrawRoute = undefined;
     root.textContent = '';
     const box = el('div', 'hp-story__screen');
     box.setAttribute('data-screen', screens[current].screen);
@@ -252,10 +324,43 @@ export function createPresentation(container: HTMLElement, story: Story, options
     progress.setAttribute('aria-label', `Screen ${current + 1} of ${screens.length}`);
     root.appendChild(progress);
     const picture = content(screens[current], box);
+    // What a later step brings is laid out from the start, so that nothing jumps when it comes.
     fitScreen();
     // The map is drawn once the words have their final size, so it knows the room it has.
     picture?.();
+    showStep(false);
+    if (entering && !options.reducedMotion) {
+      box.classList.add('is-entering');
+      moving();
+    }
     options.onChange?.(position());
+  }
+
+  /** Another step of the screen that is up. */
+  function toStep(to: number) {
+    settle();
+    const forward = to === step + 1 && !options.reducedMotion;
+    step = to;
+    redrawRoute?.();
+    showStep(forward);
+    if (forward) {
+      // The leg this step brings: the next of the route, or the way to this stop.
+      trace(redrawRoute
+        ? within(root, `.hp-story__visual > svg g[data-leg="${step}"]`)
+        : within(root, 'g[data-leg].is-new'));
+      moving();
+    }
+    options.onChange?.(position());
+  }
+
+  /** Puts a screen at a step, moving there if it is the one that follows. */
+  function show(screen: number, at: number) {
+    const another = screen !== current;
+    current = screen;
+    const to = options.reducedMotion && screens[current].screen === 'route' ? legs : Math.max(0, Math.min(at, stepsHere()));
+    if (!another) return toStep(to);
+    step = to;
+    draw(true);
   }
 
   function stopPlaying() {
@@ -265,21 +370,21 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   function move(by: 1 | -1) {
     const to = moved(story, { screen: current, step }, by, options.reducedMotion);
-    if (!to) return;
-    current = to.screen;
-    step = to.step;
-    draw();
+    if (to) show(to.screen, to.step);
   }
 
   const resized = () => draw();
   window.addEventListener('resize', resized);
-  draw();
+  draw(true);
 
   return {
     next() {
       stopPlaying();
+      // A press during a movement ends it and goes no further (SHOW-19).
+      if (root.classList.contains('is-moving')) return settle();
       move(1);
     },
+    finish: settle,
     back() {
       stopPlaying();
       move(-1);
@@ -287,22 +392,18 @@ export function createPresentation(container: HTMLElement, story: Story, options
     /** Draws the rest of the route one leg at a time (SHOW-3). */
     play() {
       stopPlaying();
-      if (!stepsHere()) return;
-      if (step >= legs) step = 0;
-      draw();
+      if (screens[current].screen !== 'route' || !legs) return;
+      if (step >= legs) toStep(0);
       timer = window.setInterval(() => {
-        step += 1;
-        draw();
+        toStep(step + 1);
         if (step >= legs) stopPlaying();
-      }, 1200);
+      }, MOVING_MS);
     },
     position,
     /** Shows a given screen, as the TV does when the remote says so (SHOW-12). */
     goTo(screen: number, at: number) {
       stopPlaying();
-      current = Math.max(0, Math.min(screen, screens.length - 1));
-      step = options.reducedMotion ? legs : Math.min(at, legs);
-      draw();
+      show(Math.max(0, Math.min(screen, screens.length - 1)), at);
     },
     /** Takes newer data for the same screens, such as after feedback was given. */
     update(next: Story) {
@@ -311,6 +412,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     },
     destroy() {
       stopPlaying();
+      window.clearTimeout(settling);
       window.removeEventListener('resize', resized);
       container.removeChild(root);
     },

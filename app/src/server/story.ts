@@ -1,6 +1,7 @@
 // The screens of a presentation (specs/0009, SHOW-2). The presentation draws only this.
 import { shownFeedback } from '../core/feedback.ts';
 import { stopActivities } from '../core/activities.ts';
+import { activityPhoto } from '../core/photos.ts';
 import { summarise } from '../core/calc.ts';
 import { compare } from '../core/compare.ts';
 import { mapData } from '../core/mapdata.ts';
@@ -44,7 +45,7 @@ export interface StopScreen {
   travel_minutes: number | null;
   estimated?: boolean;
   segments: { mode: Mode; from: string; to: string }[];
-  activities?: { name: string; days: number }[];
+  activities?: { name: string; days: number; photo?: { credit?: string } }[];
   free_days?: number;
 }
 export interface Figures {
@@ -113,7 +114,15 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
       travel_minutes: minutes,
       ...(estimated ? { estimated: true } : {}),
       segments: segments.map((g) => ({ mode: g.mode, from: nameOf(g.from), to: nameOf(g.to) })),
-      ...(activities ? { activities: activities.list.map(({ name, days }) => ({ name, days })), free_days: activities.free } : {}),
+      ...(activities
+        ? {
+            activities: activities.list.map(({ name, days }) => {
+              const photo = activityPhoto(trip, stop.place, name)?.photo;
+              return { name, days, ...(photo ? { photo: { credit: photo.credit } } : {}) };
+            }),
+            free_days: activities.free,
+          }
+        : {}),
     });
     [segments, minutes, estimated] = [[], 0, false];
   });
