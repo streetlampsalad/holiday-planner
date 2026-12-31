@@ -20,7 +20,7 @@ Then open <http://localhost:8080>. The first start takes a few minutes while it 
 | Run every check | `docker compose run --rm --build verify` |
 
 Your trips are kept in a Docker volume on this computer, and survive stops and updates. `docker compose
-down -v` deletes them. To back a trip up, open it and choose **Export**; **Import a file** on the home
+down -v` deletes them. To back a trip up, open it and choose **Export**; **Import a backup** on the home
 page brings it back.
 
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
