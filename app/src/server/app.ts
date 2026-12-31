@@ -7,11 +7,13 @@ import { answerRequest, describeActions, runAction, type Result } from './action
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
+import { fromShareLink, type ShareReader } from './share.ts';
 import type { Store } from './store.ts';
 import { comparison, planByKey, planView, tripSummary, tripView, versionMap } from './views.ts';
 
 export interface Settings {
   basemapStyleUrl: string;
+  readShare: ShareReader;
 }
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
@@ -65,7 +67,13 @@ export function createApp(store: Store, settings: Settings) {
       const actor = body.actor === 'assistant' ? 'assistant' : 'user';
       const request_id = typeof body.request_id === 'string' ? body.request_id : undefined;
       const conversation = typeof body.conversation === 'string' ? body.conversation : undefined;
-      return changed(res, runAction(store, second, body.input ?? {}, { actor, request_id, conversation }));
+      let input = body.input ?? {};
+      let extra = {};
+      // Reading a link takes a while, so it happens before the action, not inside its transaction.
+      if (second === 'conversation.add' && typeof input === 'object' && 'share_link' in input) {
+        ({ input, extra } = await fromShareLink(input as Record<string, unknown>, settings.readShare));
+      }
+      return changed(res, { ...runAction(store, second, input, { actor, request_id, conversation }), ...extra });
     }
     // The person confirming or declining what an assistant asked for (AI-3).
     if (req.method === 'POST' && first === 'trips' && third === 'requests' && fourth) {
@@ -76,7 +84,7 @@ export function createApp(store: Store, settings: Settings) {
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
 
     if (first === 'health') return send(res, 200, { ok: true });
-    if (first === 'config') return send(res, 200, settings);
+    if (first === 'config') return send(res, 200, { basemapStyleUrl: settings.basemapStyleUrl });
     if (first === 'actions') return send(res, 200, describeActions());
     if (first === 'places') return send(res, 200, searchPlaces(url.searchParams.get('q') ?? ''));
     if (first === 'events') {

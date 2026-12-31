@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
+import { Conversations } from '../components/Conversations.tsx';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
 import { Requests } from '../components/Requests.tsx';
@@ -185,6 +186,7 @@ export function TripPage({ id }: { id: string }) {
           </ul>
           <div><button type="button" className="hp-button hp-button--compact" onClick={() => setForm(noteForm('Trip note', '', (text) => send('note.add', { text })))}><Icon name="plus" />Add a note</button></div>
         </section>
+        <Conversations trip={trip} onChange={() => void reload()} />
       </div>
       {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
     </div>
