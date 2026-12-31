@@ -35,6 +35,9 @@ the person ([AI-10](0007-assistant.md)).
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
+Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
+`plan.fill_estimates`, both in a draft ([0012](0012-estimates.md)).
+
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.
 [fixtures/europe-2026.actions.json](fixtures/europe-2026.actions.json) is a worked script.
