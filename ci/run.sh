@@ -53,10 +53,15 @@ design_check() {
     docker run --rm holiday-planner-design
 }
 
+app_check() {
+  bash ci/app.sh
+}
+
 check ci ci ci/test.sh ci_tests
 check workflows .github/workflows .github/workflows/ci.yml workflow_lint
 check specs specs specs/check.py spec_check
 check design-system design-system design-system/Dockerfile design_check
+check app app app/package.json app_check
 
 echo
 printf '%s\n' "${results[@]}"

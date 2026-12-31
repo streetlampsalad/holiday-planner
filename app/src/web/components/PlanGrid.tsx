@@ -1,0 +1,319 @@
+// The plan: stops in order with nights and dates, and the leg between each pair (PLAN-4).
+import { useState } from 'react';
+import type { PlanView, TripView } from '../../server/views.ts';
+import { act } from '../api.ts';
+import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../format.ts';
+import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, ticketForm, transportForm, type Edit } from '../forms.ts';
+import type { FormSpec } from './Form.tsx';
+import { Badge, Icon, IconButton, Message } from './ui.tsx';
+
+export type Selection = { kind: 'leg' | 'stop'; n: number } | null;
+type Stop = PlanView['stops'][number];
+type Leg = PlanView['legs'][number];
+interface Props {
+  trip: TripView;
+  plan: PlanView;
+  selected: Selection;
+  onSelect(selection: Selection): void;
+  /** Missing when the plan is a saved version being read. */
+  edit?: Edit;
+  openForm?(form: FormSpec): void;
+  run?(work: () => Promise<unknown>): void;
+}
+
+function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: string; checked_on?: string }; onConfirm?(): void }) {
+  if (!figure) return null;
+  const link = figure.source && /^https?:\/\//.test(figure.source);
+  return (
+    <span className="row">
+      {figure.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
+      {figure.basis === 'sourced' && <Badge kind="info" icon="info">Found by the assistant</Badge>}
+      <span className="hp-caption">
+        {figure.source && (link ? <a href={figure.source} target="_blank" rel="noreferrer">Source</a> : `From ${figure.source}`)}
+        {figure.checked_on && ` · checked ${dayText(figure.checked_on)}`}
+      </span>
+      {onConfirm && figure.basis && figure.basis !== 'typed' && <button type="button" className="hp-button hp-button--compact" onClick={onConfirm}>Confirm</button>}
+    </span>
+  );
+}
+
+function ModeChips({ leg }: { leg: Leg }) {
+  if (!leg.segments.length) return <span className="hp-muted">No transport chosen</span>;
+  return (
+    <>
+      {leg.segments.map((s, i) => (
+        <span key={i} className={`row hp-mode--${s.mode}`}>
+          <svg className="hp-swatch" viewBox="0 0 32 16" aria-hidden="true"><path className="hp-line" d="M2 8H30" /></svg>
+          <span className="hp-leg__mode"><Icon name={MODE_ICONS[s.mode]} />{MODE_NAMES[s.mode]}</span>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Props & { leg: Leg }) {
+  const open = selected?.kind === 'leg' && selected.n === leg.number;
+  const ticket = plan.tickets.find((t) => t.id === leg.ticket);
+  const name = `${leg.from_name} to ${leg.to_name}`;
+  const price = ticket ? `On ${ticket.name}` : leg.price_per_person === null ? 'Price missing' : `${money(leg.price_per_person, trip.currency, leg.provenance?.price_per_person?.basis === 'estimate')} each`;
+  return (
+    <li aria-label={`Leg ${leg.number}, ${name}`}>
+      <div className="hp-leg" aria-current={open} data-testid={`leg-${leg.number}`}>
+        <button type="button" className="row-button" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'leg', n: leg.number })}>
+          <span className="visually-hidden">{name}: </span>
+          <span className="row grow"><ModeChips leg={leg} /></span>
+          <span className="hp-leg__meta">{duration(leg.duration_minutes, leg.provenance?.duration_minutes?.basis === 'estimate')} · {price}</span>
+        </button>
+      </div>
+      {open && (
+        <div className="details">
+          <h3>{name}</h3>
+          {leg.segments.length > 0 && (
+            <ol className="plain stack stack--tight" aria-label="Segments">
+              {leg.segments.map((s, i) => <li key={i}>{MODE_NAMES[s.mode]} from {s.from_name} to {s.to_name}</li>)}
+            </ol>
+          )}
+          {leg.transit_nights > 0 && <span>{nights(leg.transit_nights)} on the way</span>}
+          <Origin figure={leg.provenance?.price_per_person} />
+          {edit && openForm && run && (
+            <>
+              <fieldset className="stack stack--tight">
+                <legend>Ways to get there</legend>
+                {!leg.shortlist.length && <span className="hp-muted">None saved for {name} yet.</span>}
+                {leg.shortlist.map((o) => {
+                  const label = `${o.segments.map((s) => MODE_NAMES[s.mode]).join(' then ')}, ${duration(o.duration_minutes)}, ${o.price_per_person === null ? 'no price' : `${money(o.price_per_person, trip.currency)} each`}`;
+                  return (
+                    <div key={o.id} className="stack stack--tight">
+                      <div className="row">
+                        <label className="hp-checkbox grow">
+                          <input type="radio" name={`leg-${leg.number}`} checked={leg.transport === o.id} onChange={() => run(() => edit('leg.choose_transport', { leg: leg.number, transport: o.id }))} />
+                          {label}
+                        </label>
+                        <IconButton icon="pencil" label={`Change ${label}`} onClick={() => openForm(transportForm(trip, leg, o, async () => {}))} />
+                        <IconButton icon="trash-2" label={`Remove ${label}`} onClick={() => run(() => act('transport.remove', { trip: trip.id, transport: o.id }))} />
+                      </div>
+                      <Origin figure={o.provenance?.price_per_person}
+                        onConfirm={() => run(() => act('transport.update', { trip: trip.id, transport: o.id, price_per_person: o.price_per_person, duration_minutes: o.duration_minutes }))} />
+                    </div>
+                  );
+                })}
+              </fieldset>
+              <div className="row">
+                <button type="button" className="hp-button hp-button--compact" disabled={!leg.from || !leg.to}
+                  onClick={() => openForm(transportForm(trip, leg, null, (transport) => edit('leg.choose_transport', { leg: leg.number, transport })))}>
+                  <Icon name="plus" />Add a way to get there
+                </button>
+                {leg.segments.length > 0 && <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => run(() => edit('leg.choose_transport', { leg: leg.number, transport: null }))}>Clear</button>}
+                <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => openForm(legForm(trip, leg, edit))}>Nights and split</button>
+              </div>
+              {(!leg.from || !leg.to) && <Message>Set your home in the trip's settings to add this leg.</Message>}
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function DayMeter({ stop }: { stop: Stop }) {
+  const days = stop.days!;
+  const over = Math.max(0, days.planned - stop.nights);
+  const block = (filled: number) => (filled >= 1 ? ' is-full' : filled >= 0.5 ? ' is-half' : '');
+  return (
+    <div className={`hp-days${days.free < 0 ? ' hp-days--over' : ''}`}>
+      <span className="hp-days__blocks" aria-hidden="true">
+        {Array.from({ length: stop.nights }, (_, i) => <i key={i} className={`hp-days__block${block(Math.min(days.planned, stop.nights) - i)}`} />)}
+        {Array.from({ length: Math.ceil(over) }, (_, i) => <i key={`o${i}`} className={`hp-days__block is-over${block(over - i)}`} />)}
+      </span>
+      <span className="hp-days__text">{days.free < 0 && <Icon name="triangle-alert" />}{days.words}</span>
+    </div>
+  );
+}
+
+function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
+  const [name, setName] = useState('');
+  const list = stop.days?.list ?? [];
+  const full = new Set(stop.days?.full_days);
+  const covers = (a: (typeof list)[number]) => a.day !== null && a.day !== undefined && [...full].find((d) => d >= a.day! && d < a.day! + Math.max(Math.ceil(a.days), 1));
+  const dayOptions = Array.from({ length: stop.nights + 1 }, (_, i) => i + 1);
+  return (
+    <div className="section" aria-label={`Things to do at ${stop.name}`} role="group">
+      {stop.days && <DayMeter stop={stop} />}
+      <ul className="hp-activities">
+        {list.map((a) => {
+          const at = { stop: stop.position, activity: a.position };
+          const tooFull = covers(a);
+          const date = (d: number) => (stop.arrive ? `Day ${d}, ${dayText(addDay(stop.arrive, d - 1))}` : `Day ${d}`);
+          return (
+            <li key={a.position} className="hp-activity">
+              <span className="hp-activity__name">
+                {a.name}
+                {tooFull ? <Badge kind="warning">Day {tooFull} is too full</Badge> : null}
+                {!a.fits && <Badge kind="warning" icon="triangle-alert">No longer fits</Badge>}
+                {a.provenance?.days?.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
+                {a.link && linked(a.link)}
+                {a.note && <span className="hp-caption">{a.note}</span>}
+              </span>
+              {edit && openForm && run ? (
+                <>
+                  <select className="hp-select" aria-label={`Day for ${a.name}`} value={a.day ?? ''}
+                    onChange={(e) => run(() => edit('activity.update', { ...at, day: e.target.value ? Number(e.target.value) : null }))}>
+                    <option value="">No day</option>
+                    {dayOptions.map((d) => <option key={d} value={d}>{date(d)}</option>)}
+                    {a.day && a.day > stop.nights + 1 ? <option value={a.day}>Day {a.day}</option> : null}
+                  </select>
+                  <span className="hp-stepper">
+                    <IconButton icon="minus" label={`Half a day less for ${a.name}`} disabled={a.days <= 0}
+                      onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: Math.max(0, activityAt(p, at).days - 0.5) })))} />
+                    <output aria-label={`Time needed for ${a.name}`}>{plural(a.days, 'day')}</output>
+                    <IconButton icon="plus" label={`Half a day more for ${a.name}`} onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: activityAt(p, at).days + 0.5 })))} />
+                  </span>
+                  <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(plan, stop, a, edit))} />
+                  <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
+                </>
+              ) : (
+                <span>{a.day ? `${date(a.day)} · ` : ''}{plural(a.days, 'day')}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {edit && run && (
+        <form className="hp-activity-add" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { run(() => edit('activity.add', { stop: stop.position, name })); setName(''); } }}>
+          <input className="hp-input" aria-label={`New activity at ${stop.name}`} placeholder="Add something to do" value={name} onChange={(e) => setName(e.target.value)} />
+          <button type="submit" className="hp-button">Add</button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const activityAt = (plan: PlanView, at: { stop: number; activity: number }) => plan.stops[at.stop - 1].days!.list.find((a) => a.position === at.activity)!;
+
+function StopRow(props: Props & { stop: Stop; number: number | null }) {
+  const { stop, number, trip, plan, selected, onSelect, edit, openForm, run } = props;
+  const open = selected?.kind === 'stop' && selected.n === stop.position;
+  const dates = stop.arrive ? (stop.nights ? `${dayText(stop.arrive)} to ${dayText(stop.depart!)}` : dayText(stop.arrive)) : '';
+  const change = (by: number) => run!(() => edit!('stop.update', (p) => ({ stop: stop.position, nights: p.stops[stop.position - 1].nights + by })));
+  return (
+    <li aria-label={`Stop ${stop.position}, ${stop.name}`}>
+      <div className="hp-stop" aria-current={open} data-testid={`stop-${stop.position}`}>
+        {number ? <span className="hp-pin">{number}</span> : <span className="hp-pin hp-pin--pass" />}
+        <button type="button" className="row-button" aria-expanded={open} onClick={() => onSelect(open ? null : { kind: 'stop', n: stop.position })}>
+          <span className="hp-stop__name">
+            {stop.name}
+            <span>{[dates, stop.nights ? '' : 'passing through', stop.days ? stop.days.words : ''].filter(Boolean).join(' · ')}</span>
+          </span>
+        </button>
+        {edit ? (
+          <span className="hp-stepper">
+            <IconButton icon="minus" label={`One night less in ${stop.name}`} disabled={stop.nights === 0} onClick={() => change(-1)} />
+            <output aria-label={`Nights in ${stop.name}`}>{nights(stop.nights)}</output>
+            <IconButton icon="plus" label={`One night more in ${stop.name}`} onClick={() => change(1)} />
+          </span>
+        ) : <span>{nights(stop.nights)}</span>}
+      </div>
+      {open && (
+        <div className="details">
+          <div className="row">
+            <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${money(stop.nightly_rate, trip.currency)} a night`}</span>
+            <Origin figure={stop.provenance?.nightly_rate} onConfirm={edit && (() => run!(() => edit('stop.update', { stop: stop.position, nightly_rate: stop.nightly_rate })))} />
+          </div>
+          {edit && openForm && run && (
+            <div className="row">
+              <button type="button" className="hp-button hp-button--compact" onClick={() => openForm(stopForm(trip, stop, edit))}><Icon name="pencil" />Place and rate</button>
+              <IconButton icon="arrow-up" label={`Move ${stop.name} earlier`} disabled={stop.position === 1} onClick={() => run(() => edit('stop.move', { from: stop.position, to: stop.position - 1 }))} />
+              <IconButton icon="arrow-down" label={`Move ${stop.name} later`} disabled={stop.position === plan.stops.length} onClick={() => run(() => edit('stop.move', { from: stop.position, to: stop.position + 1 }))} />
+              <IconButton icon="trash-2" label={`Remove ${stop.name}`} onClick={() => run(async () => { await edit('stop.remove', { stop: stop.position }); onSelect(null); })} />
+            </div>
+          )}
+          <Activities {...props} />
+          <div className="section" role="group" aria-label={`Notes on ${stop.name}`}>
+            {(stop.notes ?? []).map((note, i) => (
+              <div key={i} className="row">
+                <span className="grow">{linked(note.text)} {note.author === 'assistant' && <Badge kind="info">Assistant</Badge>}</span>
+                {edit && openForm && run && (
+                  <>
+                    <IconButton icon="pencil" label={`Change note ${i + 1}`} onClick={() => openForm(noteForm(`Note on ${stop.name}`, note.text, (text) => edit('stop.note_update', { stop: stop.position, note: i + 1, text })))} />
+                    <IconButton icon="trash-2" label={`Remove note ${i + 1}`} onClick={() => run(() => edit('stop.note_remove', { stop: stop.position, note: i + 1 }))} />
+                  </>
+                )}
+              </div>
+            ))}
+            {edit && openForm && <div><button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => openForm(noteForm(`Note on ${stop.name}`, '', (text) => edit('stop.note_add', { stop: stop.position, text })))}><Icon name="plus" />Add a note</button></div>}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export const linked = (text: string) => text.split(/(https?:\/\/\S+)/).map((part, i) => (i % 2 ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a> : part));
+
+export function PlanGrid(props: Props) {
+  const { trip, plan, edit, openForm, run } = props;
+  const home = trip.places.find((p) => p.id === trip.home)?.name;
+  const numbers: (number | null)[] = [];
+  plan.stops.reduce((n, stop, i) => {
+    numbers[i] = stop.nights ? n + 1 : null;
+    return stop.nights ? n + 1 : n;
+  }, 0);
+  const homeRow = (
+    <li className="hp-stop"><Icon name="map-pin" /><span className="hp-stop__name">{home ?? 'Home not set'}<span>Home</span></span></li>
+  );
+  return (
+    <>
+      <ol className="plain stack stack--tight" aria-label="Route">
+        {homeRow}
+        {plan.stops.map((stop, i) => [
+          <LegRow key={`l${i}`} {...props} leg={plan.legs[i]} />,
+          <StopRow key={`s${i}`} {...props} stop={stop} number={numbers[i]} />,
+        ])}
+        {plan.stops.length > 0 && <LegRow {...props} leg={plan.legs[plan.legs.length - 1]} />}
+        {plan.stops.length > 0 && homeRow}
+      </ol>
+      <section className="section" aria-label="Other costs">
+        <h3>Tickets and other costs</h3>
+        {plan.tickets.map((t) => (
+          <div key={t.id} className="stack stack--tight">
+            <div className="row">
+              <span className="grow">{t.name}, {t.price_per_person === null ? 'price missing' : `${money(t.price_per_person, trip.currency)} each`}</span>
+              {edit && openForm && run && (
+                <>
+                  <IconButton icon="pencil" label={`Change ${t.name}`} onClick={() => openForm(ticketForm(trip, plan, t, edit))} />
+                  <IconButton icon="trash-2" label={`Remove ${t.name}`} onClick={() => run(() => edit('ticket.remove', { ticket: t.id }))} />
+                </>
+              )}
+            </div>
+            {t.broken && <Message kind="warning">{t.name} no longer matches its legs. Mark its legs again or remove it before saving.</Message>}
+            <Origin figure={t.provenance?.price_per_person} onConfirm={edit && (() => run!(() => edit('ticket.update', { ticket: t.id, price_per_person: t.price_per_person })))} />
+          </div>
+        ))}
+        {plan.cost_items.map((c, i) => (
+          <div key={i} className="row">
+            <span className="grow">{c.name}, {money(c.amount, c.currency)}{c.per_person ? ' each' : ''}{c.currency !== trip.currency ? ` at ${c.rate_to_trip_currency}` : ''}</span>
+            <Origin figure={c.provenance?.amount} onConfirm={edit && (() => run!(() => edit('cost.update', { cost: i + 1, amount: c.amount })))} />
+            {edit && openForm && run && (
+              <>
+                <IconButton icon="pencil" label={`Change ${c.name}`} onClick={() => openForm(costForm(trip, plan, i + 1, edit))} />
+                <IconButton icon="trash-2" label={`Remove ${c.name}`} onClick={() => run(() => edit('cost.remove', { cost: i + 1 }))} />
+              </>
+            )}
+          </div>
+        ))}
+        <div className="row">
+          <span className="grow">Daily spend: {plan.daily_spend_per_person === null ? 'not set' : `${money(plan.daily_spend_per_person, trip.currency)} per person per night`}</span>
+          <Origin figure={plan.daily_spend_provenance ?? undefined} onConfirm={edit && (() => run!(() => edit('plan.set_daily_spend', { amount: plan.daily_spend_per_person })))} />
+          {edit && openForm && <IconButton icon="pencil" label="Change daily spend" onClick={() => openForm(dailySpendForm(trip, plan, edit))} />}
+        </div>
+        {edit && openForm && (
+          <div className="row">
+            <button type="button" className="hp-button hp-button--compact" onClick={() => openForm(ticketForm(trip, plan, null, edit))}><Icon name="plus" />Add a ticket</button>
+            <button type="button" className="hp-button hp-button--compact" onClick={() => openForm(costForm(trip, plan, null, edit))}><Icon name="plus" />Add a cost</button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
