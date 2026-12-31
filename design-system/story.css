@@ -46,6 +46,30 @@
 .hp-story__table th, .hp-story__table td { padding: 0.25em 0.8em 0.25em 0; border-bottom: var(--size-border) solid var(--color-border-subtle); text-align: left; vertical-align: top; }
 .hp-story__table .is-changed { background: var(--color-surface-selected); }
 
+/* ---------- movement (SHOW-19) ----------
+   Everything is drawn as it will stay, and animations only bring it there, so ending a movement is
+   taking its class away. Nothing lasts longer than twice the story duration. */
+.hp-story .is-waiting { visibility: hidden; }
+.hp-story__screen.is-entering { animation: hp-enter var(--motion-duration-story) var(--motion-easing-standard); }
+.is-entering .hp-story__title,
+.is-entering .hp-story__lead,
+.is-entering .hp-story__stats,
+.is-entering .hp-story__table,
+.is-entering .hp-story__list { animation: hp-rise var(--motion-duration-story) var(--motion-easing-standard) backwards; }
+.is-entering .hp-story__lead { animation-delay: calc(var(--motion-duration-story) / 3); }
+.is-entering .hp-story__stats,
+.is-entering .hp-story__table,
+.is-entering .hp-story__list { animation-delay: calc(var(--motion-duration-story) / 2); }
+.hp-story__words .is-new { animation: hp-rise var(--motion-duration-story) var(--motion-easing-standard) backwards; }
+.hp-photo.is-new { animation: hp-reveal var(--motion-duration-story) var(--motion-easing-standard) backwards; }
+.hp-story__list li.is-now { font-weight: var(--font-weight-semibold); }
+.hp-story__mask { mask-type: alpha; }
+.hp-story__pen { fill: none; stroke: var(--color-accent-default); stroke-width: 24; stroke-linecap: round; stroke-linejoin: round; animation: hp-trace linear forwards; }
+@keyframes hp-enter { from { opacity: 0; } }
+@keyframes hp-rise { from { opacity: 0; transform: translateY(0.8em); } }
+@keyframes hp-reveal { from { opacity: 0; transform: scale(1.06); } }
+@keyframes hp-trace { to { stroke-dashoffset: 0; } }
+
 /* ---------- story-progress ---------- */
 .hp-progress { display: flex; flex: none; margin: 0.8em 0 0; padding: 0; list-style: none; }
 .hp-progress li { flex: 1; height: 0.3em; border-radius: var(--radius-full); background: var(--color-border-subtle); }
@@ -56,6 +80,7 @@
 /* ---------- story-photo ---------- */
 .hp-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; }
 .hp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hp-photo figcaption strong { display: block; color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 .hp-photo figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 0.2em 0.6em; background: var(--color-surface-raised); color: var(--color-text-muted); font-size: 2.8vmin; }
 
 /* ---------- map on a story screen ---------- */

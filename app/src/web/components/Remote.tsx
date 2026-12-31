@@ -2,7 +2,7 @@
 // shows the presentation; this page says which screen is up.
 import { useEffect, useRef, useState } from 'react';
 import type { Feedback } from '../../core/types.ts';
-import { legsOf, moved, screenTitle, type At } from '../../present/steps.ts';
+import { legsOf, moved, MOVING_MS, screenTitle, type At } from '../../present/steps.ts';
 import type { ShowState } from '../../server/show.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
@@ -28,12 +28,15 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
   const timer = useRef<number | undefined>(undefined);
   const here = useRef<At | null>(null);
   here.current = at;
+  /** When next last moved the TV on, and how many movements have been ended early. */
+  const movedAt = useRef(0);
+  const finishes = useRef(0);
   const stopPlaying = () => window.clearInterval(timer.current);
 
-  const show = (to: At) => {
+  const show = (to: At, finish?: number) => {
     here.current = to;
     setAt(to);
-    tell({ ...choice, ...to }).then(() => setError(''), (e: Error) => setError(e.message));
+    tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then(() => setError(''), (e: Error) => setError(e.message));
   };
 
   useEffect(() => {
@@ -62,8 +65,16 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
 
   const press = (by: 1 | -1) => {
     stopPlaying();
+    // A press while the TV is still moving ends the movement and goes no further (SHOW-19).
+    if (by === 1 && here.current && Date.now() - movedAt.current < MOVING_MS) {
+      movedAt.current = 0;
+      finishes.current += 1;
+      return show(here.current, finishes.current);
+    }
     const to = story && here.current && moved(story, here.current, by);
-    if (to) show(to);
+    if (!to) return;
+    movedAt.current = by === 1 ? Date.now() : 0;
+    show(to);
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

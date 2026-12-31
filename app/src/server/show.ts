@@ -14,6 +14,8 @@ const showSchema = z.strictObject({
     costs: z.boolean(),
     screen: z.int().min(0),
     step: z.int().min(0),
+    /** Goes up when next is pressed during a movement, which ends it (SHOW-19). */
+    finish: z.int().min(0).optional(),
   }).nullable(),
 });
 export type Show = NonNullable<z.infer<typeof showSchema>['show']>;

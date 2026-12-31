@@ -93,6 +93,7 @@
   --shadow-overlay: 0px 8px 28px 0px rgb(27 27 24 / 0.18);
   --motion-duration-fast: 120ms;
   --motion-duration-medium: 200ms;
+  --motion-duration-story: 600ms;
   --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --line-casing: 2px;
   --line-flight-width: 3px;

@@ -138,3 +138,39 @@ test('SHOW-12: a feature the TV\'s engine lacks is noticed', async () => {
     await tv.close();
   }
 });
+
+test('SHOW-19: the TV moves a step at a time, and next during a movement ends it', async ({ page, app, context }) => {
+  const id = await app.load('europe-2026.json');
+  const { link, tv: address } = await addresses(page, app, id);
+  const tv = await openTv();
+  try {
+    await tv.open(address);
+    const phone = await context.newPage();
+    await phone.goto(link);
+    await phone.getByRole('button', { name: 'Show on the TV' }).click();
+    const up = phone.getByTestId('remote-screen');
+    await expect(up).toHaveText('Europe 2026');
+    const next = phone.getByRole('button', { name: 'Next' });
+    for (let i = 0; i < 40 && (await up.textContent()) !== 'Salzburg'; i += 1) await next.click();
+    await expect.poll(() => onTv(tv)).toBe('stop:Salzburg');
+    const moving = () => tv.evaluate<boolean>(`document.querySelector('.hp-story').classList.contains('is-moving')`);
+    const waiting = () => tv.evaluate<number>(`document.querySelectorAll('.hp-story [data-step].is-waiting').length`);
+    await expect.poll(moving).toBe(false);
+    expect(await waiting()).toBeGreaterThan(0);
+
+    // The leg is drawn along its length on this engine too.
+    await next.click();
+    await expect.poll(() => tv.evaluate<number>(`document.querySelectorAll('.hp-story__pen').length`), { intervals: [20] }).toBeGreaterThan(0);
+    await next.click();
+    // The second press only ended the movement: the same screen, complete, with nothing left drawing.
+    await expect.poll(moving, { timeout: 1000, intervals: [20] }).toBe(false);
+    expect(await onTv(tv)).toBe('stop:Salzburg');
+    expect(await waiting()).toBe(0);
+    expect(await tv.evaluate<number>(`document.querySelectorAll('.hp-story mask, .hp-story [mask]').length`)).toBe(0);
+    await next.click();
+    await expect(up).toHaveText('Cinque Terre');
+    expect(tv.errors).toEqual([]);
+  } finally {
+    await tv.close();
+  }
+});
