@@ -318,16 +318,16 @@ test('AI-8: a change against an old state of the draft is refused with the draft
   expect(stale.body.now.options[0].revision).toBe(0);
 });
 
-test('AI-8: the command in the README starts the connection in the app\'s container, with no key', async () => {
+test('AI-14: the double-click file runs the connect script, which starts the app\'s own container', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
-  const root = (file: string) => new URL(`../../../${file}`, import.meta.url);
-  const block = readFileSync(root('README.md'), 'utf8').match(/```json\n([\s\S]*?)```/)![1];
-  const server = JSON.parse(block.replaceAll(/^ {3}/gm, '')).mcpServers['holiday-planner'];
-  const project = readFileSync(root('docker-compose.yml'), 'utf8').match(/^name: (.+)$/m)![1];
-  expect(server.command).toBe('docker');
-  expect(server.args).toEqual(['exec', '-i', `${project}-app-1`, 'node', 'src/mcp/main.ts']);
-  expect(existsSync(root('app/src/mcp/main.ts'))).toBe(true);
-  expect(server.env).toBeUndefined();
+  const read = (file: string) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+  const script = read('connect/connect-claude.ps1');
+  const project = read('docker-compose.yml').match(/^name: (.+)$/m)![1];
+  expect(read('connect-claude.cmd')).toContain('-File "%~dp0connect\\connect-claude.ps1"');
+  expect(script).toContain(`$container = '${project}-app-1'`);
+  expect(script).toContain("@('exec', '-i', $container, 'node', 'src/mcp/main.ts')");
+  expect(existsSync(main)).toBe(true);
+  expect(read('README.md')).toContain('connect-claude.cmd');
 });
 
 test('AI-12: reading a draft names every missing figure', async () => {
