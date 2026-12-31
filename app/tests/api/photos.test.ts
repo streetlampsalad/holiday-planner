@@ -18,7 +18,8 @@ function stand(over: Partial<PhotoSource> = {}) {
     find: async ({ name }) => { asked.push(name); return name === 'Rest day' ? null : make(name); },
     named: async (words) => (words === 'zzz' ? null : make(words)),
     search: async () => [],
-    fromLink: async (link) => wikimedia({ fetch: async () => { throw new Error('offline'); } }).fromLink(link, 'activity'),
+    larger: async () => [],
+    fromLink: async (link) => wikimedia({ fetch: async () => { throw new Error('offline'); } }).fromLink(link),
     ...over,
   };
   return { source, asked };
@@ -178,9 +179,82 @@ test('PIC-3: a picture is only ever fetched from Wikimedia, with no word of who 
     seen.push([at, init]);
     return at.includes('/w/api.php') ? Response.json({ query: { pages: [{ ...page, imageinfo: [{ ...page.imageinfo[0], url }] }] } }) : new Response(Buffer.from(JPEG, 'base64'), { headers: { 'content-type': 'image/jpeg' } });
   } });
-  await expect(source('https://evil.example/a.jpg').fromLink(page.imageinfo[0].descriptionurl, 'activity')).rejects.toThrow(ActionError);
+  await expect(source('https://evil.example/a.jpg').fromLink(page.imageinfo[0].descriptionurl)).rejects.toThrow(ActionError);
   expect(seen.map(([u]) => new URL(u).hostname)).toEqual(['commons.wikimedia.org']);
-  const photo = await source('https://thumb.wikimedia.org/a.jpg').fromLink(page.imageinfo[0].descriptionurl, 'activity');
+  const photo = await source('https://thumb.wikimedia.org/a.jpg').fromLink(page.imageinfo[0].descriptionurl);
   expect(photo).toMatchObject({ credit: 'Photo: Ann & Bo, CC BY 4.0, Wikimedia Commons', data_base64: JPEG });
   expect(seen[0][1].headers['user-agent']).toBe('HolidayPlanner/1.0 (self-hosted personal app)');
+});
+
+/** The width a copy was made at is written after its picture. */
+const copy = (width: number) => ({ width, bytes: Buffer.from(picture(`width ${width}`), 'base64') });
+const served = async (path: string) => Buffer.from(await (await fetch(app.url + path)).arrayBuffer()).toString('latin1').match(/width \d+$/)?.[0] ?? 'small';
+
+test('PIC-8: larger copies come after every missing photo, for a place and an activity, and the address gives the one that fits', async () => {
+  const order: string[] = [];
+  const { source } = stand();
+  let larger = false;
+  await start({
+    ...source,
+    find: async (s) => { order.push('find'); return { ...(await source.find(s))!, link: `https://commons.wikimedia.org/wiki/File:${s.name}.jpg` }; },
+    larger: async () => {
+      order.push('larger');
+      if (!larger) throw new Unreachable('Wikimedia is busy');
+      return [copy(1920), copy(3840)];
+    },
+  });
+  const trip = fixture('europe-2026.json');
+  const salzburg = trip.options[0].versions.at(-1).stops.find((s: any) => s.place === 'salzburg');
+  salzburg.activities = [{ name: 'Lake & hills', days: 1 }];
+  const id = await app.load(trip);
+  const of = (query: string) => served(`/api/photos/${id}/salzburg?${query}`);
+  await until(async () => order.includes('larger'));
+  expect(order.lastIndexOf('find')).toBeLessThan(order.indexOf('larger'));
+  expect(await Promise.all(['w=900', 'w=1920', 'w=3840', ''].map(of))).toEqual(['small', 'small', 'small', 'small']);
+
+  larger = true;
+  const activity = `activity=${encodeURIComponent('lake & Hills')}`;
+  await until(async () => (await of('')) === 'width 3840' && (await of(activity)) === 'width 3840');
+  for (const start of ['', `${activity}&`]) {
+    expect(await Promise.all(['w=900', 'w=1920', 'w=3840', 'w=5000'].map((w) => of(start + w)))).toEqual(['small', 'width 1920', 'width 3840', 'width 3840']);
+  }
+  // The plan itself loads only the small one.
+  const stop = (await plan(id)).stops.find((s: any) => s.place === 'salzburg');
+  expect(await Promise.all([stop.photo.url, stop.days.list[0].photo.url].map(served))).toEqual(['small', 'small']);
+  expect((await fetch(`${app.url}/api/photos/${id}/salzburg?activity=Nothing`)).status).toBe(404);
+
+  // A trip file holds the small copy, and the others are fetched again.
+  const file = await app.get(`/api/trips/${id}/export`);
+  expect(JSON.stringify(file)).not.toContain('larger');
+  const again = await app.load(file);
+  await until(async () => (await served(`/api/photos/${again}/salzburg`)) === 'width 3840');
+});
+
+test('PIC-8: a photo from a file, and an original no wider than the small copy, are used at every size', async () => {
+  await start({ ...stand().source, larger: async () => [] });
+  const id = await app.load(fixture('europe-2026.json'));
+  await app.act('place.set_photo', { trip: id, place: 'salzburg', mime: 'image/jpeg', data_base64: picture('width 7') });
+  expect(await served(`/api/photos/${id}/salzburg?w=3840`)).toBe('width 7');
+  await until(async () => (await plan(id)).stops.every((s: any) => s.photo));
+  expect((await fetch(`${app.url}/api/photos/${id}/krakow?w=3840`)).status).toBe(200);
+});
+
+test('PIC-8: Wikimedia is asked for its ready sizes, never one wider than the original, and a huge one is skipped', async () => {
+  await start(null);
+  const ask = async (original: number, bytes: (width: number) => number = () => 10) => {
+    const widths: number[] = [];
+    const source = wikimedia({ contact: 'test', fetch: async (at) => {
+      const width = Number(new URL(at).searchParams.get('iiurlwidth'));
+      if (!width) return new Response(Buffer.alloc(bytes(Number(at.match(/(\d+)$/)![1]))), { headers: { 'content-type': 'image/jpeg' } });
+      widths.push(width);
+      const info = { url: 'https://upload.wikimedia.org/a', thumburl: `https://thumb.wikimedia.org/${Math.min(width, original)}`, descriptionurl: '', mime: 'image/jpeg', width: original, height: 600 };
+      return Response.json({ query: { pages: [{ title: 'File:A.jpg', imageinfo: [info] }] } });
+    } });
+    return [widths, (await source.larger('https://commons.wikimedia.org/wiki/File:A.jpg')).map((c) => c.width)];
+  };
+  expect(await ask(6000)).toEqual([[1920, 3840], [1920, 3840]]);
+  expect(await ask(2600)).toEqual([[1920, 3840], [1920, 2600]]);
+  expect(await ask(1600)).toEqual([[1920, 3840], [1600]]);
+  expect(await ask(800)).toEqual([[1920], []]);
+  expect(await ask(6000, (w) => (w === 3840 ? 21 * 1024 * 1024 : 10))).toEqual([[1920, 3840], [1920]]);
 });

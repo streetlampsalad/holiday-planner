@@ -13,7 +13,7 @@ export async function photoInput(store: Store, action: string, input: Record<str
   if (!source) throw new ActionError('Looking up photos is turned off. Use a picture file instead.', 409);
   const use = action === 'place.set_photo' ? 'place' : 'activity';
   try {
-    const photo = typeof link === 'string' ? await source.fromLink(link, use) : await source.named(search as string, use);
+    const photo = typeof link === 'string' ? await source.fromLink(link) : await source.named(search as string, use);
     if (!photo) throw new ActionError(`No photo was found for “${String(search)}”. Try other words.`, 404);
     return { ...rest, ...photo };
   } catch (error) {

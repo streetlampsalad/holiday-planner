@@ -134,7 +134,7 @@ export function createApp(store: Store, settings: Settings) {
         throw error;
       }
     }
-    if (first === 'photos' && second && third) return servePhoto(res, store, second, third);
+    if (first === 'photos' && second && third) return servePhoto(res, store, second, third, url);
     if (first === 'trips' || first === 'versions') void rates.refresh();
     if (first === 'trips' && !second) return send(res, 200, store.all().map((trip) => tripSummary(priced(store, trip))));
     if (first === 'trips' && second) {

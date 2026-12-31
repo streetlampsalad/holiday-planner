@@ -1,4 +1,6 @@
 // What the app's two addresses share: reading a request, answering, and the things both may show.
+import { activityPhoto } from '../core/photos.ts';
+import { WIDTH } from './photos/wikimedia.ts';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
@@ -70,10 +72,15 @@ export function serveStory(res: ServerResponse, store: Store, version: string, u
   send(res, 200, story(trip, version, { others: url.searchParams.getAll('with'), costs: url.searchParams.get('costs') !== 'off' }));
 }
 
-export function servePhoto(res: ServerResponse, store: Store, trip: string, place: string) {
-  const photo = pricedTrip(store, trip).places.find((p) => p.id === place)?.photo;
-  if (!photo) throw new ActionError('There is no photo for that place', 404);
-  sendPicture(res, store, photo.image!, 'no-store');
+/** The photo of a place, or of an activity there, in the smallest copy that is wide enough (PIC-8). */
+export function servePhoto(res: ServerResponse, store: Store, trip: string, place: string, url: URL) {
+  const found = pricedTrip(store, trip);
+  const activity = url.searchParams.get('activity');
+  const photo = activity === null ? found.places.find((p) => p.id === place)?.photo : activityPhoto(found, place, activity)?.photo;
+  if (!photo) throw new ActionError(`There is no photo for that ${activity === null ? 'place' : 'activity'}`, 404);
+  const copies = [{ width: WIDTH.kept as number, image: photo.image! }, ...(photo.larger ?? [])];
+  const wanted = Number(url.searchParams.get('w')) || Infinity;
+  sendPicture(res, store, (copies.find((c) => c.width >= wanted) ?? copies.at(-1)!).image, 'no-store');
 }
 
 /** A picture by its own id, which always means the same picture. */
