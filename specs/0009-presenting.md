@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-5, SHOW-12, SHOW-14, SHOW-15
+Not built yet: SHOW-5, SHOW-12, SHOW-14, SHOW-15, SHOW-16
 
 ## Goal
 
@@ -156,7 +156,8 @@ mirrored: it shows its own remote page. A computer can be the remote too, and pr
 still works. If the phone sleeps, the TV stays where it is, and opening the link again picks up the
 remote. [What casting needs](#what-casting-needs) is below.
 
-When more than one Cast device answers, the app lists them by name and the owner picks the TV once.
+The app lists the Cast devices it finds by name, with the one used last already picked, so the owner
+switches between a test screen and the TV in one tap, without looking up an address.
 
 The TV page sets its own background and text colour, because a Cast device draws black where a page
 sets none.
@@ -167,7 +168,8 @@ uses a feature that engine lacks.
 
 - **Accept:** with a stand-in Cast device that records what it is asked, "Cast to TV" asks it to open
   the TV page's address, and stop asks it to end.
-- **Accept:** with two stand-in devices, "Cast to TV" asks which one, and asks only the one picked.
+- **Accept:** with two stand-in devices, "Cast to TV" lists both by name and asks only the one picked.
+  The next time, that one is already picked, and picking the other asks only the other.
 - **Accept:** with one browser window as the TV and another as the remote, next and back on the
   remote change the TV's screen within 1 second, and a reaction given on the remote is stored.
 - **Accept:** a reloaded remote shows the screen the TV is on.
@@ -189,18 +191,20 @@ sharing on (SHOW-7).
 ### SHOW-14 Cast test first [Proposed]
 
 This is the first thing built for presenting on a TV. Nothing else about casting is built until it has
-worked on the owner's TV, through the Nvidia Shield plugged into it. One Docker command on the home computer casts a test page, served by that
+worked on the owner's TV, through the Nvidia Shield plugged into it, apart from the 4K test (SHOW-16). One Docker command on the home computer casts a test page, served by that
 computer over the home network, to the TV. The page shows a changing clock, the screen size and the
 browser engine, and the command reports what happened. It uses a free third-party receiver first, so
 nothing is paid. The app's own receiver is tried the same way once the owner has decided to register
 one. When more than one Cast device answers, the command casts to none of them and lists each one's
-address, and its name where the device gives one, so the owner can say which is the TV. What the test
-found is written into this spec before more is built.
+address, and its name where the device gives one, so the owner can say which is the TV. `TV_NAME`
+picks a device by that name, or part of it, so the owner switches between screens without looking up
+an address. What the test found is written into this spec before more is built.
 
 - **Accept:** against a stand-in Cast device, the command asks it to open the test page and reports
   success. A device that does not answer is reported as a failure, with the reason.
 - **Accept:** with two stand-in devices answering, the command lists both with their names and casts
   to neither.
+- **Accept:** with two stand-in devices and `TV_NAME` naming one of them, only that one is asked.
 - **Accept:** on a screen that is black where a page sets nothing, the test page's words can be seen.
 - **Accept (person):** the owner runs it against the Shield, and the test page appears on their TV and
   stays for 10 minutes.
@@ -216,6 +220,22 @@ its original is that large. Pictures for a TV are kept up to 3840 pixels wide.
   and each photo's source is at least as wide as the pixels it covers, given an original that large.
 - **Accept (person):** the owner shows a presentation on their TV and sees no blur or blocky edges from
   the couch.
+
+### SHOW-16 4K video test [Proposed]
+
+Before a 4K route is built, one Docker command casts a short 4K video to one Cast device, picked as in
+SHOW-14, and keeps it playing for 10 minutes. It uses Google's free built-in media receiver. The video
+is a still test picture: stripes one 4K pixel wide beside flat grey, and small text. Seen up close,
+the stripes show only when the screen draws every 4K pixel. A device that cannot play 4K gets a
+1080p copy. The command says which one is playing and the size the device reports, where it reports
+one. What the test found is written into this spec before more is built. If it fails, the
+presentation is cast as a page, at up to 1080p.
+
+- **Accept:** against a stand-in device, the command asks it to play the 3840×2160 video, which the
+  computer serves in pieces when asked, and reports it as playing.
+- **Accept:** against a stand-in device that refuses the 4K video, it plays the 1920×1080 copy and says
+  so.
+- **Accept (person):** the owner runs it against the Shield, walks up to the TV and sees the stripes.
 
 ## Screens
 
