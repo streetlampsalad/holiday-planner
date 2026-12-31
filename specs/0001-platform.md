@@ -54,7 +54,8 @@ Every requirement in an Approved spec has at least one test whose name starts wi
 Screens use the tokens and components of the [design system](../design-system/README.md). If the
 design system lacks something, it is added there first.
 
-- **Accept:** the design check fails on a colour value written outside the design token files.
+- **Accept:** the design check, `node design-system/checks/static.mjs --scan <app source folder>`
+  (Node 22), passes. It fails on a colour value written outside the design token files.
 - **Accept (person):** the owner approves reference screenshots of each screen once. Later runs
   compare against them and fail on a difference.
 
