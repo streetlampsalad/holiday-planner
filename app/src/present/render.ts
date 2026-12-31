@@ -41,6 +41,9 @@ const date = (value: string, year = false) =>
   new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 const span = (from: string, to: string, year = false) => `${date(from)} to ${date(to, year)}`;
 const days = (n: number) => plural(n, 'day');
+/** No writing on a presentation is under this share of the screen's shorter side (SHOW-18). */
+const SMALLEST = 0.028;
+const smallest = () => SMALLEST * Math.min(window.innerWidth, window.innerHeight);
 const stat = (value: string, label: string) => el('div', 'hp-story__stat', el('strong', '', value), el('span', '', label));
 
 export function createPresentation(container: HTMLElement, story: Story, options: PresentationOptions) {
@@ -70,6 +73,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   /** The width of a map 600 high in the shape of the box it goes in. */
   const widthOf = (box: HTMLElement) => Math.round((600 * (box.clientWidth || 16)) / (box.clientHeight || 9));
+  /** The writing on a map in that box, big enough once the map is at the box's size. */
+  const textOf = (box: HTMLElement) => Math.max(20, Math.ceil((600 * smallest()) / (box.clientHeight || 600)));
 
   function routeMap(box: HTMLElement) {
     const all = boundsOf(([] as [number, number][]).concat(...story.map.features.map((f) => (f.geometry.type === 'Point' ? [at(f)] : (f.geometry.coordinates as [number, number][])))));
@@ -78,7 +83,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const far = stops[0] !== Infinity && all[2] - all[0] > 2.5 * Math.max(stops[2] - stops[0], 6);
     const drawn = (number: number) => (number <= step ? ('mode' as const) : null);
     box.textContent = '';
-    box.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(box), box: far ? stops : all, leg: drawn }));
+    box.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(box), box: far ? stops : all, leg: drawn, text: textOf(box) }));
     if (!far) return;
     const inset = el('div', 'hp-story__inset');
     box.appendChild(inset);
@@ -99,7 +104,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const focus: [number, number][] = stop ? before.map(at).concat([at(stop)]) : [[here.lon, here.lat]];
     const near: Box = boundsOf(focus);
     box.appendChild(drawMap({
-      data: story.map, outline: options.outline, width: widthOf(box), box: near,
+      data: story.map, outline: options.outline, width: widthOf(box), box: near, text: textOf(box),
       leg: (number) => (mine(number) && lines.length ? 'mode' : 'faint'),
     }));
   }
@@ -123,13 +128,14 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   function numbers(screen: NumbersScreen) {
     const notes = [incomplete(screen), screen.estimates || screen.estimated_durations ? '~ marks an estimate' : ''].filter(Boolean).join('. ');
-    const stats = el('div', 'hp-story__stats', ...figures(screen, screen.estimates, screen.estimated_durations));
+    const shown = figures(screen, screen.estimates, screen.estimated_durations);
+    const stats = el('div', shown.length === 4 ? 'hp-story__stats hp-story__stats--two' : 'hp-story__stats', ...shown);
     return [el('h1', 'hp-story__title', 'In numbers'), stats, notes ? el('p', 'hp-story__quiet', notes) : null];
   }
 
   function comparison(screen: ComparisonScreen) {
-    const row = (label: string, cells: (string | Node)[], changed = false) =>
-      el('tr', changed ? 'is-changed' : '', el('th', '', label), ...cells.map((c) => el('td', '', c)));
+    const row = (label: string, cells: (string | Node)[], changed = false, kind = '') =>
+      el('tr', [changed ? 'is-changed' : '', kind].filter(Boolean).join(' '), el('th', '', label), ...cells.map((c) => el('td', '', c)));
     const differ = (values: unknown[]) => values.some((v) => JSON.stringify(v) !== JSON.stringify(values[0]));
     const table = el('table', 'hp-story__table',
       el('tbody', '',
@@ -139,7 +145,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
         row('Travelling', screen.columns.map((c) => `${duration(c.travel_minutes)}${c.missing_durations ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.travel_minutes))),
         screen.columns[0].total !== undefined && row('Total', screen.columns.map((c) => `${money(c.total!, story.currency)}${c.missing_prices || c.unconverted ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.total))),
         ...screen.places.filter((p) => p.differs.nights || p.differs.travel).map((p) =>
-          row(p.place, p.cells.map((cell) => (cell.nights === null ? 'not visited' : [nights(cell.nights), ...cell.arrive.map((leg) => `${leg.modes.map((m) => MODE_NAMES[m].toLowerCase()).join(' then ') || 'travel'} from ${leg.from}`)].join(', '))), true)),
+          row(p.place, p.cells.map((cell) => (cell.nights === null ? 'not visited' : [nights(cell.nights), ...cell.arrive.map((leg) => `${leg.modes.map((m) => MODE_NAMES[m].toLowerCase()).join(' then ') || 'travel'} from ${leg.from}`)].join(', '))), true, 'is-place')),
       ));
     return [el('h1', 'hp-story__title', 'Side by side'), table];
   }
@@ -192,13 +198,49 @@ export function createPresentation(container: HTMLElement, story: Story, options
     }
   }
 
-  /** Makes the text smaller until the screen holds all of it, without scrolling (SHOW-6). */
-  function shrink() {
+  /**
+   * Cuts the longest entry of a list or table short, again and again, while the screen is too full.
+   * No entry is cut to under `least` characters.
+   */
+  function cutLongest(over: () => boolean, least: number) {
+    // The writing of an entry, past any icon.
+    const words = (entry: Node): Node => (entry.lastChild ? words(entry.lastChild) : entry);
+    const longest = () => (Array.prototype.slice.call(root.querySelectorAll('.hp-story__list li, .hp-story__table td')) as Node[])
+      .map(words).sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
+    for (let node = longest(); over() && node && node.textContent!.length > least; node = longest()) {
+      node.textContent = `${node.textContent!.slice(0, Math.floor(node.textContent!.length * 0.85)).trim()}\u2026`;
+    }
+  }
+
+  /**
+   * Fits the screen without scrolling (SHOW-6): the text gets smaller, but never too small to read
+   * from across the room, and then there is less of it (SHOW-18).
+   */
+  function fitScreen() {
     root.style.fontSize = '';
     const size = parseFloat(getComputedStyle(root).fontSize);
-    const parts = () => Array.prototype.slice.call(root.querySelectorAll('.hp-story__screen, .hp-story__words')) as HTMLElement[];
-    const over = () => parts().some((p) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1);
-    for (let scale = 0.94; over() && scale > 0.3; scale -= 0.06) root.style.fontSize = `${size * scale}px`;
+    const least = Math.min(size, smallest());
+    const all = (selector: string) => Array.prototype.slice.call(root.querySelectorAll(selector)) as HTMLElement[];
+    const over = () => all('.hp-story__screen, .hp-story__words').some((p) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1);
+    for (let now = size * 0.94; over() && now > least; now -= size * 0.06) root.style.fontSize = `${Math.max(now, least)}px`;
+
+    // Then long notes and reasons are cut short, and after them the ends of lists go, the last list
+    // first, with the screen saying how many are not shown.
+    cutLongest(over, 120);
+    const leaveOut = (items: HTMLElement[], note: HTMLElement, what: (left: number) => string) => {
+      let left = 0;
+      while (over() && items.length > 1) {
+        const item = items.pop()!;
+        item.parentNode!.removeChild(item);
+        left += 1;
+        note.textContent = `and ${left} more${what(left)}`;
+        const list = items[0].closest('ul, table') as HTMLElement;
+        if (!note.parentNode) list.parentNode!.insertBefore(note, list.nextSibling);
+      }
+    };
+    for (const list of all('.hp-story__list').reverse()) leaveOut(all('li').filter((li) => li.parentNode === list), el('p', 'hp-story__quiet'), () => '');
+    leaveOut(all('tr.is-place'), el('p', 'hp-story__quiet'), (left) => (left === 1 ? ' place that differs' : ' places that differ'));
+    cutLongest(over, 40);
   }
 
   function draw() {
@@ -210,7 +252,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     progress.setAttribute('aria-label', `Screen ${current + 1} of ${screens.length}`);
     root.appendChild(progress);
     const picture = content(screens[current], box);
-    shrink();
+    fitScreen();
     // The map is drawn once the words have their final size, so it knows the room it has.
     picture?.();
     options.onChange?.(position());
