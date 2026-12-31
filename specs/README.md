@@ -43,6 +43,11 @@ Look and feel (colours, type, spacing, components, how each transport mode is dr
 
 Merging a draft does not approve it.
 
+An Approved spec is often built in several pieces. Its requirements that have no code yet are named
+on one line under its status, for example `Not built yet: AB-1, AB-2`, and the traceability check
+asks for no test for them ([PLAT-5](0001-platform.md)). Once a requirement's tests are merged, a
+spec pull request takes it off the line.
+
 On 31 December 2026 the owner asked for the first version of the app to be built. That approves
 0001 to 0006 and 0008, including what they mark as proposed. 0007 and 0009 are still drafts.
 

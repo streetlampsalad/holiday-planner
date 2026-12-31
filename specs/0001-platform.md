@@ -48,9 +48,12 @@ the real data volume.
 ### PLAT-5 Traceability [Proposed]
 
 Every requirement in an Approved spec has at least one test whose name starts with its ID.
-`Accept (person)` lines are excluded.
+`Accept (person)` lines are excluded. So are the requirements a spec names on a line starting
+`Not built yet:`, so that one can be approved before its code exists.
 
 - **Accept:** removing the only test for an approved requirement fails the traceability step.
+- **Accept:** a requirement on a `Not built yet:` line needs no test, and an ID on that line that its
+  spec does not define fails the traceability step.
 
 ### PLAT-6 Design system only [Decided]
 
