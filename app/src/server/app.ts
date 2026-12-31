@@ -4,10 +4,13 @@ import { isHomeAddress } from '../cast/find.ts';
 import { describeActions, isLookup, runAction, runLookup, type Result } from './actions/index.ts';
 import { listRemoved, putBack } from './actions/removed.ts';
 import { ActionError } from './errors.ts';
+import { photoInput } from './photos/choose.ts';
+import { keepPhotos } from './photos/keep.ts';
+import { Unreachable, type PhotoSource } from './photos/wikimedia.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
 import { changePresentCode, presentCode, tvCode } from './present-app.ts';
-import { priced, pricedTrip, readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { priced, pricedTrip, readBody, send, sendPicture, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
 import { createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
 import { keepRates, type RateSource } from './rates.ts';
@@ -27,6 +30,10 @@ export interface Settings {
   presentPort?: number;
   /** How the lookups ask their sources; tests give their own. */
   net?: Net;
+  /** Where photos are looked up. Null when that is turned off (PIC-6). */
+  photos?: PhotoSource | null;
+  /** How long to wait before looking again when the source does not answer. */
+  photoRetry?: number;
 }
 
 export function createApp(store: Store, settings: Settings) {
@@ -43,8 +50,11 @@ export function createApp(store: Store, settings: Settings) {
   void rates.refresh(true);
   const changed = (res: ServerResponse, result: Result) => {
     announce(result.trip);
+    photos?.look();
     send(res, 200, result);
   };
+  const source = settings.photos ?? null;
+  const photos = source && keepPhotos(store, source, announce, settings.photoRetry);
   /** How another device at home opens a presentation (SHOW-7). */
   const sharing = () => {
     const address = (settings.presentBind ?? '').trim();
@@ -67,6 +77,7 @@ export function createApp(store: Store, settings: Settings) {
         ({ input, extra } = await fromShareLink(input as Record<string, unknown>, settings.readShare));
       }
       const request = { actor, request_id, conversation, replace_typed: body.replace_typed === true } as const;
+      if (second === 'place.set_photo' || second === 'activity.set_photo') input = await photoInput(store, second, input as Record<string, unknown>, source);
       if (isLookup(second)) return changed(res, await runLookup(store, second, input, request, settings.net));
       return changed(res, { ...runAction(store, second, input, request), ...extra });
     }
@@ -113,6 +124,16 @@ export function createApp(store: Store, settings: Settings) {
       req.on('close', () => listeners.delete(res));
       return;
     }
+    if (first === 'images' && second) return sendPicture(res, store, second);
+    if (first === 'photo-search') {
+      if (!source) throw new ActionError('Looking up photos is turned off. Use a picture file instead.', 409);
+      try {
+        return send(res, 200, await source.search((url.searchParams.get('q') ?? '').trim().slice(0, 200)));
+      } catch (error) {
+        if (error instanceof Unreachable) throw new ActionError(`${error.message}. Try again in a minute, or use a picture file.`, 502);
+        throw error;
+      }
+    }
     if (first === 'photos' && second && third) return servePhoto(res, store, second, third);
     if (first === 'trips' || first === 'versions') void rates.refresh();
     if (first === 'trips' && !second) return send(res, 200, store.all().map((trip) => tripSummary(priced(store, trip))));
@@ -133,7 +154,7 @@ export function createApp(store: Store, settings: Settings) {
       }
       if (third === 'export') {
         const file = `${trip.name.replace(/[^\w -]+/g, '').trim() || 'trip'}.trip.json`;
-        return send(res, 200, exportTrip(trip), { 'content-disposition': `attachment; filename="${file}"` });
+        return send(res, 200, exportTrip(trip, (image) => store.image(image)), { 'content-disposition': `attachment; filename="${file}"` });
       }
     }
     if (first === 'versions' && second) {
@@ -171,7 +192,9 @@ export function createApp(store: Store, settings: Settings) {
       }
     })();
   });
+  server.on('listening', () => photos?.look());
   server.on('close', () => {
+    photos?.stop();
     listeners.forEach((l) => l.end());
     shows.disconnect();
   });

@@ -34,12 +34,31 @@ export interface Place {
   name: string;
   lat: number;
   lon: number;
-  photo?: { mime: string; data_base64: string; credit?: string };
+  /** Null when the user removed it, so that none is found again (PIC-4). */
+  photo?: Photo | null;
   /** For holidays: a two letter country code and, for school holidays, a region such as AU-VIC (WHEN-6). */
   country?: string;
   school_region?: string;
   /** A Eurostat region code such as EL42, for crowd figures (WHEN-4). */
   statistical_region?: string;
+}
+/** One picture with its credit (specs/0014). */
+export interface Photo {
+  mime: string;
+  /** The picture itself, on its way in or out. The store keeps it apart, as `image`. */
+  data_base64?: string;
+  image?: string;
+  credit?: string;
+  /** The page it came from. */
+  link?: string;
+  /** The app picked it by itself. */
+  found?: boolean;
+}
+/** An activity's photo goes with its place and name, so every version shares it (PIC-5). */
+export interface ActivityPhoto {
+  place: string;
+  activity: string;
+  photo: Photo | null;
 }
 
 // When to go (specs/0011). Conditions, dated entries and fares belong to the trip, like places.
@@ -276,6 +295,7 @@ export interface Trip {
   fares?: Fare[];
   holidays_checked?: HolidayCheck[];
   parks?: ParkHours[];
+  activity_photos: ActivityPhoto[];
 }
 
 export const clone = <T>(value: T): T => structuredClone(value);

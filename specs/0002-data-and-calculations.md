@@ -17,7 +17,7 @@ Status: Approved
 | **Cost item** | Any other cost in a version, such as insurance |
 | **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). Its price is optional |
 | **Note** | Text, with any links, on a trip or a stop |
-| **Photo** | One picture for a place, with its credit ([SHOW-5](0009-presenting.md)) |
+| **Photo** | One picture for a place or an activity, with its credit ([0014](0014-photos.md)) |
 | **Feedback** | A traveller's reaction or idea ([SHOW-8](0009-presenting.md)) |
 | **Conversation** | A chat or research report brought into a trip ([AI-6](0007-assistant.md)) |
 
@@ -120,7 +120,7 @@ change once a version is saved.
 
 ### DATA-9 Import and export [Proposed]
 
-A trip with all its options, versions, notes, activity lists, conversations, place photos and feedback, and
+A trip with all its options, versions, notes, activity lists, conversations, photos and feedback, and
 the monthly conditions, dated entries and flight prices of [0011](0011-when-to-go.md) with each place's
 country and regions, can
 be exported to one JSON file and imported again. Photos and feedback are left out when there are none. A stop's `activities` is left out when empty. This is the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the

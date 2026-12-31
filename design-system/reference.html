@@ -129,6 +129,7 @@
       <div class="hp-time" data-element="time-bar"><span class="hp-time__bar" aria-hidden="true"><i class="hp-time__part hp-time__part--travel" style="flex-grow: 14"></i><i class="hp-time__part hp-time__part--awake" style="flex-grow: 86"></i><i class="hp-time__part hp-time__part--asleep" style="flex-grow: 45"></i></span><span class="hp-time__text">14% travelling · 86 h awake in places</span></div>
       <ul class="hp-activities" data-element="activity-list">
         <li class="hp-activity">
+          <span class="hp-thumb"><img src="example/photos/cn-tower.jpg" alt=""></span>
           <span class="hp-activity__name">Theme park <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
           <span class="hp-activity__actions">
             <button type="button" class="hp-icon-button" aria-label="Remove Theme park"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
@@ -143,6 +144,7 @@
           </span>
         </li>
         <li class="hp-activity">
+          <span class="hp-thumb"><span class="hp-icon hp-icon--image" aria-hidden="true"></span></span>
           <span class="hp-activity__name">Ball game <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
           <span class="hp-activity__actions">
             <button type="button" class="hp-icon-button" aria-label="Remove Ball game"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
@@ -157,6 +159,7 @@
           </span>
         </li>
         <li class="hp-activity">
+          <span class="hp-thumb"><span class="hp-icon hp-icon--image" aria-hidden="true"></span></span>
           <span class="hp-activity__name">Old town walk</span>
           <span class="hp-activity__actions">
             <button type="button" class="hp-icon-button" aria-label="Remove Old town walk"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
@@ -178,6 +181,32 @@
       <div class="hp-days"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block is-full"></i></span><span class="hp-days__text">2 of 2 days planned, full</span></div>
       <div class="hp-days"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block"></i><i class="hp-days__block"></i><i class="hp-days__block"></i><i class="hp-days__block"></i></span><span class="hp-days__text">1 of 5 days planned, 4 free</span></div>
       <div class="hp-days hp-days--over"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block is-over is-full"></i><i class="hp-days__block is-over is-half"></i></span><span class="hp-days__text"><span class="hp-icon hp-icon--small hp-icon--triangle-alert" aria-hidden="true"></span>2.5 of 1 day planned, 1.5 over</span></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-photos">
+  <h2 id="h-photos">Photos</h2>
+  <p class="hp-muted">One photo for each place and each thing to do, so a plan can be recognised while scrolling. Where there is none, a quiet tile keeps the rows in line.</p>
+  <div class="ref-two">
+    <div class="hp-card">
+      <h3>On a row, in a list and across a place</h3>
+      <div class="ref-row">
+        <span class="hp-thumb hp-thumb--row"><img src="example/photos/cn-tower.jpg" alt=""></span>
+        <span class="hp-thumb hp-thumb--row"><span class="hp-icon hp-icon--map-pin" aria-hidden="true"></span></span>
+        <button type="button" class="hp-thumb" data-element="photo-thumb" aria-label="Photo of Tower"><img src="example/photos/cn-tower.jpg" alt=""></button>
+        <button type="button" class="hp-thumb" aria-label="Add a photo of Ball game"><span class="hp-icon hp-icon--image" aria-hidden="true"></span></button>
+      </div>
+      <div class="hp-banner" data-element="photo-banner"><img src="example/photos/cn-tower.jpg" alt=""><button type="button" class="hp-button hp-button--compact">Change photo</button></div>
+      <span class="hp-credit">Photo: CC0, Wikimedia Commons</span>
+    </div>
+    <div class="hp-card">
+      <h3>Choosing another</h3>
+      <ul class="hp-photo-choices" data-element="photo-choices">
+        <li><button type="button" class="hp-photo-choice" aria-label="Use Tower, one"><img src="example/photos/cn-tower.jpg" alt=""></button></li>
+        <li><button type="button" class="hp-photo-choice" aria-label="Use Tower, two"><img src="example/photos/cn-tower.jpg" alt=""></button></li>
+        <li><button type="button" class="hp-photo-choice" aria-label="Use Tower, three"><img src="example/photos/cn-tower.jpg" alt=""></button></li>
+      </ul>
     </div>
   </div>
 </section>

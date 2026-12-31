@@ -20,9 +20,12 @@ Test trips and the results the app must produce from them. They are part of the 
 | `europe-2026.when.json`, `.expected.json` | Weather, crowds, cost, holidays, events and fares for Europe version 2, all made up, and what two departure dates show |
 | `open-meteo-sample.json`, `.expected.json` | A made-up daily weather response and the monthly figures from it |
 | `eurostat-sample.json`, `.expected.json` | One real Eurostat response (South Aegean, 2025, CC BY 4.0) and the crowd level of each month |
+| `photo-matches.json` | The picture each of 49 places and activities must find, or none, with search results recorded from Wikipedia and Wikimedia Commons on 31 December 2026, cut down to what choosing needs. Words that do not matter to choosing, people's names among them, are replaced by `q` and a number. `answers` is keyed by site and search text |
 | `cost-estimates.json`, `.expected.json` | Places and journeys, and the app's own estimates for them (0012). |
 | `sample-conversation.md` | A made-up chat, including a line that asks for something it must not get |
 | `sample-share-page.html`, `.expected.json` | A made-up page shaped like a Gemini share link, and its turns |
+
+A picture in `photo-matches.json` was right when it was looked at. A better one may replace it in a spec change.
 
 Coordinates and connection points (such as Pisa Airport) are illustrative. The US and Canada route
 comes from unchecked research and is test data, not travel advice.

@@ -49,6 +49,7 @@
         </div>
         <div class="hp-stop" data-element="stop-row"${i === 1 ? ' aria-current="true"' : ''}>
           <span class="hp-stop__marker"><span class="hp-pin">${i + 1}</span></span>
+          <span class="hp-thumb hp-thumb--row">${i === 1 ? '<img src="example/photos/cn-tower.jpg" alt="">' : icon('map-pin', true)}</span>
           <span class="hp-stop__name">${stop.name}</span>
           <span class="hp-stepper" data-element="nights-stepper">
             <button type="button" class="hp-icon-button" data-step="-1" aria-label="One night less in ${stop.name}">${icon('minus', true)}</button>

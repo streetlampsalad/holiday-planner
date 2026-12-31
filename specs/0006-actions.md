@@ -38,7 +38,8 @@ is no default.
 
 Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
 `plan.fill_estimates` ([0012](0012-estimates.md)) and `plan.set_start_date`, all in a draft, and the
-`conditions.` actions of [WHEN-15](0011-when-to-go.md), which are not.
+`conditions.` actions of [WHEN-15](0011-when-to-go.md) and `activity.set_photo` and
+`activity.remove_photo` ([PIC-5](0014-photos.md)), which are not.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.

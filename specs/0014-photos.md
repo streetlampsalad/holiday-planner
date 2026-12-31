@@ -1,0 +1,119 @@
+# 0014 Photos in the plan
+
+Status: Approved
+
+Not built yet: PIC-1, PIC-2, PIC-3, PIC-4, PIC-5, PIC-6, PIC-7
+
+## Goal
+
+A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
+has a photo of the Raptors. A photo appears by itself when a stop or an activity is added.
+
+On 31 December 2026 the owner asked for this to be researched, added to the design system and built,
+which approves this spec. How photos are found and laid out is judged by the owner from the result.
+
+## Terms
+
+| Term | Meaning |
+| --- | --- |
+| **Photo** | One picture with its credit, for a place or for an activity at a place |
+| **Found photo** | One the app picked by itself |
+| **Chosen photo** | One the user or the assistant picked. It is never replaced by a found one |
+| **Placeholder** | A quiet tile with an icon, the size of the photo it stands in for |
+
+## Where photos come from
+
+English Wikipedia and Wikimedia Commons. They are free, need no account or key, and allow a copy to
+be kept as long as the author and licence stay with it.
+
+Google's photos were the first idea and do not fit. Its terms allow only place IDs, and coordinates
+for 30 days, to be kept, so every look at a plan would be a new request. They also do not allow its
+place data [beside a map that is not Google's](https://cloud.google.com/archive/maps-platform/terms/maps-service-terms-20260610),
+and ours is not. It needs a billing account, with [1,000 free photos a month](https://developers.google.com/maps/billing/pricing).
+
+## Requirements
+
+### PIC-1 A photo for every stop and activity [Decided]
+
+Each stop shows a photo of its place, small on its row and wide at the top when it is opened. Each
+activity shows a small photo beside its name. The same photo shows in drafts, in saved versions and in
+the [presentation](0009-presenting.md). One that has no photo shows a placeholder, so names stay in line.
+Photos keep the whole route in view ([UX-4](0010-look-and-feel.md)).
+
+- **Accept:** on a trip where a stop and one of its two activities have photos, the plan shows both
+  photos and one placeholder, each loaded from the app itself.
+- **Accept:** a place's photo set here is the one on its presentation screen, with its credit.
+
+### PIC-2 Found when something is added [Decided]
+
+When a stop or an activity is added or renamed, by hand, by the assistant or by import, the app looks
+for its photo in the background. Adding never waits for it, and it never makes an unsaved change, a
+step to undo or a change to a saved version. Trips made before this get photos too. A look that fails
+because there is no connection is tried again later.
+
+- **Accept:** an activity added by hand shows its photo without reloading, and the draft's list of
+  changes holds only the activity.
+- **Accept:** with the photo source unreachable, adding works as before and shows a placeholder; once
+  the source answers, the photo appears.
+
+### PIC-3 No photo rather than a wrong one [Decided]
+
+The app takes a photo by itself only when the article found is clearly about the thing: its title
+covers the words of the name that carry meaning, and it is tied to the place by its position or by
+naming it. When there is no such article, a picture on Commons whose own name has every one of those
+words and the place's will do. A picture searched for to show an article that has a position must have
+been taken near it, so Florence in Italy is not shown as Florence in Alabama. "Rest day" finds nothing. Logos, maps, flags and drawings are not photos.
+
+- **Accept:** with recorded answers from the photo source, the names in
+  [photo-matches.json](fixtures/photo-matches.json) find the pictures listed there, and those listed
+  as having none find none.
+- **Accept (person):** the owner looks through a real trip and says the photos are the right ones.
+
+### PIC-4 Easy to change [Decided]
+
+Choosing a photo opens it large with its credit. There the user can search in other words and pick
+from what is found, use a picture file, paste a Wikimedia Commons link, or remove it. A removed photo
+does not come back by itself.
+
+- **Accept:** a browser test picks another photo from a search, uses a file, and removes one; after a
+  new look for photos the removed one is still gone.
+- **Accept:** a link that is not a Commons file page is refused.
+
+### PIC-5 One photo, shared by every version [Proposed]
+
+A place's photo belongs to the trip ([SHOW-5](0009-presenting.md)). An activity's photo belongs to its
+place and name, ignoring capitals, so options and versions share it. Renaming or moving an activity
+keeps a chosen photo.
+
+- **Accept:** a photo chosen in option B's draft shows on the same activity in option A.
+- **Accept:** after an activity with a chosen photo is renamed, and after it is moved, it still has it.
+
+### PIC-6 Kept on the computer, with its credit [Decided]
+
+The app downloads each photo once and keeps it with its author, licence and link. Plans work offline,
+and the screens never load a picture from the internet. Photos are in export and import
+([DATA-9](0002-data-and-calculations.md)).
+
+The only thing sent out is the name of the place or activity being looked up. `PHOTO_LOOKUP=off`
+turns looking up off; photos can still be added from a file.
+
+Wikimedia answers a program that gives no way to contact its owner
+[10 times a minute](https://enterprise.wikimedia.com/wikimedia-api-rate-limits/), so a large new trip
+fills in over several minutes. `PHOTO_CONTACT`, empty by default, is an address the owner may choose
+to send with each request, which allows 200.
+
+- **Accept:** photos and credits are the same after export and import.
+- **Accept:** with looking up off, nothing is requested.
+- **Accept:** a file that is not a JPEG, PNG or WebP picture is refused.
+
+### PIC-7 The assistant can do it too [Decided]
+
+The assistant can set a photo by giving words to search for, such as "Toronto Raptors" for "See the
+game", or a Commons link, and can remove one ([ACT-3](0006-actions.md)). It is told when nothing fits.
+
+- **Accept:** an assistant sets an activity's photo with words to search for, and is told when nothing
+  was found.
+
+## Not included
+
+More than one photo for each thing, photos of stays, photos on the map, video, and photos made by AI.

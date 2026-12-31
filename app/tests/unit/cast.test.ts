@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Server } from 'castv2';
@@ -82,6 +83,33 @@ test('SHOW-14: the command asks the device to open the test page and reports suc
   expect(open?.url).toMatch(/^http:\/\/192\.168\.1\.20:\d+\/t\/[0-9a-f]{12}$/);
   expect(open?.force).toBe(true);
   expect(stand.asked.some((m) => m.type === 'STOP')).toBe(true);
+});
+
+/** What a device answers on its information port. */
+async function named(host: string, port: number, paths: Record<string, string>) {
+  const server = createServer((req, res) => {
+    const body = paths[req.url ?? ''];
+    res.writeHead(body ? 200 : 404).end(body);
+  });
+  await new Promise<void>((resolve) => server.listen(port, host, resolve));
+  return server;
+}
+
+test('SHOW-14: with several devices it lists each by name and casts to none', async () => {
+  const stand = await standIn();
+  const first = await named('127.0.0.1', 0, { '/setup/eureka_info?params=name': JSON.stringify({ name: 'Kitchen speaker' }) });
+  const infoPort = (first.address() as { port: number }).port;
+  // The second only answers the older way, and tries to slip a control character into the terminal.
+  const second = await named('127.0.0.2', infoPort, { '/ssdp/device-desc.xml': '<root><friendlyName>Lounge &amp; TV\u001b</friendlyName></root>' });
+  const { passed, output } = await run({ castPort: stand.port, infoPort, tvAddress: undefined, scan: async () => ['127.0.0.1', '127.0.0.2', '127.0.0.3'] });
+  first.close();
+  second.close();
+  expect(passed).toBe(false);
+  expect(output).toContain('127.0.0.1  Kitchen speaker');
+  expect(output).toContain('127.0.0.2  Lounge & TV\n');
+  expect(output).toContain('127.0.0.3  (no name given)');
+  expect(output).toContain('-e TV_ADDRESS=127.0.0.1');
+  expect(stand.asked).toEqual([]);
 });
 
 test('SHOW-14: a device that does not answer is a failure, with the reason', async () => {

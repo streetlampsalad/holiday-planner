@@ -6,6 +6,7 @@ import { act, get, useData } from '../api.ts';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
 import { PlaceSearch, type PlaceValue } from '../components/PlaceSearch.tsx';
 import { PlanGrid, type Selection } from '../components/PlanGrid.tsx';
+import { PhotoDialog, type PhotoTarget } from '../components/Photos.tsx';
 import { Removed } from '../components/Removed.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, IconButton, Message } from '../components/ui.tsx';
@@ -23,6 +24,7 @@ export function Plan({ id, label }: { id: string; label: string }) {
 
   const [selected, setSelected] = useState<Selection>(null);
   const [form, setForm] = useState<FormSpec | null>(null);
+  const [photo, setPhoto] = useState<PhotoTarget | null>(null);
   const [problem, setProblem] = useState('');
   const [notice, setNotice] = useState('');
   const [place, setPlace] = useState<PlaceValue>(null);
@@ -169,12 +171,13 @@ export function Plan({ id, label }: { id: string; label: string }) {
         {notice && <Message>{notice}</Message>}
         {!trip.home && <Message>Set where you leave from in the <a href={`#/trip/${id}`}>trip's settings</a> to plan the flights there and back.</Message>}
         {!plan.stops.length && <><p className="hp-muted">No stops yet. Where to first?</p>{addBox}</>}
-        <PlanGrid trip={trip} plan={plan} selected={selected} onSelect={setSelected} edit={edit} openForm={setForm} run={run} afterRoute={plan.stops.length ? addBox : undefined} />
+        <PlanGrid trip={trip} plan={plan} selected={selected} onSelect={setSelected} edit={edit} openForm={setForm} openPhoto={setPhoto} run={run} afterRoute={plan.stops.length ? addBox : undefined} />
       </div>
       <div className="hp-app__map">
         <RouteMap data={lastMap.current} basemap={{ url: config.basemapStyleUrl }} view={`${id}.${label}`} selected={selected} onSelect={setSelected}
           onPick={placing ? (lat, lon) => { const name = placing; setPlacing(''); addStop({ name, lat, lon }); } : undefined} />
       </div>
+      {photo && <PhotoDialog trip={id} target={photo} plan={plan} onClose={() => { setPhoto(null); void refresh(); }} />}
       {form && <FormDialog spec={form} onClose={() => setForm(null)} />}
     </div>
   );

@@ -101,6 +101,20 @@ itself and ask it to import it.
 Reading a link uses a second small container with its own browser. It cannot read your trips. The
 first build downloads a browser, so it takes longer.
 
+## Photos
+
+Each place and activity gets a photo by itself, from Wikipedia and Wikimedia Commons. It is free and
+needs no account. Click a photo to pick another, use your own file, or remove it. The app keeps a
+copy, so photos show without internet. Only the name being looked up, with its place, is sent.
+
+A large new trip fills in over several minutes, because Wikimedia limits programs that do not say how
+to reach their owner. Two settings can go in a file named `.env` in this folder, followed by
+`docker compose up -d`:
+
+- `PHOTO_CONTACT=you@example.com` sends that address to Wikimedia with each request, which makes it
+  much faster.
+- `PHOTO_LOOKUP=off` stops looking for photos.
+
 ## Present from your phone
 
 The app is only reachable from the computer it runs on. To open a presentation on your phone or
@@ -137,8 +151,10 @@ docker compose run --rm --build --service-ports cast
 
 The page should appear on the TV and stay for 10 minutes. The command says what happened, so copy
 what it prints if you report a problem. Press Ctrl+C to stop sooner. If Windows asks whether Docker
-may accept connections, allow it on private networks. If the command cannot find the TV, look up the
-TV's address in its network settings and set `$env:TV_ADDRESS = "192.168.x.y"` first.
+may accept connections, allow it on private networks. If more than one Cast device answers, the
+command lists each by address and name and casts to none. Run the command it prints, with the address
+of the TV. If it cannot find the TV, look up the TV's address in its network settings and set
+`$env:TV_ADDRESS = "192.168.x.y"` first.
 
 The page is on your home network only while the command runs.
 
