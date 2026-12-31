@@ -8,7 +8,7 @@ import { PlaceSearch, type PlaceValue } from '../components/PlaceSearch.tsx';
 import { PlanGrid, type Selection } from '../components/PlanGrid.tsx';
 import { Requests } from '../components/Requests.tsx';
 import { Totals } from '../components/Totals.tsx';
-import { Badge, Icon, Message } from '../components/ui.tsx';
+import { Badge, Icon, IconButton, Message } from '../components/ui.tsx';
 import type { Edit } from '../forms.ts';
 import { duration, money, nights } from '../format.ts';
 import { RouteMap } from '../map/RouteMap.tsx';
@@ -105,62 +105,65 @@ export function Plan({ id, label }: { id: string; label: string }) {
   });
   const diff = option.difference;
 
+  const addBox = (
+    <section className="section" aria-label="Add a stop">
+      <PlaceSearch key={searchKey} label="Add a stop" places={trip.places} value={place}
+        onChange={(v) => { setPlace(v); if (v) addStop(v); }} onPlaceOnMap={(name) => setPlacing(name)} />
+      {placing && <Message>Click the map where {placing} is. Press Escape to stop.</Message>}
+    </section>
+  );
+
   return (
     <div className="hp-app plan">
       <div className="hp-app__panel">
-        <div className="stack stack--tight">
-          <h1>{trip.name}</h1>
+        <div className="plan__head">
           <div className="row">
-            <Badge kind="option">Option {option.label}</Badge><span className="grow">{option.name}</span>
-            {option.state !== 'open' && <Badge kind={option.state === 'chosen' ? 'success' : undefined}>{option.state}</Badge>}
+            <h1 className="grow">{trip.name}</h1>
+            {option.state !== 'open' && <Badge kind={option.state === 'chosen' ? 'success' : undefined}>{option.state === 'chosen' ? 'Chosen' : 'Not chosen'}</Badge>}
+            {trip.options.length > 1 ? (
+              <div className="hp-segmented" role="group" aria-label="Option">
+                {trip.options.map((o) => <button key={o.label} type="button" aria-pressed={o.label === label} title={o.name} onClick={() => { location.hash = `#/plan/${id}/${o.label}`; }}>{o.label}</button>)}
+              </div>
+            ) : <Badge kind="option">Option {option.label}</Badge>}
           </div>
-          {trip.options.length > 1 && (
-            <div className="hp-segmented" role="group" aria-label="Option">
-              {trip.options.map((o) => <button key={o.label} type="button" aria-pressed={o.label === label} onClick={() => { location.hash = `#/plan/${id}/${o.label}`; }}>{o.label}</button>)}
-            </div>
+          <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} compact />
+          {option.has_draft && (
+            <section className="draft" aria-label="Unsaved changes">
+              <div className="row row--between">
+                <strong>{isNew ? 'Not saved yet' : 'Unsaved changes'}</strong>
+                <span className="grow" />
+                {diff && <span data-testid="difference" className="hp-caption">
+                  {Number(diff.total) === 0 ? 'Same cost' : `${money(Math.abs(Number(diff.total)), trip.currency)} ${Number(diff.total) > 0 ? 'more' : 'less'}`}
+                  {diff.travel_minutes !== 0 && ` · ${duration(diff.travel_minutes)} ${diff.travel_minutes > 0 ? 'more' : 'less'} travel`}
+                  {diff.nights_away !== 0 && ` · ${nights(Math.abs(diff.nights_away))} ${diff.nights_away > 0 ? 'more' : 'fewer'}`}
+                </span>}
+                <IconButton icon="undo-2" label="Undo" disabled={!option.changes.length} onClick={() => run(() => edit('draft.undo', {}))} />
+              </div>
+              <div className="row">
+                <button type="button" className="hp-button hp-button--compact hp-button--primary" onClick={() => save('iteration')}>{isNew ? 'Save' : 'Replace with this'}</button>
+                {!isNew && <button type="button" className="hp-button hp-button--compact" onClick={() => save('option')}><Icon name="git-branch" />Keep both</button>}
+                {!isNew && <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => run(() => edit('draft.discard', {}))}>Discard</button>}
+              </div>
+              {option.changes.length > 0 && (
+                <details className="draft__changes" open={option.changes.some((c) => c.actor === 'assistant') || undefined}>
+                  <summary>{option.changes.length === 1 ? '1 change' : `${option.changes.length} changes`}</summary>
+                  <ol className="plain stack stack--tight" aria-label="Changes">
+                    {option.changes.map((c, i) => <li key={i}>{c.summary} <span className="hp-caption">by {c.actor === 'assistant' ? 'the assistant' : 'you'}{c.from !== null && `, from “${c.from}”`}</span></li>)}
+                  </ol>
+                </details>
+              )}
+            </section>
           )}
         </div>
-        <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} />
         <Requests trip={trip} onAnswered={(decision, action) => {
           if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
           else void refresh();
         }} />
-        {option.has_draft && (
-          <section className="hp-card" aria-label="Unsaved changes">
-            <div className="row row--between">
-              <strong>{isNew ? 'Not saved yet' : 'Unsaved changes'}</strong>
-              {diff && <span data-testid="difference" className="hp-caption">
-                {Number(diff.total) === 0 ? 'Same cost' : `${money(Math.abs(Number(diff.total)), trip.currency)} ${Number(diff.total) > 0 ? 'more' : 'less'}`}
-                {diff.travel_minutes !== 0 && ` · ${duration(diff.travel_minutes)} ${diff.travel_minutes > 0 ? 'more' : 'less'} travel`}
-                {diff.nights_away !== 0 && ` · ${nights(Math.abs(diff.nights_away))} ${diff.nights_away > 0 ? 'more' : 'fewer'}`}
-              </span>}
-            </div>
-            <div className="row">
-              <button type="button" className="hp-button hp-button--primary" onClick={() => save('iteration')}>{isNew ? 'Save' : 'Replace with this'}</button>
-              {!isNew && <button type="button" className="hp-button" onClick={() => save('option')}><Icon name="git-branch" />Keep both</button>}
-              <button type="button" className="hp-button hp-button--quiet" disabled={!option.changes.length} onClick={() => run(() => edit('draft.undo', {}))}>Undo</button>
-              {!isNew && <button type="button" className="hp-button hp-button--quiet" onClick={() => run(() => edit('draft.discard', {}))}>Discard</button>}
-            </div>
-            {option.changes.length > 0 && (
-              <details open={option.changes.some((c) => c.actor === 'assistant') || undefined}>
-                <summary>{option.changes.length === 1 ? '1 change' : `${option.changes.length} changes`}</summary>
-                <ol className="plain stack stack--tight" aria-label="Changes">
-                  {option.changes.map((c, i) => <li key={i}>{c.summary} <span className="hp-caption">by {c.actor === 'assistant' ? 'the assistant' : 'you'}{c.from !== null && `, from “${c.from}”`}</span></li>)}
-                </ol>
-              </details>
-            )}
-          </section>
-        )}
         {problem && <Message kind="danger">{problem}</Message>}
         {notice && <Message>{notice}</Message>}
         {!trip.home && <Message>Set where you leave from in the <a href={`#/trip/${id}`}>trip's settings</a> to plan the flights there and back.</Message>}
-        {!plan.stops.length && <div className="hp-empty"><p>No stops yet. Add the first place below.</p></div>}
-        <PlanGrid trip={trip} plan={plan} selected={selected} onSelect={setSelected} edit={edit} openForm={setForm} run={run} />
-        <section className="section" aria-label="Add a stop">
-          <PlaceSearch key={searchKey} label="Add a stop" places={trip.places} value={place}
-            onChange={(v) => { setPlace(v); if (v) addStop(v); }} onPlaceOnMap={(name) => setPlacing(name)} />
-          {placing && <Message>Click the map where {placing} is. Press Escape to stop.</Message>}
-        </section>
+        {!plan.stops.length && <><p className="hp-muted">No stops yet. Where to first?</p>{addBox}</>}
+        <PlanGrid trip={trip} plan={plan} selected={selected} onSelect={setSelected} edit={edit} openForm={setForm} run={run} afterRoute={plan.stops.length ? addBox : undefined} />
       </div>
       <div className="hp-app__map">
         <RouteMap data={lastMap.current} basemap={{ url: config.basemapStyleUrl }} view={`${id}.${label}`} selected={selected} onSelect={setSelected}
