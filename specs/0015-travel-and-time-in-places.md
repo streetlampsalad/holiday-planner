@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: TIME-1, TIME-2, TIME-3, TIME-4, TIME-5, TIME-6, TIME-7
-
 ## Goal
 
 Of the whole trip, from leaving home to arriving back, show how much goes on travelling and how much

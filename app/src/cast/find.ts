@@ -38,6 +38,35 @@ export async function findCastDevices(ownAddress: string, port = CAST_PORT, time
   return hosts.filter((_, i) => answers[i]);
 }
 
+/** Where a Cast device says what it is called, over plain HTTP. */
+export const INFO_PORT = 8008;
+
+/** A name as it was sent, made safe to print. */
+const printable = (name: string) =>
+  name.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim().slice(0, 60);
+
+/** The name a Cast device gives itself. Not every one does, so there are two places to ask. */
+export async function nameOf(host: string, port = INFO_PORT, timeoutMs = 2000): Promise<string | undefined> {
+  const ask = async (path: string) => {
+    try {
+      const answer = await fetch(`http://${host}:${port}${path}`, { signal: AbortSignal.timeout(timeoutMs) });
+      return answer.ok ? await answer.text() : '';
+    } catch {
+      return '';
+    }
+  };
+  let name: unknown;
+  try {
+    name = (JSON.parse(await ask('/setup/eureka_info?params=name')) as { name?: unknown }).name;
+  } catch {
+    name = undefined;
+  }
+  if (typeof name !== 'string' || !name) name = /<friendlyName>([^<]+)<\/friendlyName>/.exec(await ask('/ssdp/device-desc.xml'))?.[1];
+  return typeof name === 'string' ? printable(name) || undefined : undefined;
+}
+
 const CLUES: [number, string][] = [[8008, 'Cast information'], [8009, 'Cast'], [7000, 'AirPlay'], [3001, 'LG remote control']];
 
 /** What else an address offers, to say something useful when it does not answer as a Cast device. */

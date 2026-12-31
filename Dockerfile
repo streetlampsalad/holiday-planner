@@ -12,6 +12,8 @@ WORKDIR /repo/app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY app/src ./src
+# The colours, for the cast test's page.
+COPY design-system/tokens.css ../design-system/tokens.css
 COPY --from=build /repo/app/dist ./dist
 RUN mkdir /data && chown node:node /data
 USER node
