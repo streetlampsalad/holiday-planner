@@ -86,6 +86,7 @@ jaw flights. If a reorder removes a covered leg, the draft warns before it can b
 
 Each stop takes a nightly rate for the whole party. A version takes a daily spend per person per
 night, which a stop can replace with its own ([EST-1](0012-estimates.md)), and any number of named cost items.
+Each of these, like every price, may be in any currency ([FX-1](0013-currencies.md)).
 
 - **Accept:** changing the daily spend from 150 to 160 on Europe version 2 raises the total by
   580.00.
