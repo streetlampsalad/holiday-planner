@@ -96,5 +96,6 @@ night, and any number of named cost items.
 2. Trip: its options, each with its current version, history and compare.
 3. Plan: grid and map side by side.
 4. Compare.
+5. Present and feedback ([0009](0009-presenting.md)).
 
 Layout and components come from the [design system](../design-system/README.md).

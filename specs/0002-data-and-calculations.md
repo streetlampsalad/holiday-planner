@@ -17,6 +17,8 @@ Status: Draft
 | **Cost item** | Any other cost in a version, such as activities |
 | **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). It has no price |
 | **Note** | Text, with any links, on a trip or a stop |
+| **Photo** | One picture for a place, with its credit ([SHOW-5](0009-presenting.md)) |
+| **Feedback** | A traveller's reaction or idea ([SHOW-8](0009-presenting.md)) |
 | **Conversation** | A chat or research report brought into a trip ([AI-6](0007-assistant.md)) |
 
 Transport modes: `flight`, `train`, `bus`, `car`, `boat`.
@@ -112,8 +114,8 @@ change once a version is saved.
 
 ### DATA-9 Import and export [Proposed]
 
-A trip with all its options, versions, notes, activity lists and conversations can be exported to one JSON
-file and imported again. A stop's `activities` is left out when empty. This is the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
+A trip with all its options, versions, notes, activity lists, conversations, place photos and feedback can
+be exported to one JSON file and imported again. Photos and feedback are left out when there are none. A stop's `activities` is left out when empty. This is the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
 versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
 when empty. Drafts are not exported.
 
