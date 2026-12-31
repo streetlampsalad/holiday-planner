@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: PIC-1, PIC-2, PIC-3, PIC-4, PIC-5, PIC-6, PIC-7
+Not built yet: PIC-8
 
 ## Goal
 
@@ -113,6 +113,36 @@ game", or a Commons link, and can remove one ([ACT-3](0006-actions.md)). It is t
 
 - **Accept:** an assistant sets an activity's photo with words to search for, and is told when nothing
   was found.
+
+### PIC-8 Sharp on a 4K TV [Decided]
+
+The owner asked on 31 December 2026 for presentations to be as sharp as possible on a 4K TV. The plan
+keeps loading small copies, so it stays quick. For presenting, the app also keeps larger copies of
+found and searched-for photos, from Wikimedia's ready sizes:
+
+| Copy | Width in pixels | For |
+| --- | --- | --- |
+| Small | 960 | The plan, and any screen until a larger copy is here |
+| Medium | 1920 | A screen drawn at 1080p |
+| Large | 3840, or the original's width when that is less | A screen drawn at 4K |
+
+- Larger copies are fetched in the background, after every missing photo has been found, and also for
+  photos found before this requirement.
+- When a picture is chosen from several that fit equally well, one at least 3840 wide and 2160 high
+  is preferred. A better match still wins over a larger picture.
+- A picture is never enlarged. One larger than 20 MB is skipped for the next smaller copy.
+- A place's and an activity's photo each have an address that takes the width wanted. It gives the
+  smallest copy at least that wide, or the largest there is. Without a width it gives the largest.
+- A photo from a file is kept as it is and used at every size.
+- Exports hold the small copy, so that a trip stays a file of reasonable size. The app fetches the
+  larger ones again after import, from the photo's link.
+
+- **Accept:** with a stand-in source, a place and an activity each get the three copies, all missing
+  photos are found before the first larger copy is asked for, and the plan's pages load only small ones.
+- **Accept:** the address gives the right copy for widths of 900, 1920, 3840 and none, and the small
+  copy while the others are missing.
+- **Accept:** after export and import, the larger copies are fetched again.
+- **Accept (person):** the owner says the photos look sharp on their TV.
 
 ## Not included
 
