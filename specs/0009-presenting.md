@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-2, SHOW-5, SHOW-7, SHOW-8, SHOW-9, SHOW-10, SHOW-12, SHOW-13, SHOW-14
+Not built yet: SHOW-5, SHOW-7, SHOW-8, SHOW-12, SHOW-13, SHOW-14
 
 ## Goal
 
