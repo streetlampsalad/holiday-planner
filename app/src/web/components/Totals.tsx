@@ -1,6 +1,21 @@
 import type { PlanView } from '../../server/views.ts';
-import { duration, money, nights, plural } from '../format.ts';
+import { duration, hours, money, nights, plural, travelShare } from '../format.ts';
 import { Badge } from './ui.tsx';
+
+/** The whole trip as travelling, awake in places and asleep. The words carry it; the bar repeats them (TIME-6). */
+function TimeBar({ time }: { time: PlanView['summary']['time'] }) {
+  if (time.awake_minutes === null) return null;
+  const parts = [['travel', time.travel_minutes], ['awake', time.awake_minutes], ['asleep', time.asleep_minutes]] as const;
+  const about = time.approximate ? '~' : '';
+  return (
+    <div className="hp-time" data-testid="time-split" title={`Of ${about}${hours(time.trip_minutes)} from leaving home to getting back: ${hours(time.travel_minutes)} travelling, ${about}${hours(time.awake_minutes)} awake in places, ${hours(time.asleep_minutes)} asleep. Travelling is ${travelShare(time)} of waking time.`}>
+      <span className="hp-time__bar" aria-hidden="true">
+        {parts.map(([part, minutes]) => <i key={part} className={`hp-time__part hp-time__part--${part}`} style={{ flexGrow: minutes }} />)}
+      </span>
+      <span className="hp-time__text">{travelShare(time)} travelling · {about}{hours(time.awake_minutes)} awake in places</span>
+    </div>
+  );
+}
 
 /** Nights, travel time, cost and each traveller's share, with anything incomplete said (PLAN-4). */
 export function Totals({ plan, currency, travellers, compact }: { plan: PlanView; currency: string; travellers: string[]; compact?: boolean }) {
@@ -15,6 +30,7 @@ export function Totals({ plan, currency, travellers, compact }: { plan: PlanView
           {s.cost.activities && <> · <span data-testid="activities-total">{money(s.cost.activities, currency, activityEstimate)}</span> activities</>}
         </span>
       </div>
+      {plan.stops.length > 0 && <TimeBar time={s.time} />}
       <dl className="hp-total__shares">
         {travellers.map((t, i) => <div key={t}><dt>{t}</dt><dd>{money(s.shares[i], currency, estimate)}</dd></div>)}
       </dl>

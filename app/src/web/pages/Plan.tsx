@@ -142,6 +142,7 @@ export function Plan({ id, label }: { id: string; label: string }) {
                 {diff && <span data-testid="difference" className="hp-caption">
                   {Number(diff.total) === 0 ? 'Same cost' : `${money(Math.abs(Number(diff.total)), trip.currency)} ${Number(diff.total) > 0 ? 'more' : 'less'}`}
                   {diff.travel_minutes !== 0 && ` · ${duration(diff.travel_minutes)} ${diff.travel_minutes > 0 ? 'more' : 'less'} travel`}
+                  {Boolean(diff.awake_minutes) && ` · ${duration(diff.awake_minutes)} ${diff.awake_minutes! > 0 ? 'more' : 'less'} awake in places`}
                   {diff.nights_away !== 0 && ` · ${nights(Math.abs(diff.nights_away))} ${diff.nights_away > 0 ? 'more' : 'fewer'}`}
                 </span>}
                 <IconButton icon="undo-2" label="Undo" disabled={!option.changes.length} onClick={() => run(() => edit('draft.undo', {}))} />

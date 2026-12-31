@@ -78,6 +78,8 @@ export function planView(trip: Trip, plan: Plan) {
     cost_items: plan.cost_items,
     daily_spend_per_person: plan.daily_spend_per_person,
     daily_spend_provenance: plan.daily_spend_provenance ?? null,
+    leave_home_at: plan.leave_home_at ?? null,
+    get_home_at: plan.get_home_at ?? null,
     stops_over: stopsOver(plan.stops),
     nights_over_limit: over,
   };
@@ -116,6 +118,7 @@ export function optionView(trip: Trip, option: Option) {
           total: difference(view.summary.cost.total, before.cost.total),
           travel_minutes: view.summary.travel_minutes - before.travel_minutes,
           nights_away: view.summary.nights_away - before.nights_away,
+          awake_minutes: view.summary.time.awake_minutes === null || before.time.awake_minutes === null ? null : view.summary.time.awake_minutes - before.time.awake_minutes,
           shares: view.summary.shares.map((s, i) => difference(s, before.shares[i])),
         }
       : null,
