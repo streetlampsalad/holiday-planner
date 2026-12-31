@@ -131,7 +131,7 @@ function DayMeter({ stop }: { stop: Stop }) {
   );
 }
 
-function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
+function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
   const [name, setName] = useState('');
   const list = stop.days?.list ?? [];
   const full = new Set(stop.days?.full_days);
@@ -169,7 +169,7 @@ function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop })
                     <output aria-label={`Time needed for ${a.name}`}>{plural(a.days, 'day')}</output>
                     <IconButton icon="plus" label={`Half a day more for ${a.name}`} onClick={() => run(() => edit('activity.update', (p) => ({ ...at, days: activityAt(p, at).days + 0.5 })))} />
                   </span>
-                  <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(plan, stop, a, edit))} />
+                  <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
                   <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
                 </>
               ) : (

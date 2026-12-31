@@ -31,6 +31,11 @@ const activity = z.strictObject({
   day: z.number().int().min(1).max(1000).nullish(),
   note: z.string().max(2000).optional(),
   link: z.string().max(2000).optional(),
+  price: money.optional(),
+  per_person: z.boolean().optional(),
+  currency: currency.optional(),
+  rate_to_trip_currency: rate.optional(),
+  split_percent: split.optional(),
   provenance: figures.optional(),
 });
 const legFields = {
