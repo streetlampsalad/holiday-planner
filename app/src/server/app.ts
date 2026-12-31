@@ -7,6 +7,7 @@ import { answerRequest, describeActions, runAction, type Result } from './action
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
+import { story } from './story.ts';
 import type { Store } from './store.ts';
 import { comparison, planByKey, planView, tripSummary, tripView, versionMap } from './views.ts';
 
@@ -108,6 +109,9 @@ export function createApp(store: Store, settings: Settings) {
       if (third === 'map') {
         const other = url.searchParams.get('compare');
         return send(res, 200, versionMap(trip, key, other ? other.slice(other.indexOf('.') + 1) : undefined));
+      }
+      if (third === 'story') {
+        return send(res, 200, story(trip, second, { others: url.searchParams.getAll('with'), costs: url.searchParams.get('costs') !== 'off' }));
       }
       if (!third) {
         const { plan, title } = planByKey(trip, key);
