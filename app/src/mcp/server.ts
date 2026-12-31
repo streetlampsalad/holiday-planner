@@ -140,7 +140,7 @@ export function listTools(): Tool[] {
         properties: {
           ...schema.properties,
           ask: text('A few words for what the user asked, the same for every change made for that one request'),
-          ...(FIGURES.some((key) => schema.properties?.[key]) ? { replace_typed: { type: 'boolean', description: 'True only when the user asked for a figure they typed themselves to change' } as Property } : {}),
+          ...(name === 'leg.choose_transport' || FIGURES.some((key) => schema.properties?.[key]) ? { replace_typed: { type: 'boolean', description: 'True only when the user asked for a figure they typed themselves to change' } as Property } : {}),
           ...(name === 'trip.create' ? {} : { from_conversation: text('The id of the stored conversation this change comes from, if it does') }),
         },
         required: [...(schema.required ?? []), 'ask'],

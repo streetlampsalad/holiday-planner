@@ -126,7 +126,7 @@ export const draftActions: Record<string, DraftAction> = {
     setSplit(trip, leg, input.split_percent);
     return `Changed ${legName(trip, plan, input.leg)}`;
   }),
-  'leg.choose_transport': action({ leg: s.position, transport: s.name.nullable() }, (_ctx, trip, plan, input) => {
+  'leg.choose_transport': action({ leg: s.position, transport: s.name.nullable() }, (ctx, trip, plan, input) => {
     const leg = at(plan.legs, input.leg, 'leg');
     const [from, to] = chain(trip.home, plan)[input.leg - 1];
     const ticket = leg.ticket ? { ticket: leg.ticket } : {};
@@ -136,6 +136,11 @@ export const draftActions: Record<string, DraftAction> = {
     }
     const option = trip.shortlist.find((o) => o.id === input.transport) ?? fail(`There is no transport option ${input.transport}`);
     if (option.from !== from || option.to !== to) fail(`That option does not go from ${nameOf(trip, from)} to ${nameOf(trip, to)}`);
+    // Another price for the same way of getting there replaces the figure. A different way is a choice.
+    if (JSON.stringify(leg.segments) === JSON.stringify(transportValues(option).segments)) {
+      keepTyped(ctx, leg.provenance?.price_per_person, leg.price_per_person, leg.price_per_person !== option.price_per_person, 'the price');
+      keepTyped(ctx, leg.provenance?.duration_minutes, leg.duration_minutes, leg.duration_minutes !== option.duration_minutes, 'the duration');
+    }
     plan.legs[input.leg - 1] = { ...transportValues(option), ...ticket, option: option.id };
     return `Chose how to get from ${legName(trip, plan, input.leg)}`;
   }),

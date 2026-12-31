@@ -365,6 +365,22 @@ test('AI-12: a figure the user typed stays unless the call says they asked for i
   expect((await optionOf(id)).plan.stops[1].nightly_rate).toBe(2);
 });
 
+test('AI-12: a second, cheaper copy of the same way of getting there does not replace a typed price', async () => {
+  const id = await europe();
+  await app.edit(id, 'stop.update', { stop: 2, nights: 4 });
+  const view = await app.trip(id);
+  const plan = view.options[0].plan;
+  const index = plan.legs.findIndex((l: any) => l.transport && l.price_per_person !== null);
+  const way = view.shortlist.find((o: any) => o.id === plan.legs[index].transport);
+  const { transport } = await tool('transport_add', { trip: id, segments: way.segments.map(({ mode, from, to }: any) => ({ mode, from, to })), price_per_person: 1, duration_minutes: way.duration_minutes, ask: 'x' });
+  const args = { trip: id, option: 'A', revision: (await optionOf(id)).revision, leg: index + 1, transport, ask: 'x' };
+  const refused = await call('leg_choose_transport', args);
+  expect(refused.failed).toBe(true);
+  expect(refused.body.error).toContain('typed');
+  await tool('leg_choose_transport', { ...args, replace_typed: true });
+  expect((await optionOf(id)).plan.legs[index].price_per_person).toBe(1);
+});
+
 test('AI-13: the connection tells the assistant to research activities and nights, and to fill every figure', () => {
   const instructions = claude.getInstructions()!;
   for (const words of ['rough idea', 'nothing needs to be imported', 'Research things to do in each place and how long to stay', 'give every price, nightly rate, duration and daily spend a figure']) {
