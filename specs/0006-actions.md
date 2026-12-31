@@ -25,6 +25,7 @@ the person ([AI-10](0007-assistant.md)).
 | Ticket | `ticket.add`, `ticket.update`, `ticket.remove` | Yes |
 | Cost item | `cost.add`, `cost.update`, `cost.remove` | Yes |
 | Daily spend | `plan.set_daily_spend` | Yes |
+| Times of leaving and getting home | `plan.set_times` ([TIME-7](0015-travel-and-time-in-places.md)) | Yes |
 | Stop note | `stop.note_add`, `stop.note_update`, `stop.note_remove` | Yes |
 | Activity | `activity.add`, `activity.update`, `activity.move`, `activity.remove` | Yes |
 | Draft | `draft.start`, `draft.undo`, `draft.discard`, `draft.save` | |
@@ -36,8 +37,7 @@ the person ([AI-10](0007-assistant.md)).
 is no default.
 
 Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
-`plan.fill_estimates` ([0012](0012-estimates.md)), `plan.set_times`
-([0015](0015-travel-and-time-in-places.md)) and `plan.set_start_date`, all in a draft, and the
+`plan.fill_estimates` ([0012](0012-estimates.md)) and `plan.set_start_date`, all in a draft, and the
 `conditions.` actions of [WHEN-15](0011-when-to-go.md), which are not.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
