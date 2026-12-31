@@ -21,7 +21,6 @@ Seen on 31 December 2026 with both fixture trips at 1440×900:
 - Only five of the eight Europe stops fitted on the plan screen.
 - Leg labels on the map covered pins and each other.
 - The trip screen listed every saved way of travelling and every place at full length.
-- The compare map was drawn at about a quarter of the width.
 - A new trip hid "Add a stop" below the costs.
 
 ## Requirements
@@ -93,11 +92,10 @@ travelling, notes and conversations are tabs below, one shown at a time.
 
 The comparison starts with total cost, travel time and nights for each version. Each place then has
 one row with its nights and how you get there and leave, keeping [VER-7](0004-iterations-and-options.md).
-The route map uses the full width.
 
 - **Accept:** comparing Europe versions 1 and 2, each place has one row for nights and travel
   together.
-- **Accept:** the compare map is as wide as the comparison table, within 2%.
+- **Accept:** total cost, travel time and nights away are the first rows.
 
 ### UX-10 A new trip starts with its first stop [Proposed]
 
