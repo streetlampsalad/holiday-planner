@@ -6,7 +6,8 @@ import { createServer } from 'node:http';
 import { runAction } from './actions/index.ts';
 import { ActionError } from './errors.ts';
 import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
-import { setShow, type Shows } from './show.ts';
+import type { Caster } from './caster.ts';
+import { cast, setShow, type Shows } from './show.ts';
 import type { Store } from './store.ts';
 
 const CODE = 'present_code';
@@ -44,9 +45,11 @@ export interface Hooks {
   /** Tells the app's open screens, and the TV, that a trip changed. */
   announce(trip: string): void;
   shows: Shows;
+  /** Absent where nothing can be cast, as in some tests. */
+  caster?: Caster;
 }
 
-export function createPresentingApp(store: Store, { announce, shows }: Hooks) {
+export function createPresentingApp(store: Store, { announce, shows, caster }: Hooks) {
   let wrong: number[] = [];
   return createServer((req, res) => {
     void (async () => {
@@ -64,6 +67,7 @@ export function createPresentingApp(store: Store, { announce, shows }: Hooks) {
             wrong.push(Date.now());
             throw new ActionError('Type the TV address shown in Holiday Planner', 403);
           }
+          caster?.pageOpened();
           return serveFile(res, 'tv.html', keep('tv', tv));
         }
 
@@ -72,6 +76,7 @@ export function createPresentingApp(store: Store, { announce, shows }: Hooks) {
         const full = linked || matches(cookieOf(req.headers.cookie, 'present'), code);
         if (!full && !matches(cookieOf(req.headers.cookie, 'tv'), tvCode(store))) throw new ActionError('Open the link or QR code shown in Holiday Planner', 403);
 
+        if (url.pathname === '/api/cast' && caster && full && (req.method === 'GET' || req.method === 'POST')) return await cast(req, res, caster);
         if (req.method === 'POST' && full) {
           if (url.pathname === '/api/show') return await setShow(req, res, store, shows);
           if (url.pathname !== '/api/actions/feedback.add') throw new ActionError(ONLY, 403);

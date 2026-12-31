@@ -11,7 +11,8 @@ import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
 import { changePresentCode, presentCode, tvCode } from './present-app.ts';
 import { priced, pricedTrip, readBody, send, sendPicture, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
-import { createShows, setShow } from './show.ts';
+import { createCaster, type Screens } from './caster.ts';
+import { cast, createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
 import { keepRates, type RateSource } from './rates.ts';
 import { askTheNetwork, findParks, holidayRegions, regionsOf, type Net } from './sources.ts';
@@ -28,6 +29,10 @@ export interface Settings {
   /** This computer's address on the home network, when the user has turned sharing on (SHOW-7). */
   presentBind?: string;
   presentPort?: number;
+  /** How Cast screens are found (SHOW-12). */
+  screens?: Screens;
+  /** How long the TV page waits for a press before going black (SHOW-20). */
+  restMs?: number;
   /** How the lookups ask their sources; tests give their own. */
   net?: Net;
   /** Where photos are looked up. Null when that is turned off (PIC-6). */
@@ -40,7 +45,7 @@ export function createApp(store: Store, settings: Settings) {
   const listeners = new Set<ServerResponse>();
   const getTrip = (id: string) => pricedTrip(store, id);
 
-  const shows = createShows();
+  const shows = createShows(settings.restMs, () => void caster.stop());
   const announce = (trip: string | null | undefined) => {
     shows.touch();
     for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip })}\n\n`);
@@ -60,6 +65,15 @@ export function createApp(store: Store, settings: Settings) {
     const address = (settings.presentBind ?? '').trim();
     return { code: presentCode(store), tv: tvCode(store), address: isHomeAddress(address) ? address : null, port: settings.presentPort ?? 8081 };
   };
+
+  const caster = createCaster(store, {
+    ...settings.screens,
+    ownAddress: () => sharing().address,
+    tvPage: () => {
+      const { address, port, tv } = sharing();
+      return `http://${address}:${port}/tv/${tv}`;
+    },
+  });
 
   async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const path = url.pathname.slice('/api/'.length).split('/').map(decodeURIComponent);
@@ -91,10 +105,12 @@ export function createApp(store: Store, settings: Settings) {
       await readBody(req);
       changePresentCode(store);
       shows.disconnect();
+      await caster.stop();
       return send(res, 200, sharing());
     }
     // This computer as the remote for the TV (SHOW-12).
     if (req.method === 'POST' && first === 'show' && !second) return setShow(req, res, store, shows);
+    if (first === 'cast' && !second && (req.method === 'GET' || req.method === 'POST')) return cast(req, res, caster);
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
     if (first === 'show') return second === 'events' ? void shows.watch(req, res) : send(res, 200, shows.state);
     if (first === 'present' && !second) return send(res, 200, sharing());
@@ -197,6 +213,7 @@ export function createApp(store: Store, settings: Settings) {
     photos?.stop();
     listeners.forEach((l) => l.end());
     shows.disconnect();
+    void caster.stop();
   });
-  return Object.assign(server, { announce, shows });
+  return Object.assign(server, { announce, shows, caster });
 }

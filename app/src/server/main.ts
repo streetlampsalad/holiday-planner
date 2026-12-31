@@ -16,6 +16,7 @@ const server = createApp(store, {
   rates: ratesFrom(process.env.RATES_URL || RATES_URL),
   presentBind: process.env.PRESENT_BIND,
   presentPort: Number(process.env.PRESENT_PORT || 8081),
+  restMs: Number(process.env.TV_REST_MS) || undefined,
 });
 const presenting = createPresentingApp(store, server);
 server.listen(port, process.env.HOST ?? '0.0.0.0', () => console.log(`Holiday Planner is on port ${port}`));

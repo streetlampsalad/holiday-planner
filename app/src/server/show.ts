@@ -2,6 +2,7 @@
 // only while the app runs and changes no trip.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
+import type { Caster } from './caster.ts';
 import { ActionError } from './errors.ts';
 import { readBody, send } from './serve.ts';
 import { story } from './story.ts';
@@ -23,10 +24,15 @@ export interface ShowState {
   show: Show | null;
   /** Goes up when what the screens say has changed, such as when feedback is given. */
   rev: number;
+  /** After this long without a press the TV page goes black (SHOW-20). */
+  rest: number;
 }
 
-export function createShows() {
-  const state: ShowState = { show: null, rev: 0 };
+/** A still picture left long can burn into an OLED screen. */
+export const REST_MS = 300_000;
+
+export function createShows(rest = REST_MS, cleared: () => void = () => {}) {
+  const state: ShowState = { show: null, rev: 0, rest };
   const watching = new Set<ServerResponse>();
   const tell = () => watching.forEach((res) => res.write(`data: ${JSON.stringify(state)}\n\n`));
   return {
@@ -34,6 +40,8 @@ export function createShows() {
     set(show: Show | null) {
       state.show = show;
       tell();
+      // Stop on the remote also ends a cast (SHOW-12).
+      if (!show) cleared();
     },
     touch() {
       state.rev += 1;
@@ -67,4 +75,14 @@ export async function setShow(req: IncomingMessage, res: ServerResponse, store: 
   }
   shows.set(show);
   send(res, 200, shows.state);
+}
+
+const castSchema = z.strictObject({ screen: z.string().min(1).max(100) });
+
+/** "Cast to TV": the screens to choose from, and casting to the one picked (SHOW-12). */
+export async function cast(req: IncomingMessage, res: ServerResponse, caster: Caster) {
+  if (req.method === 'GET') return send(res, 200, await caster.list());
+  const body = castSchema.safeParse(await readBody(req));
+  if (!body.success) throw new ActionError('Say which screen to cast to');
+  send(res, 200, await caster.start(body.data.screen));
 }
