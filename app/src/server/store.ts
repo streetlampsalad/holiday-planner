@@ -1,10 +1,14 @@
 // One SQLite file holds every trip as a document. Each action is one transaction.
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { RateTable } from '../core/money.ts';
 import type { Trip } from '../core/types.ts';
 import type { Kept } from './actions/removed.ts';
+
+/** A trip kept before activities had photos has none. */
+const read = (data: unknown): Trip => ({ activity_photos: [], ...(JSON.parse(data as string) as Omit<Trip, 'activity_photos'>) });
 
 export class Store {
   private db: DatabaseSync;
@@ -16,18 +20,46 @@ export class Store {
     this.db.exec('CREATE TABLE IF NOT EXISTS exchange_rates (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL) STRICT');
     this.db.exec('CREATE TABLE IF NOT EXISTS kept (id TEXT PRIMARY KEY, trip TEXT NOT NULL, data TEXT NOT NULL) STRICT');
     this.db.exec('CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT');
+    this.db.exec('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, bytes BLOB NOT NULL) STRICT');
+    this.db.exec('CREATE TABLE IF NOT EXISTS photo_looks (key TEXT PRIMARY KEY, at INTEGER NOT NULL) STRICT');
+  }
+
+  /** Pictures are kept once each, outside the trip, so that reading and changing a trip stays quick. */
+  keepImages(trip: Trip): void {
+    for (const { photo } of [...trip.places, ...trip.activity_photos]) {
+      if (!photo?.data_base64) continue;
+      const bytes = Buffer.from(photo.data_base64, 'base64');
+      photo.image = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+      delete photo.data_base64;
+      this.db.prepare('INSERT OR IGNORE INTO images (id, bytes) VALUES (?, ?)').run(photo.image, bytes);
+    }
+  }
+
+  image(id: string): Buffer | undefined {
+    const row = this.db.prepare('SELECT bytes FROM images WHERE id = ?').get(id);
+    return row ? Buffer.from(row.bytes as Uint8Array) : undefined;
+  }
+
+  /** When a photo was last looked for, so that what has none is not looked up again and again. */
+  photoLook(key: string): number | undefined {
+    return this.db.prepare('SELECT at FROM photo_looks WHERE key = ?').get(key)?.at as number | undefined;
+  }
+
+  setPhotoLook(key: string, at: number): void {
+    this.db.prepare('INSERT INTO photo_looks (key, at) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET at = excluded.at').run(key, at);
   }
 
   all(): Trip[] {
-    return this.db.prepare('SELECT data FROM trips ORDER BY rowid').all().map((row) => JSON.parse(row.data as string) as Trip);
+    return this.db.prepare('SELECT data FROM trips ORDER BY rowid').all().map((row) => read(row.data));
   }
 
   get(id: string): Trip | undefined {
     const row = this.db.prepare('SELECT data FROM trips WHERE id = ?').get(id);
-    return row ? (JSON.parse(row.data as string) as Trip) : undefined;
+    return row ? read(row.data) : undefined;
   }
 
   put(trip: Trip): void {
+    this.keepImages(trip);
     this.db.prepare('INSERT INTO trips (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data').run(trip.id, JSON.stringify(trip));
   }
 

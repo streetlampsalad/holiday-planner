@@ -88,7 +88,14 @@ const version = z.strictObject({
   stops: z.array(stop),
   legs: z.array(exportedLeg),
 });
-export const photo = z.strictObject({ mime: z.enum(['image/jpeg', 'image/png', 'image/webp']), data_base64: z.base64().max(8_000_000), credit: z.string().max(500).optional() });
+/** Each kind of picture the app takes, by the bytes it starts with. */
+const PICTURES = { 'image/jpeg': /^\xff\xd8\xff/, 'image/png': /^\x89PNG/, 'image/webp': /^RIFF[^]{4}WEBP/ };
+export const mime = z.enum(['image/jpeg', 'image/png', 'image/webp'], 'must be a JPEG, PNG or WebP picture');
+export const base64 = z.base64().max(12_000_000, 'is too large: use a picture under 9 MB');
+export const isPicture = (type: z.infer<typeof mime>, data: string) => PICTURES[type].test(Buffer.from(data.slice(0, 24), 'base64').toString('latin1'));
+export const photo = z.strictObject({
+  mime, data_base64: base64, credit: z.string().max(500).optional(), link: z.string().max(2000).optional(), found: z.boolean().optional(),
+}).refine((p) => isPicture(p.mime, p.data_base64), 'is not a JPEG, PNG or WebP picture');
 export const reaction = z.enum(['love', 'unsure', 'change']);
 export const subject = z.strictObject({ kind: z.enum(['place', 'option', 'trip']), id: name.optional() });
 
@@ -101,7 +108,8 @@ export const exported = z.strictObject({
   length_limit_nights: nights.nullable(),
   travellers: z.array(name).min(1).max(20),
   split_percent: split,
-  places: z.array(z.strictObject({ id: name, name, lat, lon, photo: photo.optional() })),
+  places: z.array(z.strictObject({ id: name, name, lat, lon, photo: photo.nullable().optional() })),
+  activity_photos: z.array(z.strictObject({ place: name, activity: name, photo: photo.nullable() })).optional(),
   options: z.array(z.strictObject({ label: z.string().regex(/^[A-Z]{1,2}$/), name, versions: z.array(version) })).min(1),
   shortlist: z.array(z.strictObject({ ...legFields, transit_nights: nights })).optional(),
   notes: z.array(note).optional(),
