@@ -213,7 +213,8 @@ A stop can be one part of a city, such as "Venice Beach, Los Angeles", with item
 words to search for, which finds nothing, and Universal Studios is not in Venice Beach.
 
 - When a place's name has a comma, the words offered for a search never hold the part before it, unless
-  the item's own name does. A single word gets the part after it: "Disneyland Los Angeles".
+  the item's own name does. A single word gets the part after it: "Disneyland Los Angeles". An item that names nothing to see, such as "Rest day",
+  is still offered the part of the city itself.
 - When looking for a photo by itself finds nothing with the place's whole name, it looks once more with
   only the part after the comma. How near something must be does not change (PIC-3).
 
