@@ -74,7 +74,8 @@ The trip total for a version, for all travellers, is the sum of:
 | Activities | price of each activity that has one, × travellers if it is per person ([LIST-9](0008-activities.md)). The part is left out when no activity has a price |
 
 A price in another currency is converted at the current exchange rate, or at a rate fixed for it
-([0013](0013-currencies.md)). Each line (price × quantity, then
+([0013](0013-currencies.md)). An amount recorded as paid replaces its line
+([FX-9](0013-currencies.md)). Each line (price × quantity, then
 converted) is calculated with exact decimals and rounded half-up to cents. Parts and the total are
 sums of those rounded lines.
 

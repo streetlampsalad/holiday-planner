@@ -12,7 +12,7 @@ total in AUD. The AUD figure is worked out from a current exchange rate each tim
 never replaces the price.
 
 On 31 December 2026 the owner asked for this feature. That approves this spec, including what it marks
-as proposed, except FX-9, which waits for the owner's answer.
+as proposed. The owner has not commented on FX-9, which is a suggestion that can be taken out again.
 
 ## Terms
 
@@ -33,7 +33,7 @@ on a cost item, which always has it. `rate_to_trip_currency` is present only for
 | `price_per_person` of a leg, a shortlisted transport option and a ticket; `nightly_rate` of a stop; `amount` of a cost item; `price` of an activity | `currency`, `rate_to_trip_currency` on the same item |
 | `daily_spend_per_person` of a version | `daily_spend_currency`, `daily_spend_rate_to_trip_currency` |
 
-A saved version may also have `saved_rates` (FX-6): `{"date": "2026-12-30", "rates": {"USD": 1.53986}}`.
+A leg, ticket, stop, cost item or activity may also have `paid_total` (FX-9). A saved version may have `saved_rates` (FX-6): `{"date": "2026-12-30", "rates": {"USD": 1.53986}}`.
 
 ## Requirements
 
@@ -146,14 +146,19 @@ rate, so no total moves. It can be switched to the current rate.
 
 ### FX-9 What was really paid [Proposed]
 
-A suggestion, waiting for the owner. Once something is paid, the exact amount in the trip currency is
-known, and includes what the bank or card charged. The user can record that amount on a transport leg,
-ticket, stay, cost item or activity, for the whole line and all travellers. The totals then use it in
-place of the converted price. The original price stays and shows beside it. The amount no longer moves
-with exchange rates, nights or travellers.
+A suggestion the owner has not commented on. Once something is paid, the exact amount in the trip
+currency is known, and includes what the bank or card charged. It can be recorded on a transport leg,
+ticket, stay, cost item or activity as `paid_total`: one amount in the trip currency for the whole line
+and all travellers. The totals then use it in place of the converted price, and the split still
+applies. The original price stays and shows beside it. The amount no longer moves with exchange rates,
+nights or travellers. Recording it is optional, and it can be removed.
 
-- **Accept:** a paid amount recorded on the 500 USD ticket counts exactly under both sets of rates, and
-  the ticket still shows 500 USD.
+It belongs to the plan, not to the shortlist, so choosing another way to travel a leg drops it. An
+amount the assistant records follows [DATA-10](0002-data-and-calculations.md).
+
+- **Accept:** 790 recorded as paid on the 500 USD Disneyland activity counts as 790.00 under both sets
+  of rates, and the activity still shows 500 USD.
+- **Accept:** a paid stay counts the same after its nights change.
 - **Accept:** removing it brings back the converted price.
 
 ## Not included
