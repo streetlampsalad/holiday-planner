@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "holiday-planner": {
+      "command": "docker",
+      "args": ["exec", "-i", "holiday-planner-app-1", "node", "src/mcp/main.ts"]
+    }
+  }
+}

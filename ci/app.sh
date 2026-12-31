@@ -27,7 +27,14 @@ curl -fsS -X POST "$url/api/actions/trip.create" -H 'content-type: application/j
   -d '{"input":{"name":"Kept across a restart"}}'
 echo
 
-echo "AI-8: the assistant connection in the running app answers, started as the README gives it"
+echo "AI-8, AI-15: the assistant connection in the running app answers, started as the plugin file gives it"
+# The command held in the file, pointed at the check's own container.
+command="$(python3 -c '
+import json, shlex, zipfile
+server = json.loads(zipfile.ZipFile("dist/holiday-planner.plugin").read(".mcp.json"))["mcpServers"]["holiday-planner"]
+words = [server["command"], *server["args"]]
+print(shlex.join(w.replace("holiday-planner-app-1", "holiday-planner-ci-app-1") for w in words))
+')"
 answers="$({
   printf '%s\n' \
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
@@ -35,7 +42,7 @@ answers="$({
     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_trips","arguments":{}}}' \
     '{"jsonrpc":"2.0","id":3,"method":"tools/list"}'
   sleep 3
-} | timeout 60 docker exec -i holiday-planner-ci-app-1 node src/mcp/main.ts)"
+} | eval "timeout 60 $command")"
 grep -q 'Kept across a restart' <<<"$answers"
 grep -q '"draft_save"' <<<"$answers"
 
