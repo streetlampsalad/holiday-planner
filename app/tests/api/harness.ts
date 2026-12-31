@@ -36,6 +36,6 @@ export async function startApp(readShare: ShareReader = () => Promise.reject(new
     server.closeAllConnections();
     server.close(() => done());
   });
-  return { url, store, get, post, act, trip, option, edit, load, close };
+  return { url, store, server, get, post, act, trip, option, edit, load, close };
 }
 export type App = Awaited<ReturnType<typeof startApp>>;

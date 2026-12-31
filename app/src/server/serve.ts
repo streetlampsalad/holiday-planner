@@ -38,7 +38,7 @@ export async function readBody(req: IncomingMessage): Promise<unknown> {
 
 function sendFile(res: ServerResponse, file: string, headers: Record<string, string>) {
   if (!existsSync(file)) return send(res, 404, { error: 'The screens are not built' });
-  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': file.includes(`${sep}assets${sep}`) ? 'max-age=31536000, immutable' : 'no-cache', ...headers });
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': /assets[/\\]/.test(file) ? 'max-age=31536000, immutable' : 'no-cache', ...headers });
   res.end(readFileSync(file));
 }
 
@@ -47,7 +47,7 @@ export function serveFile(res: ServerResponse, path: string, headers: Record<str
   const requested = join(dist, 'web', normalize(path));
   const found = requested.startsWith(join(dist, 'web') + sep) && existsSync(requested) && statSync(requested).isFile();
   if (found) return sendFile(res, requested, headers);
-  if (path.startsWith('assets/')) return send(res, 404, { error: 'Not found' });
+  if (/^(tv-)?assets\//.test(path)) return send(res, 404, { error: 'Not found' });
   return sendFile(res, join(dist, 'web', 'index.html'), headers);
 }
 

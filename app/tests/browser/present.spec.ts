@@ -196,7 +196,7 @@ test.describe('with home network sharing on', () => {
     const id = await app.load('europe-2026.json');
     await page.goto(`${app.url}/#/trip/${id}`);
     await page.getByRole('button', { name: 'Present', exact: true }).click();
-    await page.getByText('Open on a phone or another device at home').click();
+    await page.getByText('Open on a phone, a TV or another device at home').click();
     await expect(page.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
     const link = (await page.locator('.present__link').getAttribute('href'))!;
     expect(link).toMatch(/^http:\/\/192\.168\.1\.9:\d+\/\?code=/);
@@ -206,7 +206,7 @@ test.describe('with home network sharing on', () => {
     const errors: string[] = [];
     phone.on('pageerror', (e) => errors.push(e.message));
     await phone.goto(link.replace('192.168.1.9', '127.0.0.1'));
-    await phone.getByRole('button', { name: 'Start presenting' }).click();
+    await phone.getByRole('button', { name: 'Present on this screen' }).click();
     const heading = phone.locator('.hp-story h1');
     await expect(heading).toHaveText('Europe 2026');
     for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await next(phone);
@@ -225,10 +225,10 @@ test.describe('with home network sharing on', () => {
   test('SHOW-7: making a new link stops the old one working', async ({ page, app, context }) => {
     await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
     await page.getByRole('button', { name: 'Present', exact: true }).click();
-    await page.getByText('Open on a phone or another device at home').click();
+    await page.getByText('Open on a phone, a TV or another device at home').click();
     const shown = page.locator('.present__link');
     const old = (await shown.getAttribute('href'))!;
-    await page.getByRole('button', { name: /Make a new link/ }).click();
+    await page.getByRole('button', { name: /Make new addresses/ }).click();
     await expect(shown).not.toHaveAttribute('href', old);
     const phone = await context.newPage();
     const answer = await phone.goto(old.replace('192.168.1.9', '127.0.0.1'));
@@ -239,7 +239,7 @@ test.describe('with home network sharing on', () => {
 test('SHOW-7: with sharing off, the app says how to turn it on instead of showing a link', async ({ page, app }) => {
   await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
-  await page.getByText('Open on a phone or another device at home').click();
+  await page.getByText('Open on a phone, a TV or another device at home').click();
   await expect(page.getByText('Home network sharing is off')).toBeVisible();
   await expect(page.locator('.present__link')).toHaveCount(0);
 });
