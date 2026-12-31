@@ -7,7 +7,7 @@ import { compare } from '../core/compare.ts';
 import { compareMapData, mapData } from '../core/mapdata.ts';
 import { activityPhoto } from '../core/photos.ts';
 import { convert, dailySpendPrice, fromSaved, isForeign, isOld, type Rates } from '../core/money.ts';
-import type { Option, Photo, Plan, Priced, SavedRates, Trip } from '../core/types.ts';
+import type { Option, Photo, Plan, Priced, SavedRates, Stop, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest } from './actions/draft.ts';
 import { periodsView } from './when-views.ts';
@@ -40,7 +40,7 @@ const ratesUsed = (summary: Summary) => (summary.rates ? { ...summary.rates, old
 export const versionId = (trip: PricedTrip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
 
 /** What still has no figure, in words, so that an assistant can fill it in (AI-12). */
-function missingFigures(plan: Plan, stops: { name: string; position: number; nights: number; nightly_rate: number | null }[], legs: (Plan['legs'][number] & { number: number; from_name: string; to_name: string })[]) {
+function missingFigures(plan: Plan, stops: { name: string; position: number; nights: number; nightly_rate: number | null; daily_spend_per_person?: number }[], legs: (Plan['legs'][number] & { number: number; from_name: string; to_name: string })[]) {
   if (!stops.length) return [];
   const missing: string[] = [];
   for (const stop of stops) {
@@ -55,8 +55,26 @@ function missingFigures(plan: Plan, stops: { name: string; position: number; nig
   for (const ticket of plan.tickets) {
     if (ticket.price_per_person === null && plan.legs.some((l) => l.ticket === ticket.id)) missing.push(`Price of the ticket ${ticket.name}`);
   }
-  if (plan.daily_spend_per_person === null && stops.some((s) => s.nights)) missing.push('Daily spend');
+  const without = plan.daily_spend_per_person === null ? stops.filter((s) => s.nights && s.daily_spend_per_person === undefined) : [];
+  if (without.length === stops.filter((s) => s.nights).length) missing.push(...(without.length ? ['Daily spend'] : []));
+  else for (const stop of without) missing.push(`Daily spend at ${stop.name} (stop ${stop.position})`);
   return missing;
+}
+
+function dailySpendAt(trip: PricedTrip, plan: Plan, stop: Stop) {
+  const own = stop.daily_spend_per_person !== undefined;
+  const of = own ? stop : plan;
+  const amount = of.daily_spend_per_person ?? null;
+  return { own, amount, provenance: (own ? stop.provenance?.daily_spend_per_person : plan.daily_spend_provenance) ?? null, ...dailySpendPrice(of), ...converted(trip, dailySpendPrice(of), amount) };
+}
+
+/** How many blank prices the app could estimate (EST-3). */
+function estimable(plan: Plan): number {
+  const used = new Set(plan.legs.map((l) => l.ticket));
+  return plan.stops.filter((s) => s.nights && s.nightly_rate === null).length
+    + (plan.daily_spend_per_person === null ? plan.stops.filter((s) => s.nights && s.daily_spend_per_person === undefined).length : 0)
+    + plan.legs.filter((l) => l.price_per_person === null && l.segments.length && !l.ticket).length
+    + plan.tickets.filter((t) => t.price_per_person === null && used.has(t.id)).length;
 }
 
 export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRates }) {
@@ -69,6 +87,8 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
     return {
       ...stop,
       ...converted(trip, stop, stop.nightly_rate),
+      /** What applies here: the stop's own, or the version's (EST-1). */
+      daily_spend: dailySpendAt(trip, plan, stop),
       position: i + 1,
       name: nameOf(stop.place),
       photo: shown(trip.places.find((p) => p.id === stop.place)?.photo),
@@ -106,6 +126,7 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
     stops,
     legs,
     missing_figures: missingFigures(plan, stops, legs),
+    estimable: estimable(plan),
     tickets: plan.tickets.map((t) => ({ ...t, ...converted(trip, t, t.price_per_person), legs: plan.legs.flatMap((l, i) => (l.ticket === t.id ? [i + 1] : [])), broken: broken.has(t.id) })),
     cost_items: plan.cost_items.map((c) => ({ ...c, ...converted(trip, c, c.amount) })),
     daily_spend_per_person: plan.daily_spend_per_person,

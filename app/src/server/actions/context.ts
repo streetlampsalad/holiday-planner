@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dailySpendPrice, isForeign, type RateTable } from '../../core/money.ts';
-import type { Actor, Figures, Place, Plan, Priced, Provenance, Trip } from '../../core/types.ts';
+import type { Actor, DailySpend, Figures, Place, Plan, Priced, Provenance, Stop, Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
 import { currency, lat, lon, money, name, rate } from '../schemas.ts';
 
@@ -57,16 +57,21 @@ export interface Meta {
  * estimate without one. A person setting a figure confirms it.
  */
 export function figure(ctx: Ctx, current: Provenance | undefined, meta: Meta): Provenance | undefined {
-  const source = meta.source ?? (ctx.actor === 'user' ? current?.source : undefined);
-  const checked_on = meta.checked_on ?? (ctx.actor === 'user' ? current?.checked_on : undefined);
+  // What the app based its own estimate on says nothing about a figure the person gives (EST-4).
+  const kept = ctx.actor === 'user' && !current?.made_by ? current : undefined;
+  const source = meta.source ?? kept?.source;
+  const checked_on = meta.checked_on ?? kept?.checked_on;
   const extra = { ...(source ? { source } : {}), ...(checked_on ? { checked_on } : {}) };
   if (ctx.actor === 'assistant') return { basis: source && /^https?:\/\//.test(source) ? 'sourced' : 'estimate', ...extra };
   return Object.keys(extra).length ? extra : undefined;
 }
 
 export function setFigure(ctx: Ctx, target: { provenance?: Figures }, field: string, value: unknown, meta: Meta = {}): void {
+  setProvenance(target, field, value === null || value === undefined ? undefined : figure(ctx, target.provenance?.[field], meta));
+}
+
+export function setProvenance(target: { provenance?: Figures }, field: string, next: Provenance | undefined): void {
   const figures: Figures = { ...target.provenance };
-  const next = value === null || value === undefined ? undefined : figure(ctx, figures[field], meta);
   if (next) figures[field] = next;
   else delete figures[field];
   if (Object.keys(figures).length) target.provenance = figures;
@@ -156,23 +161,40 @@ export function setPaid(ctx: Ctx, target: { paid_total?: number; provenance?: Fi
   if (amount === null) delete target.paid_total;
 }
 
-export function setDailySpend(ctx: Ctx, trip: Trip, plan: Plan, amount: number | null, input: PricedInput & Meta): void {
-  const price: Priced = dailySpendPrice(plan);
-  const previous = plan.daily_spend_per_person;
+/** Writes the currency and fixed rate of a daily spend, given in the shape the other prices have. */
+export function setDailySpendPrice(of: DailySpend, price: Priced): void {
+  delete of.daily_spend_currency;
+  delete of.daily_spend_rate_to_trip_currency;
+  if (!price.currency) return;
+  of.daily_spend_currency = price.currency;
+  if (price.rate_to_trip_currency) of.daily_spend_rate_to_trip_currency = price.rate_to_trip_currency;
+}
+
+/** Sets the amount and says where it came from, for the caller to keep. */
+function changeDailySpend(ctx: Ctx, trip: Trip, of: DailySpend, current: Provenance | undefined, amount: number | null, input: PricedInput & Meta, what: string): Provenance | undefined {
+  const price: Priced = dailySpendPrice(of);
+  const previous = of.daily_spend_per_person;
   const before = priceKey(trip, price, previous);
-  const current = plan.daily_spend_provenance;
   if (amount !== null) setCurrency(trip, price, input);
   const changes = priceKey(trip, amount === null ? {} : price, amount) !== before;
-  keepTyped(ctx, current, previous, changes, 'the daily spend');
-  plan.daily_spend_per_person = amount;
-  delete plan.daily_spend_currency;
-  delete plan.daily_spend_rate_to_trip_currency;
-  if (amount !== null && price.currency) {
-    plan.daily_spend_currency = price.currency;
-    if (price.rate_to_trip_currency) plan.daily_spend_rate_to_trip_currency = price.rate_to_trip_currency;
-  }
-  if (ctx.actor === 'assistant' && !changes && amount !== null && isTyped(current)) return;
-  const next = amount === null ? undefined : figure(ctx, current, input);
+  keepTyped(ctx, current, previous, changes, what);
+  of.daily_spend_per_person = amount;
+  setDailySpendPrice(of, amount === null ? {} : price);
+  if (ctx.actor === 'assistant' && !changes && amount !== null && isTyped(current)) return current;
+  return amount === null ? undefined : figure(ctx, current, input);
+}
+
+export function setDailySpend(ctx: Ctx, trip: Trip, plan: Plan, amount: number | null, input: PricedInput & Meta): void {
+  const next = changeDailySpend(ctx, trip, plan, plan.daily_spend_provenance, amount, input, 'the daily spend');
   if (next) plan.daily_spend_provenance = next;
   else delete plan.daily_spend_provenance;
+}
+
+/** A stop's own daily spend (EST-1). null takes it off, so that the version's applies. */
+export function setStopDailySpend(ctx: Ctx, trip: Trip, stop: Stop, amount: number | null, input: PricedInput & Meta): void {
+  setProvenance(stop, 'daily_spend_per_person', changeDailySpend(ctx, trip, stop, stop.provenance?.daily_spend_per_person, amount, input, 'the daily spend here'));
+  if (amount === null) {
+    delete stop.daily_spend_per_person;
+    delete stop.daily_style;
+  }
 }

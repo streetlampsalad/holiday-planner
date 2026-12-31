@@ -2,7 +2,7 @@
 import { Decimal } from 'decimal.js';
 import { convert, dailySpendPrice, isForeign, oldest, type Rates } from './money.ts';
 import { timeSplit, type TimeSplit } from './time.ts';
-import type { Activity, Figures, Payable, Plan, Provenance, Trip } from './types.ts';
+import type { Activity, DailySpend, Figures, Payable, Plan, Provenance, Trip } from './types.ts';
 
 export type Money = string;
 export interface Summary {
@@ -105,10 +105,17 @@ export function summarise(trip: Basics, plan: Plan): Summary {
     if (stop.nights || stop.paid_total !== undefined) add('stays', stop, 'nightly_rate', stop.nightly_rate, stop.nights);
   }
   const nights = plan.stops.reduce((n, s) => n + s.nights, 0);
-  if (plan.daily_spend_per_person !== null && nights > 0) {
-    const provenance = plan.daily_spend_provenance ? { amount: plan.daily_spend_provenance } : undefined;
-    add('daily_spend', { ...dailySpendPrice(plan), provenance }, 'amount', plan.daily_spend_per_person, travellers * nights);
+  // A stop's own daily spend is a line of its own. The version's covers the nights that are left (EST-1).
+  const dailySpend = (of: DailySpend, provenance: Provenance | undefined, count: number) => {
+    if (count) add('daily_spend', { ...dailySpendPrice(of), provenance: provenance && { amount: provenance } }, 'amount', of.daily_spend_per_person, travellers * count);
+  };
+  let shared = nights;
+  for (const stop of plan.stops) {
+    if (stop.daily_spend_per_person === undefined) continue;
+    dailySpend(stop, stop.provenance?.daily_spend_per_person, stop.nights);
+    shared -= stop.nights;
   }
+  if (plan.daily_spend_per_person !== null) dailySpend(plan, plan.daily_spend_provenance, shared);
   for (const item of plan.cost_items) add('cost_items', item, 'amount', item.amount, item.per_person ? travellers : 1);
   for (const item of plan.stops.flatMap((s) => s.activities ?? [])) {
     if (item.price !== undefined || item.paid_total !== undefined) add('activities', item, 'price', item.price, item.per_person === false ? 1 : travellers);

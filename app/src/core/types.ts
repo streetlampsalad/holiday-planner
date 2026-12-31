@@ -4,12 +4,17 @@ export const MODES = ['flight', 'train', 'bus', 'car', 'boat'] as const;
 export type Mode = (typeof MODES)[number];
 export type Basis = 'typed' | 'sourced' | 'estimate';
 export type Actor = 'user' | 'assistant';
+/** How the travellers will live at a stop (EST-2). */
+export const STYLES = ['one_meal', 'eat_out', 'splurge', 'all_inclusive'] as const;
+export type Style = (typeof STYLES)[number];
 
 /** Where a figure came from (DATA-10). No entry means the user typed it. */
 export interface Provenance {
   basis?: Basis;
   source?: string;
   checked_on?: string;
+  /** The app worked this estimate out itself, so it may work it out again (EST-4). */
+  made_by?: 'app';
 }
 export type Figures = Record<string, Provenance>;
 
@@ -22,6 +27,12 @@ export interface Priced {
 /** Something that can be paid for. The amount is for the whole line, in the trip's currency (FX-9). */
 export interface Payable extends Priced {
   paid_total?: number;
+}
+/** Spending money per person per night, for a version or for one of its stops (EST-1). */
+export interface DailySpend {
+  daily_spend_per_person?: number | null;
+  daily_spend_currency?: string;
+  daily_spend_rate_to_trip_currency?: number;
 }
 /** The rates a version was saved at, to show what exchange rates did since (FX-6). */
 export interface SavedRates {
@@ -171,10 +182,14 @@ export interface Leg extends Payable {
   /** Internal: the shortlisted option this leg chose. */
   option?: string;
 }
-export interface Stop extends Payable {
+export interface Stop extends Payable, DailySpend {
   place: string;
   nights: number;
   nightly_rate: number | null;
+  /** Left out when the stop uses the version's daily spend. */
+  daily_spend_per_person?: number;
+  /** Only once chosen. */
+  daily_style?: Style;
   split_percent?: number[];
   provenance?: Figures;
   notes?: Note[];
@@ -197,12 +212,10 @@ export interface CostItem extends Payable {
   split_percent?: number[];
   provenance?: Figures;
 }
-export interface Plan {
+export interface Plan extends DailySpend {
   /** This plan's own departure date, which replaces the trip's (WHEN-14). */
   start_date?: string;
   daily_spend_per_person: number | null;
-  daily_spend_currency?: string;
-  daily_spend_rate_to_trip_currency?: number;
   daily_spend_provenance?: Provenance;
   /** Local times at home, such as 11:00 (TIME-2). */
   leave_home_at?: string;

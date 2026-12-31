@@ -47,6 +47,24 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await addStop(page, 'Tokyo', 'Japan');
   await addStop(page, 'Kyoto', 'Japan');
   const tokyo = page.getByRole('listitem', { name: 'Stop 1, Tokyo' });
+  // The app filled in what they cost with its own estimates. Blank them, and have them filled again.
+  for (const name of ['Tokyo', 'Kyoto']) {
+    const stop = page.getByRole('listitem', { name: new RegExp(`, ${name}$`) });
+    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    await stop.getByRole('button', { name: /^~.* a day each$/ }).click();
+    await fill(page, "Per person, per night (empty for the plan's daily spend)", '');
+    await submit(page, 'Save');
+    await expect(stop.getByRole('button', { name: 'No daily spend' })).toBeVisible();
+    await press(page, 'Place and rate');
+    await fill(page, 'Stay, per night for everyone', '');
+    await submit(page, 'Save');
+    await expect(stop.getByText('Nightly rate missing')).toBeVisible();
+    await stop.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  }
+  await press(page, "Estimate what's missing");
+  await expect(tokyo.getByText(/~.*\/day/)).toBeVisible();
+  await press(page, 'Undo');
+  await expect(tokyo.getByText(/\/day/)).toHaveCount(0);
   await press(page, 'One night more in Tokyo');
   await expect(tokyo.getByLabel('Nights in Tokyo')).toHaveText('2 nights');
 
@@ -102,6 +120,8 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await saved('leg.update');
   await press(page, 'Remove Train, 3 h, $130 each');
   await saved('transport.remove');
+  // A dialog opened before the plan shows this would rightly be refused as out of date (VER-8).
+  await expect(leg.getByText('No transport chosen')).toBeVisible();
 
   await press(page, 'Set when you leave home');
   await fill(page, 'Leave home at', '11:00');

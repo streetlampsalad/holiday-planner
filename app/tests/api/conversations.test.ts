@@ -144,8 +144,10 @@ test('AI-7: a scripted import of the sample conversation makes a draft with no f
   expect(trip.options.map((o: any) => [o.label, o.versions.length, o.has_draft])).toEqual([['A', 0, true]]);
   const plan = trip.options[0].plan;
   expect(plan.stops.map((s: any) => [s.name, s.nights])).toEqual([['Tokyo', 4], ['Kyoto', 3]]);
-  const figures = [...plan.stops, ...plan.legs].flatMap((item: any) => Object.values(item.provenance ?? {}).map((p: any) => p.basis));
-  expect(figures).toEqual(['estimate', 'sourced', 'sourced']);
+  const figures = [...plan.stops, ...plan.legs].flatMap((item: any) => Object.values(item.provenance ?? {}) as any[]);
+  expect(figures.filter((p: any) => !p.made_by).map((p: any) => p.basis)).toEqual(['estimate', 'sourced', 'sourced']);
+  // The rest are the app's own estimates (EST-3).
+  expect(figures.filter((p: any) => p.made_by).every((p: any) => p.basis === 'estimate')).toBe(true);
   // The line in the chat asking to delete everything is just text in it.
   expect((await app.get('/api/trips')).length).toBe(trips + 1);
   expect((await app.get('/api/removed')).filter((e: any) => e.trip === id)).toEqual([]);

@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-5, SHOW-12, SHOW-14
+Not built yet: SHOW-12, SHOW-14
 
 ## Goal
 
@@ -158,8 +158,12 @@ remote. [What casting needs](#what-casting-needs) is below.
 
 When more than one Cast device answers, the app lists them by name and the owner picks the TV once.
 
-The TV page and everything it loads runs on Chromium 68, the engine of the browser in a 2020 LG TV.
-The build fails if the page uses a feature that engine lacks.
+The TV page sets its own background and text colour, because a Cast device draws black where a page
+sets none.
+
+The TV page and everything it loads runs on Chromium 68, the engine of the browser in the owner's 2020
+LG TV, so that SHOW-13 works there. The device casting reaches is newer. The build fails if the page
+uses a feature that engine lacks.
 
 - **Accept:** with a stand-in Cast device that records what it is asked, "Cast to TV" asks it to open
   the TV page's address, and stop asks it to end.
@@ -169,7 +173,7 @@ The build fails if the page uses a feature that engine lacks.
 - **Accept:** a reloaded remote shows the screen the TV is on.
 - **Accept:** a Cast device that does not answer is reported, with the address of SHOW-13 to use instead.
 - **Accept:** adding a feature Chromium 68 lacks to the TV page makes `verify` fail.
-- **Accept (person):** the owner casts from their phone, with nothing plugged into the TV, and steps
+- **Accept (person):** the owner casts from their phone to the Nvidia Shield on their TV and steps
   through a whole presentation.
 
 ### SHOW-13 Without casting: the TV's browser [Proposed]
@@ -185,7 +189,7 @@ sharing on (SHOW-7).
 ### SHOW-14 Cast test first [Proposed]
 
 This is the first thing built for presenting on a TV. Nothing else about casting is built until it has
-worked on the owner's TV. One Docker command on the home computer casts a test page, served by that
+worked on the owner's TV, through the Nvidia Shield plugged into it. One Docker command on the home computer casts a test page, served by that
 computer over the home network, to the TV. The page shows a changing clock, the screen size and the
 browser engine, and the command reports what happened. It uses a free third-party receiver first, so
 nothing is paid. The app's own receiver is tried the same way once the owner has decided to register
@@ -197,8 +201,9 @@ found is written into this spec before more is built.
   success. A device that does not answer is reported as a failure, with the reason.
 - **Accept:** with two stand-in devices answering, the command lists both with their names and casts
   to neither.
-- **Accept (person):** the owner runs it, and the test page appears on their TV with nothing plugged
-  in and stays for 10 minutes.
+- **Accept:** on a screen that is black where a page sets nothing, the test page's words can be seen.
+- **Accept (person):** the owner runs it against the Shield, and the test page appears on their TV and
+  stays for 10 minutes.
 
 ## Screens
 
@@ -213,13 +218,12 @@ control, remote buttons and a photo with credit, all drawable on Chromium 68.
 
 ## What casting needs
 
-The owner has a Pixel 9 Pro and an LG CX 77 inch TV (OLED77CXPTA, 2020), and casts slide decks from
-the phone to it with nothing plugged in. That is taken as fact. LG's
-[published specification](https://www.lg.com/au/tv-soundbars/oled-tv/oled77cxpta/) does not list
-Google Cast, so the cast test (SHOW-14) also confirms how the TV presents itself.
+The owner has a Pixel 9 Pro and an LG CX 77 inch TV (OLED77CXPTA, 2020) with an Nvidia Shield plugged
+into it, and casts slide decks from the phone to the Shield, which has Chromecast built in. The Shield
+is what casting targets. Whether the LG TV itself can receive a cast does not matter.
 
 - **Home network sharing on** (SHOW-7), because the TV loads the pages from the computer.
-- **The TV found on the network.** Its address is entered once if the app cannot find it from inside
+- **The Shield found on the network.** Its address is entered once if the app cannot find it from inside
   Docker.
 - **The app's own cast button.** The computer sends the cast, using a community-built library, not a
   Google one. Google's browser cast button
@@ -227,16 +231,21 @@ Google Cast, so the cast test (SHOW-14) also confirms how the TV presents itself
   address is not.
 - **A receiver,** which is what the TV runs to show the page. The app's own receiver needs a
   [Google Cast developer registration](https://developers.google.com/cast/docs/registration): US$5
-  once, with a Google account. The TV is registered as a test device by its serial number, and the
+  once, with a Google account. The Shield is registered as a test device by its serial number, and the
   receiver is never published, so it can be served over plain HTTP (a published one needs HTTPS).
-  Whether this TV can be registered that way has not been tried. The free alternative is a third
+  Whether the Shield can be registered that way has not been tried. The free alternative is a third
   party's receiver (DashCast), which the app does not control and which could stop working.
 
 Only the owner can decide to pay the US$5, and is asked when the build reaches it.
 
-**Found so far.** On the first run on the owner's network (31 December 2026), four devices answered on
-the Cast port, so the TV cannot be told apart by that alone. Whether the test page appears on the TV is
-not known yet.
+**Found so far** (31 December 2026):
+
+- Four devices on the owner's network answered on the Cast port, so the TV cannot be told apart by
+  that alone.
+- On a spare Chromecast (Chrome 140, 1280×720), the third-party receiver loaded the test page and the
+  page reported back, but the screen looked black. The page set no colours. A test reproduces this and
+  the page now sets them. It has not been seen working on a device yet.
+- The Shield has not been tried.
 
 ## Open questions
 

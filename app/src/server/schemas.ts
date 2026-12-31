@@ -1,6 +1,6 @@
 // The shapes of values the actions accept and the export file holds.
 import { z } from 'zod';
-import { DATE_KINDS, MODES } from '../core/types.ts';
+import { DATE_KINDS, MODES, STYLES } from '../core/types.ts';
 
 export const text = z.string().trim().min(1, 'cannot be empty').max(2000);
 export const name = z.string().trim().min(1, 'cannot be empty').max(200);
@@ -23,6 +23,7 @@ export const provenance = z.strictObject({
   basis: z.enum(['typed', 'sourced', 'estimate']).optional(),
   source: z.string().max(2000).optional(),
   checked_on: isoDate.optional(),
+  made_by: z.literal('app').optional(),
 });
 export const figures = z.record(z.string(), provenance);
 export const rate = z.number().positive('must be more than 0');
@@ -30,6 +31,9 @@ export const rate = z.number().positive('must be more than 0');
 /** The currency a price is in, and a rate fixed for it (FX-1, FX-7). */
 const priced = { currency: currency.optional(), rate_to_trip_currency: rate.optional() };
 const payable = { ...priced, paid_total: money.optional() };
+
+const ownDailySpend = { daily_spend_currency: currency.optional(), daily_spend_rate_to_trip_currency: rate.optional() };
+export const style = z.enum(STYLES);
 
 const note = z.strictObject({ text, author: z.enum(['user', 'assistant']) });
 const activity = z.strictObject({
@@ -59,6 +63,9 @@ const stop = z.strictObject({
   nights,
   nightly_rate: money.nullable(),
   ...payable,
+  daily_spend_per_person: money.optional(),
+  ...ownDailySpend,
+  daily_style: style.optional(),
   split_percent: split.optional(),
   provenance: figures.optional(),
   notes: z.array(note).optional(),
@@ -81,8 +88,7 @@ const version = z.strictObject({
   start_date: isoDate.optional(),
   saved_rates: z.strictObject({ date: isoDate, rates: z.record(currency, rate) }).optional(),
   daily_spend_per_person: money.nullable(),
-  daily_spend_currency: currency.optional(),
-  daily_spend_rate_to_trip_currency: rate.optional(),
+  ...ownDailySpend,
   daily_spend_provenance: provenance.optional(),
   leave_home_at: clock.optional(),
   get_home_at: clock.optional(),

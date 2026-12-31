@@ -7,7 +7,8 @@ import { fail } from '../errors.ts';
 import { extraProblem, nextId, transportValues } from '../exchange.ts';
 import { setActivityPhoto } from '../../core/photos.ts';
 import * as s from '../schemas.ts';
-import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setPrice, type Ctx } from './context.ts';
+import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setDailySpendPrice, setPrice, type Ctx } from './context.ts';
+import { estimateFare, isApps } from './estimate.ts';
 
 export interface TripAction {
   input: z.ZodObject;
@@ -77,11 +78,11 @@ export function keepCurrencies(from: string, to: string, transport: (Priced & { 
       keep(stop, stop.nightly_rate);
       for (const activity of stop.activities ?? []) keep(activity, activity.price);
     }
-    const daily: Priced = { currency: plan.daily_spend_currency };
-    keep(daily, plan.daily_spend_per_person);
-    delete plan.daily_spend_rate_to_trip_currency;
-    if (daily.currency) plan.daily_spend_currency = daily.currency;
-    else delete plan.daily_spend_currency;
+    for (const of of [plan, ...plan.stops]) {
+      const daily: Priced = { currency: of.daily_spend_currency };
+      keep(daily, of.daily_spend_per_person);
+      setDailySpendPrice(of, daily);
+    }
   }
 }
 
@@ -149,13 +150,15 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
   else if (input.extra_minutes !== undefined) target.extra_minutes = input.extra_minutes;
   if (input.duration_minutes !== undefined) changeFigure(ctx, target, 'duration_minutes', input.duration_minutes, input);
   setPrice(ctx, trip, target, 'price_per_person', input.price_per_person, input);
+  // Another way of travelling makes the app's own estimate out of date (EST-4).
+  if (input.segments && input.price_per_person === undefined && isApps(target, 'price_per_person')) estimateFare(trip, target, target.segments);
   for (const field of ['duration_minutes', 'price_per_person'] as const) {
     const given = input[field] !== undefined || (field === 'price_per_person' && reworksPrice(ctx, input));
     if (given) continue;
     if ((input.source !== undefined || input.checked_on !== undefined) && target[field] !== null) {
       // A new source or date for a figure that stays as it is does not confirm it.
       const current = target.provenance?.[field];
-      target.provenance = { ...target.provenance, [field]: { ...current, ...(input.source !== undefined ? { source: input.source } : {}), ...(input.checked_on ? { checked_on: input.checked_on } : {}) } };
+      target.provenance = { ...target.provenance, [field]: { ...current, made_by: undefined, ...(input.source !== undefined ? { source: input.source } : {}), ...(input.checked_on ? { checked_on: input.checked_on } : {}) } };
     }
   }
   const extra = extraProblem(target);
@@ -257,6 +260,7 @@ export const tripActions: Record<string, TripAction> = {
     if (input.id && trip.shortlist.some((o) => o.id === input.id)) fail(`There is already a transport option ${input.id}`);
     const added: TransportOption = { id: input.id ?? nextId('t', trip.shortlist), from: '', to: '', transit_nights: 0, duration_minutes: null, price_per_person: null, segments: [] };
     writeTransport(ctx, trip, added, { ...input, duration_minutes: input.duration_minutes ?? null, price_per_person: input.price_per_person ?? null });
+    if (added.price_per_person === null) estimateFare(trip, added, added.segments);
     trip.shortlist.push(added);
     return { transport: added.id };
   }),

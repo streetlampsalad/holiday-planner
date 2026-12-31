@@ -180,7 +180,7 @@ function whenFrom(file: Exported, places: Set<string>, actor: Actor, bad: (where
 
 function assistantFigures(version: Version) {
   for (const stop of version.stops) {
-    stop.provenance = unconfirmed(stop.provenance, { nightly_rate: stop.nightly_rate, paid_total: stop.paid_total });
+    stop.provenance = unconfirmed(stop.provenance, { nightly_rate: stop.nightly_rate, daily_spend_per_person: stop.daily_spend_per_person, paid_total: stop.paid_total });
     for (const item of stop.activities ?? []) item.provenance = unconfirmed(item.provenance, { days: item.days, price: item.price, paid_total: item.paid_total });
     for (const note of stop.notes ?? []) note.author = 'assistant';
   }
