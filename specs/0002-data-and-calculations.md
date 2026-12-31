@@ -15,6 +15,7 @@ Status: Draft
 | **Segment** | One vehicle within a transport option: mode, from, to |
 | **Ticket** | One price that covers several legs, such as a return flight |
 | **Cost item** | Any other cost in a version, such as activities |
+| **Activity** | Something to do at a stop and the time it needs ([0008](0008-activities.md)). It has no price |
 | **Note** | Text, with any links, on a trip or a stop |
 | **Conversation** | A chat or research report brought into a trip ([AI-6](0007-assistant.md)) |
 
@@ -98,7 +99,7 @@ incomplete with the number of missing values.
 
 ### DATA-8 Saved versions never change [Proposed]
 
-A version keeps its own copy of its plan: stops and stop notes, legs and their chosen transport,
+A version keeps its own copy of its plan: stops, stop notes and activity lists, legs and their chosen transport,
 tickets, stay rates, daily spend, cost items and their splits. Editing a shortlisted transport option
 later does not alter any saved version.
 
@@ -111,8 +112,8 @@ change once a version is saved.
 
 ### DATA-9 Import and export [Proposed]
 
-A trip with all its options, versions, notes and conversations can be exported to one JSON file and imported again. This is
-the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
+A trip with all its options, versions, notes, activity lists and conversations can be exported to one JSON
+file and imported again. A stop's `activities` is left out when empty. This is the backup, and how tests load fixtures. Importing fills the transport shortlist (PLAN-7) from the
 versions' legs. Shortlisted options no version uses are exported under `shortlist`, which is left out
 when empty. Drafts are not exported.
 

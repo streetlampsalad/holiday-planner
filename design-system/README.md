@@ -64,6 +64,8 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | message, empty-state, dialog | `hp-message`, `hp-empty`, `hp-dialog` |
 | table, money-total | `hp-table` (`is-changed`, `hp-delta`), `hp-total` |
 | stop-row, leg-row, version-list | `hp-stop`, `hp-leg`, `hp-versions` |
+| day-meter | `hp-days` (`--over`): one `hp-days__block` per day (`is-full`, `is-half`, `is-over`), always with words |
+| activity-list | `hp-activities`, `hp-activity`; time needed uses `hp-stepper`, day uses `hp-select` |
 | map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label`, `hp-legend` |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
 

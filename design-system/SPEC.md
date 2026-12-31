@@ -52,9 +52,9 @@ dark mode, phone layouts.
 
 ## Element inventory
 
-`app-layout`, `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-state`, `field`,
-`icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`, `money-total`,
-`nights-stepper`, `route-line`, `segmented-control`, `select`, `stop-row`, `table`,
+`activity-list`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
+`empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
+`money-total`, `nights-stepper`, `route-line`, `segmented-control`, `select`, `stop-row`, `table`,
 `tabs`, `version-list`
 
 ## Changing the design system

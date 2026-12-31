@@ -1,0 +1,53 @@
+{
+ "add": {"stops_over": 0, "stops": {
+  "1": {"place": "los-angeles", "nights": 4, "planned": 1.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", 2], ["Universal Studios", null]]},
+  "2": {"place": "anaheim", "nights": 3, "planned": 2.5, "free": 0.5, "full_days": [2], "no_longer_fits": [],
+        "list": [["Disneyland", 2], ["Baseball game", 2], ["California Adventure", null]]},
+  "5": {"place": "banff", "nights": 5, "planned": 2, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "fewer nights": {"stops_over": 1, "stops": {
+  "1": {"place": "los-angeles", "nights": 4, "planned": 1.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", 2], ["Universal Studios", null]]},
+  "2": {"place": "anaheim", "nights": 1, "planned": 2.5, "free": -1.5, "full_days": [2], "no_longer_fits": [],
+        "list": [["Disneyland", 2], ["Baseball game", 2], ["California Adventure", null]]},
+  "5": {"place": "banff", "nights": 2, "planned": 2, "free": 0, "full_days": [], "no_longer_fits": ["Two day hike"],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "nights back": {"stops_over": 0, "stops": {
+  "1": {"place": "los-angeles", "nights": 4, "planned": 1.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", 2], ["Universal Studios", null]]},
+  "2": {"place": "anaheim", "nights": 3, "planned": 2.5, "free": 0.5, "full_days": [2], "no_longer_fits": [],
+        "list": [["Disneyland", 2], ["Baseball game", 2], ["California Adventure", null]]},
+  "5": {"place": "banff", "nights": 5, "planned": 2, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "stop moved": {"stops_over": 0, "stops": {
+  "1": {"place": "anaheim", "nights": 3, "planned": 2.5, "free": 0.5, "full_days": [2], "no_longer_fits": [],
+        "list": [["Disneyland", 2], ["Baseball game", 2], ["California Adventure", null]]},
+  "2": {"place": "los-angeles", "nights": 4, "planned": 1.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", 2], ["Universal Studios", null]]},
+  "5": {"place": "banff", "nights": 5, "planned": 2, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "stop removed": {"stops_over": 0, "stops": {
+  "1": {"place": "los-angeles", "nights": 4, "planned": 1.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", 2], ["Universal Studios", null]]},
+  "4": {"place": "banff", "nights": 5, "planned": 2, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "activity moved": {"stops_over": 0, "stops": {
+  "1": {"place": "los-angeles", "nights": 4, "planned": 1, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Universal Studios", null]]},
+  "3": {"place": "toronto", "nights": 3, "planned": 0.5, "free": 2.5, "full_days": [], "no_longer_fits": [],
+        "list": [["Venice Beach", null]]},
+  "4": {"place": "banff", "nights": 5, "planned": 2, "free": 3, "full_days": [], "no_longer_fits": [],
+        "list": [["Two day hike", 3], ["Try the local bakery", null]]}
+ }},
+ "compare": {
+  "los-angeles": {"planned": [1.5, 2], "free": [2.5, 2], "only_first": [], "only_second": [], "time_differs": ["Venice Beach"]},
+  "anaheim": {"planned": [2.5, 2.5], "free": [0.5, 1.5], "only_first": ["California Adventure"], "only_second": ["Beach day"], "time_differs": []},
+  "banff": {"planned": [2, 2], "free": [3, 3], "only_first": [], "only_second": [], "time_differs": []}
+ }
+}

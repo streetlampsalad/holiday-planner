@@ -39,7 +39,8 @@ needed). A place not in the list can be added by typing its name and clicking th
 
 A version is shown as one screen: stops in order with nights and dates, and between them each leg
 with mode, duration and price. Totals (nights, travel time, cost, share per traveller) stay visible.
-A stop may be a placeholder such as "Greek island", placed by hand (PLAN-3).
+A stop may be a placeholder such as "Greek island", placed by hand (PLAN-3). Each stop also shows its
+planned days and opens to its activity list ([0008](0008-activities.md)).
 
 - **Accept:** Europe version 2 shows all its stops, legs, dates and totals matching the expected file.
 

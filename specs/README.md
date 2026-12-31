@@ -13,12 +13,13 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0005-map.md](0005-map.md) | The route map | Draft |
 | [0006-actions.md](0006-actions.md) | The actions a person and an AI assistant share, and undo | Draft |
 | [0007-assistant.md](0007-assistant.md) | Asking AI to research and update, bringing in conversations | Draft |
+| [0008-activities.md](0008-activities.md) | Things to do at each stop, and whether the nights are enough | Draft |
 
 ## Build order [Proposed]
 
 | Step | What the user gets | Specs |
 | --- | --- | --- |
-| 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006 |
+| 1 | Planning, comparing and the map by hand, with every change an action | 0001 to 0006, 0008 |
 | 2 | Connect the Claude desktop app: ask for research and changes, review, undo, confirm | AI-1 to AI-5, AI-8 |
 | 3 | Bring a conversation or Gemini share link into a trip and turn it into a plan | AI-6, AI-7, AI-9 |
 | Later | A chat panel in the app, route order search | Own specs |
@@ -81,7 +82,7 @@ in test data. Travellers in fixtures are `Traveller A` and `Traveller B`.
 ## Not in these specs yet
 
 Each needs its own spec before any work: searching route orders for the best plan, flight and train
-price lookup, a chat panel inside the app, stays and activities
-shortlists, day-by-day itinerary,
+price lookup, a chat panel inside the app, stay shortlists,
+suggested activities for a place, day-by-day itinerary,
 bookings, payments and reminders, importing from Wanderlog or the old spreadsheet, offline and phone
 use.

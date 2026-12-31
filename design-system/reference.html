@@ -113,6 +113,56 @@
   </div>
 </section>
 
+<section aria-labelledby="h-activities">
+  <h2 id="h-activities">Things to do at a stop</h2>
+  <p class="hp-muted">One block for each night, filled as time is planned. The words always say the same thing as the blocks.</p>
+  <div class="ref-two">
+    <div class="hp-card">
+      <h3>Example City, 3 nights</h3>
+      <div data-element="day-meter"><div class="hp-days"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block is-full"></i><i class="hp-days__block is-half"></i></span><span class="hp-days__text">2.5 of 3 days planned, 0.5 free</span></div></div>
+      <ul class="hp-activities" data-element="activity-list">
+        <li class="hp-activity">
+          <span class="hp-activity__name">Theme park <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
+          <select class="hp-select" aria-label="Day for Theme park"><option>No day</option><option>Day 1</option><option selected>Day 2</option><option>Day 3</option><option>Day 4</option></select>
+          <span class="hp-stepper">
+            <button type="button" class="hp-icon-button" aria-label="Half a day less for Theme park"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
+            <output aria-label="Time needed for Theme park">1 day</output>
+            <button type="button" class="hp-icon-button" aria-label="Half a day more for Theme park"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
+          </span>
+          <button type="button" class="hp-icon-button" aria-label="Remove Theme park"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+        </li>
+        <li class="hp-activity">
+          <span class="hp-activity__name">Ball game <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
+          <select class="hp-select" aria-label="Day for Ball game"><option>No day</option><option>Day 1</option><option selected>Day 2</option><option>Day 3</option><option>Day 4</option></select>
+          <span class="hp-stepper">
+            <button type="button" class="hp-icon-button" aria-label="Half a day less for Ball game"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
+            <output aria-label="Time needed for Ball game">0.5 days</output>
+            <button type="button" class="hp-icon-button" aria-label="Half a day more for Ball game"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
+          </span>
+          <button type="button" class="hp-icon-button" aria-label="Remove Ball game"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+        </li>
+        <li class="hp-activity">
+          <span class="hp-activity__name">Old town walk</span>
+          <select class="hp-select" aria-label="Day for Old town walk"><option selected>No day</option><option>Day 1</option><option>Day 2</option><option>Day 3</option><option>Day 4</option></select>
+          <span class="hp-stepper">
+            <button type="button" class="hp-icon-button" aria-label="Half a day less for Old town walk"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
+            <output aria-label="Time needed for Old town walk">1 day</output>
+            <button type="button" class="hp-icon-button" aria-label="Half a day more for Old town walk"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
+          </span>
+          <button type="button" class="hp-icon-button" aria-label="Remove Old town walk"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+        </li>
+      </ul>
+      <div class="hp-activity-add"><input class="hp-input" aria-label="New activity" placeholder="Add something to do"><button type="button" class="hp-button">Add</button></div>
+    </div>
+    <div class="hp-card">
+      <h3>Other stops</h3>
+      <div class="hp-days"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block is-full"></i></span><span class="hp-days__text">2 of 2 days planned, full</span></div>
+      <div class="hp-days"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block"></i><i class="hp-days__block"></i><i class="hp-days__block"></i><i class="hp-days__block"></i></span><span class="hp-days__text">1 of 5 days planned, 4 free</span></div>
+      <div class="hp-days hp-days--over"><span class="hp-days__blocks" aria-hidden="true"><i class="hp-days__block is-full"></i><i class="hp-days__block is-over is-full"></i><i class="hp-days__block is-over is-half"></i></span><span class="hp-days__text"><span class="hp-icon hp-icon--small hp-icon--triangle-alert" aria-hidden="true"></span>2.5 of 1 day planned, 1.5 over</span></div>
+    </div>
+  </div>
+</section>
+
 <section aria-labelledby="h-compare">
   <h2 id="h-compare">Comparing options</h2>
   <table class="hp-table" data-element="table">

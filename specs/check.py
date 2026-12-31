@@ -5,6 +5,7 @@ import re
 import sys
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from math import ceil
 from pathlib import Path
 
 SPECS = Path(__file__).resolve().parent
@@ -40,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -230,11 +231,121 @@ def check_examples(europe):
           "MAP-2 example")
 
 
+def activity_summary(plan):
+    stops, over = {}, 0
+    for position, stop in enumerate(plan, 1):
+        items = stop["list"]
+        if not items:
+            continue
+        planned = sum(i["days"] for i in items)
+        load = {}
+        for item in items:
+            day, left = item["day"], item["days"]
+            while day and left > 0:
+                load[day] = load.get(day, 0) + min(1, left)
+                day, left = day + 1, left - 1
+        over += stop["nights"] < planned
+        stops[str(position)] = {
+            "place": stop["place"], "nights": stop["nights"], "planned": planned,
+            "free": stop["nights"] - planned,
+            "full_days": sorted(d for d, used in load.items() if used > 1),
+            "no_longer_fits": [i["name"] for i in items
+                               if i["day"] and i["day"] + max(ceil(i["days"]), 1) - 1 > stop["nights"] + 1],
+            "list": [[i["name"], i["day"]]
+                     for i in sorted(items, key=lambda i: (i["day"] is None, i["day"] or 0))],
+        }
+    return {"stops_over": over, "stops": stops}
+
+
+def activity_compare(first, second):
+    rows = {}
+    for place in dict.fromkeys(s["place"] for s in first + second):
+        columns = [[s for s in plan if s["place"] == place] for plan in (first, second)]
+        items = [[i for s in column for i in s["list"]] for column in columns]
+        if not any(items):
+            continue
+        planned = [sum(i["days"] for i in column) for column in items]
+        unmatched, only_first, differs = list(items[1]), [], []
+        for item in items[0]:
+            key = item["name"].strip().casefold()
+            match = next((o for o in unmatched if o["name"].strip().casefold() == key), None)
+            if match is None:
+                only_first.append(item["name"])
+                continue
+            unmatched.remove(match)
+            if match["days"] != item["days"]:
+                differs.append(item["name"])
+        rows[place] = {
+            "planned": planned,
+            "free": [sum(s["nights"] for s in column) - p for column, p in zip(columns, planned)],
+            "only_first": only_first, "only_second": [i["name"] for i in unmatched],
+            "time_differs": differs,
+        }
+    return rows
+
+
+def apply_activity_step(plan, step):
+    name = step["action"]
+    if name == "stop.move":
+        plan.insert(step["to"] - 1, plan.pop(step["from"] - 1))
+        return
+    if name == "stop.remove":
+        plan.pop(step["stop"] - 1)
+        return
+    stop = plan[step["stop"] - 1]
+    if name == "stop.update":
+        stop["nights"] = step["nights"]
+        return
+    changes = {k: step[k] for k in ("name", "days", "day") if k in step}
+    if "days" in changes:
+        check(changes["days"] >= 0 and changes["days"] * 2 % 1 == 0, f"activities script: bad days {step}")
+    if changes.get("day") is not None:
+        check(1 <= changes["day"] <= stop["nights"] + 1, f"activities script: day outside the stay {step}")
+    if name == "activity.add":
+        stop["list"].append({"days": 1, "day": None, **changes})
+    elif name == "activity.update":
+        stop["list"][step["activity"] - 1].update(changes)
+    elif name == "activity.move":
+        item = stop["list"].pop(step["activity"] - 1)
+        plan[step["to_stop"] - 1]["list"].append({**item, "day": None})
+    elif name == "activity.remove":
+        stop["list"].pop(step["activity"] - 1)
+    else:
+        check(False, f"activities script: check.py cannot run {name}")
+
+
+def check_activities(trip, europe):
+    """The worked activity steps, and the date quoted in LIST-3."""
+    script = json.loads((FIXTURES / "us-canada.activities.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "us-canada.activities.expected.json").read_text(encoding="utf-8"))
+    table = (SPECS / "0006-actions.md").read_text(encoding="utf-8")
+    plan = [{"place": s["place"], "nights": s["nights"], "list": []}
+            for s in trip["options"][0]["versions"][0]["stops"]]
+    saved = {}
+    for step in script:
+        label, base = step["step"], step.get("compare_with")
+        target = json.loads(json.dumps(saved[base])) if base else plan
+        for action in step["actions"]:
+            check(f"`{action['action']}`" in table, f"activities script: {action['action']} is not in 0006")
+            apply_activity_step(target, action)
+        actual = activity_compare(saved[base], target) if base else activity_summary(target)
+        check(actual == expected.get(label), f"activities step '{label}': got {json.dumps(actual)}")
+        saved[label] = json.loads(json.dumps(target))
+    check(sorted(expected) == sorted(saved), "activities expected file does not match the steps")
+
+    dated = calculate(europe, europe["options"][0]["versions"][1])["stops"]
+    salzburg = next(s for s in dated if s["place"] == "salzburg")
+    second_day = date.fromisoformat(salzburg["arrive"]) + timedelta(days=1)
+    check(second_day.isoformat() == "2026-05-19", "LIST-3 date example")
+
+
 count = check_documents()
-europe = check_fixtures()["europe-2026"]
+trips = check_fixtures()
+europe = trips["europe-2026"]
 check_examples(europe)
 check_actions(europe)
 check_share_page()
+check_activities(trips["us-canada"], europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)

@@ -1,0 +1,34 @@
+[
+ {"step": "add", "actions": [
+  {"action": "activity.add", "stop": 1, "name": "Venice Beach", "days": 0.5, "day": 2},
+  {"action": "activity.add", "stop": 1, "name": "Universal Studios"},
+  {"action": "activity.add", "stop": 2, "name": "Disneyland", "days": 1, "day": 2},
+  {"action": "activity.add", "stop": 2, "name": "California Adventure", "days": 1},
+  {"action": "activity.add", "stop": 2, "name": "Baseball game", "days": 0.5, "day": 2},
+  {"action": "activity.add", "stop": 5, "name": "Two day hike", "days": 2, "day": 3},
+  {"action": "activity.add", "stop": 5, "name": "Try the local bakery", "days": 0}
+ ]},
+ {"step": "fewer nights", "actions": [
+  {"action": "stop.update", "stop": 2, "nights": 1},
+  {"action": "stop.update", "stop": 5, "nights": 2}
+ ]},
+ {"step": "nights back", "actions": [
+  {"action": "stop.update", "stop": 2, "nights": 3},
+  {"action": "stop.update", "stop": 5, "nights": 5}
+ ]},
+ {"step": "stop moved", "actions": [
+  {"action": "stop.move", "from": 2, "to": 1}
+ ]},
+ {"step": "stop removed", "actions": [
+  {"action": "stop.remove", "stop": 1}
+ ]},
+ {"step": "activity moved", "actions": [
+  {"action": "activity.move", "stop": 1, "activity": 1, "to_stop": 3}
+ ]},
+ {"step": "compare", "compare_with": "add", "actions": [
+  {"action": "stop.update", "stop": 2, "nights": 4},
+  {"action": "activity.remove", "stop": 2, "activity": 2},
+  {"action": "activity.add", "stop": 2, "name": "Beach day"},
+  {"action": "activity.update", "stop": 1, "activity": 1, "days": 1}
+ ]}
+]
