@@ -129,3 +129,60 @@ test('LIST-6: compare shows activities under each place and highlights those tha
   expect(krakow.cells.map((c: any) => c.planned)).toEqual([1, 2]);
   expect(krakow.differs.activities).toBe(true);
 });
+
+const priceSteps = fixture('us-canada.activity-prices.json') as { step: string; compare_with?: string; actions: any[] }[];
+const priceExpected = fixture('us-canada.activity-prices.expected.json');
+const priced = (summary: any) => ({ activities: summary.cost.activities ?? '0.00', shares: summary.shares });
+
+test('LIST-9: the priced steps give the expected costs and shares, as the person and as the assistant', async () => {
+  for (const actor of ['user', 'assistant'] as const) {
+    const id = await app.load(fixture('us-canada.json'));
+    for (const { step, compare_with, actions } of priceSteps) {
+      if (!compare_with) {
+        for (const { action, ...input } of actions) await app.edit(id, action, input, { actor });
+        const { summary } = (await app.option(id)).plan;
+        expect(priced(summary), step).toEqual(priceExpected[step]);
+        expect(summary.missing_prices).toBeGreaterThan(0);
+        continue;
+      }
+      await app.edit(id, 'draft.discard');
+      for (const { action, ...input } of priceSteps[0].actions) await app.edit(id, action, input, { actor });
+      await app.edit(id, 'draft.save', { kind: 'option' });
+      await app.edit(id, 'draft.start', {}, {}, 'B');
+      for (const { action, ...input } of actions) await app.edit(id, action, input, { actor }, 'B');
+      const result = await app.get(`/api/trips/${id}/compare?v=B.1&v=B.draft`);
+      const [first, second] = result.columns.map((c: any) => priced(c.summary).activities);
+      const costs = (i: number) => new Map(result.places.flatMap((p: any) => p.cells[i].activities.map((a: any) => [a.name, a])));
+      const differs = [...costs(1).values()].filter((a: any) => a.highlight && costs(0).has(a.name) && (costs(0).get(a.name) as any).cost !== a.cost).map((a: any) => a.name);
+      expect({ activities: [first, second], cost_differs: differs }).toEqual(priceExpected[step]);
+    }
+  }
+});
+
+test('LIST-9: a priced activity raises the total and each share, and one without a price is not missing', async () => {
+  const id = await app.load(fixture('europe-2026.json'));
+  await app.edit(id, 'activity.add', { stop: 2, name: 'Walk' });
+  let { summary } = (await app.option(id)).plan;
+  expect(summary.cost).not.toHaveProperty('activities');
+  expect(summary).toMatchObject({ missing_prices: 0, shares: ['17266.66', '17266.65'] });
+  await app.edit(id, 'activity.add', { stop: 2, name: 'Tickets', price: 120 });
+  summary = (await app.option(id)).plan.summary;
+  expect(summary.cost).toMatchObject({ activities: '240.00', total: '34773.31' });
+  expect(summary.shares).toEqual(['17386.66', '17386.65']);
+});
+
+test('LIST-9: a negative price, and details of a price that is not there, are refused', async () => {
+  const id = await app.load(fixture('europe-2026.json'));
+  for (const extra of [{ price: -1 }, { currency: 'EUR' }, { per_person: false }]) {
+    const { revision } = await app.option(id);
+    expect((await app.post('activity.add', { trip: id, option: 'A', revision, stop: 2, name: 'x', ...extra })).status).toBe(400);
+  }
+});
+
+test("LIST-9: an assistant's price with no link marks the totals until the person changes it", async () => {
+  const id = await app.load(fixture('europe-2026.json'));
+  await app.edit(id, 'activity.add', { stop: 2, name: 'Tickets', price: 120 }, { actor: 'assistant' });
+  expect((await app.option(id)).plan.summary.estimates).toBe(1);
+  await app.edit(id, 'activity.update', { stop: 2, activity: 1, price: 125 });
+  expect((await app.option(id)).plan.summary.estimates).toBe(0);
+});

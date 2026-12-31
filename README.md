@@ -26,6 +26,10 @@ page brings it back.
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
 outline map, and everything else works.
 
+Prices stay in the currency you enter them in, and the app converts them to the trip's currency. It
+gets exchange rates from [Frankfurter](https://frankfurter.dev), a free service with central bank
+rates, and sends it only the currency it wants rates for. Without a connection it uses the last rates it got.
+
 ## Plan by chatting with Claude
 
 The Claude desktop app can read your trips and change them for you. It needs no API key. The planner
@@ -50,11 +54,17 @@ must be running.
 3. Save the file. Quit Claude completely (right click its icon by the clock, then **Quit**) and open
    it again.
 4. Ask it something, such as "What trips do I have in the holiday planner?" and allow the tool when
-   it asks.
+   it asks. If it offers to always allow a tool, choosing that stops it asking again.
 
-Claude changes drafts and adds things straight away, and you see them in the planner. Saving,
-discarding, deleting and changing anything outside a draft waits until you press **Confirm** in the
-planner. What Claude reads, including your trips, is sent to the service it runs on.
+To start a trip, just describe it. For example: "I want a 3 week trip from Melbourne: LA with
+Disneyland, then Dallas, New York, Niagara Falls, Toronto, Banff and Vancouver. Research things to do
+and how long to stay in each, and put it in the planner." Then keep refining it by asking, or by hand.
+
+Claude changes, saves and deletes straight away, and you see it in the planner. What it deleted or
+overwrote is listed there under **Removed or replaced by the assistant** (on the trip and its plan) and
+**Deleted by the assistant** (on the home page), with a **Put back** button. It puts a rough estimate
+against every price it cannot source. A price you typed yourself stays unless you ask Claude to change
+it. What Claude reads, including your trips, is sent to the service it runs on.
 
 If it does not connect:
 
@@ -78,6 +88,23 @@ itself and ask it to import it.
 
 Reading a link uses a second small container with its own browser. It cannot read your trips. The
 first build downloads a browser, so it takes longer.
+
+## Present from your phone
+
+The app is only reachable from the computer it runs on. To open a presentation on your phone or
+another device at home, and give feedback from it, turn on home network sharing once. In PowerShell,
+find this computer's home network address with `ipconfig` (the "IPv4 Address" line). Put it in a file
+named `.env` in this folder:
+
+```
+PRESENT_BIND=192.168.x.x
+```
+
+Then run `docker compose up -d`. In the app, press **Present**, open "Open on a phone or another
+device at home" and scan the code. If Windows asks whether Docker may accept connections, allow it on
+private networks. Only presenting and feedback are offered to other devices, and only with that link.
+If the computer's address changes, update `.env`; the app does not start with an address the computer
+does not have.
 
 ## Test casting to the TV
 

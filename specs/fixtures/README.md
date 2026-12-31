@@ -8,11 +8,15 @@ Test trips and the results the app must produce from them. They are part of the 
 | `us-canada.json` | An early idea with no prices and almost no durations |
 | `*.expected.json` | Results for each version, keyed by option label and version number |
 | `europe-2026.story.expected.json` | The screens of a presentation of Europe version 2, with costs on and no photos or feedback |
+| `europe-2026.time.expected.json` | How each Europe version's time divides into travelling, awake in places and asleep, and version 2 with home times |
 | `europe-2026.actions.json` | The actions that turn Europe version 1 into version 2 |
 | `us-canada.activities.json` | Steps that add activities to the US and Canada trip, then change nights, stops and options. The activities are made up |
 | `us-canada.activities.expected.json` | What each stop's list and day count must be after each step |
 | `us-canada.activity-prices.json` | Steps that add made-up priced activities to the US and Canada trip, then change the plan |
 | `us-canada.activity-prices.expected.json` | The Activities part and each traveller's share after each step |
+| `three-countries.json` | A made-up trip priced in NZD, USD, CAD and AUD. Version 2 adds a night in Toronto |
+| `three-countries.rates.json` | Two made-up sets of exchange rates in the source's format |
+| `three-countries.expected.json` | Costs with each set of rates and with none, and what the change in rates did |
 | `europe-2026.when.json`, `.expected.json` | Weather, crowds, cost, holidays, events and fares for Europe version 2, all made up, and what two departure dates show |
 | `open-meteo-sample.json`, `.expected.json` | A made-up daily weather response and the monthly figures from it |
 | `eurostat-sample.json`, `.expected.json` | One real Eurostat response (South Aegean, 2025, CC BY 4.0) and the crowd level of each month |

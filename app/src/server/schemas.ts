@@ -24,6 +24,10 @@ export const provenance = z.strictObject({
 export const figures = z.record(z.string(), provenance);
 export const rate = z.number().positive('must be more than 0');
 
+/** The currency a price is in, and a rate fixed for it (FX-1, FX-7). */
+const priced = { currency: currency.optional(), rate_to_trip_currency: rate.optional() };
+const payable = { ...priced, paid_total: money.optional() };
+
 const note = z.strictObject({ text, author: z.enum(['user', 'assistant']) });
 const activity = z.strictObject({
   name,
@@ -31,31 +35,37 @@ const activity = z.strictObject({
   day: z.number().int().min(1).max(1000).nullish(),
   note: z.string().max(2000).optional(),
   link: z.string().max(2000).optional(),
+  price: money.optional(),
+  per_person: z.boolean().optional(),
+  ...payable,
+  split_percent: split.optional(),
   provenance: figures.optional(),
 });
 const legFields = {
   duration_minutes: minutes.nullable(),
   price_per_person: money.nullable(),
+  ...priced,
   segments: z.array(segment),
   split_percent: split.optional(),
   provenance: figures.optional(),
 };
-export const exportedLeg = z.strictObject({ ...legFields, transit_nights: nights, ticket: name.optional() });
+export const exportedLeg = z.strictObject({ ...legFields, transit_nights: nights, ticket: name.optional(), paid_total: payable.paid_total });
 const stop = z.strictObject({
   place: name,
   nights,
   nightly_rate: money.nullable(),
+  ...payable,
   split_percent: split.optional(),
   provenance: figures.optional(),
   notes: z.array(note).optional(),
   activities: z.array(activity).optional(),
 });
-const ticket = z.strictObject({ id: name, name, price_per_person: money.nullable(), split_percent: split.optional(), provenance: figures.optional() });
+const ticket = z.strictObject({ id: name, name, price_per_person: money.nullable(), ...payable, split_percent: split.optional(), provenance: figures.optional() });
 const costItem = z.strictObject({
   name,
   amount: money,
+  ...payable,
   currency,
-  rate_to_trip_currency: rate.optional(),
   per_person: z.boolean(),
   split_percent: split.optional(),
   provenance: figures.optional(),
@@ -64,7 +74,10 @@ const version = z.strictObject({
   number: position,
   reason: z.string().max(2000).nullable(),
   saved_on: isoDate.optional(),
+  saved_rates: z.strictObject({ date: isoDate, rates: z.record(currency, rate) }).optional(),
   daily_spend_per_person: money.nullable(),
+  daily_spend_currency: currency.optional(),
+  daily_spend_rate_to_trip_currency: rate.optional(),
   daily_spend_provenance: provenance.optional(),
   tickets: z.array(ticket),
   cost_items: z.array(costItem),

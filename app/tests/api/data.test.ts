@@ -22,7 +22,7 @@ test('DATA-9: a trip that has been worked on, or never saved, still exports and 
   await app.edit(id, 'activity.add', { stop: 2, name: 'Salt mine', day: 2, link: 'https://example.com' });
   await app.edit(id, 'cost.add', { name: 'Show', amount: 30, currency: 'EUR', rate_to_trip_currency: 1.6, per_person: true, split_percent: [100, 0] });
   await app.edit(id, 'stop.note_add', { stop: 2, text: 'Note' }, { actor: 'assistant' });
-  await app.edit(id, 'plan.set_daily_spend', { amount: 140 }, { actor: 'assistant' });
+  await app.edit(id, 'plan.set_daily_spend', { amount: 140 }, { actor: 'assistant', replace_typed: true });
   await app.edit(id, 'draft.save', { kind: 'option', reason: 'Try it' });
   await app.act('option.choose', { trip: id, option: 'B' });
   await app.act('place.set_photo', { trip: id, place: 'krakow', mime: 'image/png', data_base64: 'iVBORw0KGgo=', credit: 'Me' });
@@ -77,7 +77,7 @@ test('DATA-8: home and currency cannot change once a version is saved', async ()
 
 test('DATA-10: an assistant figure with no link is an estimate until a person confirms it', async () => {
   const id = await app.load(europeV1());
-  await app.edit(id, 'stop.update', { stop: 2, nightly_rate: 210 }, { actor: 'assistant' });
+  await app.edit(id, 'stop.update', { stop: 2, nightly_rate: 210 }, { actor: 'assistant', replace_typed: true });
   let { plan } = await app.option(id);
   expect(plan.stops[1].provenance.nightly_rate).toEqual({ basis: 'estimate' });
   expect(plan.summary.estimates).toBe(1);

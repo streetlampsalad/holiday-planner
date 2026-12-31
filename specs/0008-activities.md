@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: LIST-9
-
 ## Goal
 
 Keep a loose list of things to do at each stop, each taking some time, so it is easy to see whether
@@ -112,8 +110,8 @@ confirms a figure with an ordinary change.
 ### LIST-9 An activity can have a price [Decided]
 
 An activity may be given a price, for something worth counting such as theme park tickets. The price
-is per person unless marked as one price for everyone. As with a cost item, it may be in another
-currency with a typed rate, and may have its own split.
+is per person unless marked as one price for everyone. It may be in another currency
+([FX-1](0013-currencies.md)), and may have its own split.
 
 Priced activities are the Activities part of the trip total and of each traveller's share
 ([DATA-5](0002-data-and-calculations.md)), with or without a day, and whether or not they still fit.
@@ -129,7 +127,7 @@ Compare shows each activity's cost beside it and highlights one whose cost diffe
   [us-canada.activity-prices.json](fixtures/us-canada.activity-prices.json) give the costs and shares in
   [us-canada.activity-prices.expected.json](fixtures/us-canada.activity-prices.expected.json), as the
   person and as the assistant.
-- **Accept:** a negative price, and another currency without a rate, are refused.
+- **Accept:** a negative price is refused.
 - **Accept:** an assistant price with no link marks the totals that use it, and changing it by hand
   removes the mark.
 

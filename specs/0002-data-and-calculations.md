@@ -73,7 +73,9 @@ The trip total for a version, for all travellers, is the sum of:
 | Cost items | amount, × travellers if the item is per person |
 | Activities | price of each activity that has one, × travellers if it is per person ([LIST-9](0008-activities.md)). The part is left out when no activity has a price |
 
-A price in another currency carries an exchange rate typed with it. Each line (price × quantity, then
+A price in another currency is converted at the current exchange rate, or at a rate fixed for it
+([0013](0013-currencies.md)). An amount recorded as paid replaces its line
+([FX-9](0013-currencies.md)). Each line (price × quantity, then
 converted) is calculated with exact decimals and rounded half-up to cents. Parts and the total are
 sums of those rounded lines.
 
@@ -105,7 +107,8 @@ incomplete with the number of missing values.
 
 A version keeps its own copy of its plan: stops, stop notes and activity lists, legs and their chosen transport,
 tickets, stay rates, daily spend, cost items and their splits. Editing a shortlisted transport option
-later does not alter any saved version.
+later does not alter any saved version. What it comes to in the trip currency follows the exchange
+rates ([FX-6](0013-currencies.md)).
 
 Home, travellers, currency, start date, default split, length limit and places belong to the trip and
 apply to every version, so changing one changes what all versions show. Home and currency cannot

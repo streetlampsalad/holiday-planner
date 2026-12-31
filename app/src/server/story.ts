@@ -4,9 +4,9 @@ import { stopActivities } from '../core/activities.ts';
 import { summarise } from '../core/calc.ts';
 import { compare } from '../core/compare.ts';
 import { mapData } from '../core/mapdata.ts';
-import type { Feedback, Mode, Segment, Trip } from '../core/types.ts';
+import type { Feedback, Mode, Segment } from '../core/types.ts';
 import { ActionError } from './errors.ts';
-import { planByKey, versionId } from './views.ts';
+import { planByKey, versionId, type PricedTrip } from './views.ts';
 
 interface Version {
   label: string;
@@ -14,7 +14,7 @@ interface Version {
 }
 
 /** A saved version of this trip from its id. A draft is not presented (SHOW-1). */
-function saved(trip: Trip, id: string): Version {
+function saved(trip: PricedTrip, id: string): Version {
   const [tripId, label, which] = id.split('.');
   if (tripId !== trip.id) throw new ActionError('Only versions of the same trip can be compared');
   if (which === 'draft') throw new ActionError('A draft is not presented. Save it first.', 409);
@@ -54,6 +54,8 @@ export interface Figures {
   total?: string;
   shares?: string[];
   missing_prices?: number;
+  /** Prices with no exchange rate, left out when there are none (FX-4). */
+  unconverted?: number;
 }
 export interface NumbersScreen extends Figures {
   screen: 'numbers';
@@ -77,7 +79,7 @@ export interface StoryChoices {
   costs?: boolean;
 }
 
-export function story(trip: Trip, id: string, { others = [], costs = true }: StoryChoices = {}) {
+export function story(trip: PricedTrip, id: string, { others = [], costs = true }: StoryChoices = {}) {
   if (others.length > 3) throw new ActionError('Compare with three other versions at most');
   const chosen = [id, ...others].map((each) => saved(trip, each));
   const option = trip.options.find((o) => o.label === chosen[0].label)!;
@@ -135,6 +137,7 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
           total: summary.cost.total,
           shares: summary.shares,
           missing_prices: summary.missing_prices,
+          ...(summary.unconverted ? { unconverted: summary.unconverted } : {}),
           ...(summary.estimates ? { estimates: summary.estimates } : {}),
         }
       : {}),
@@ -162,7 +165,7 @@ export function story(trip: Trip, id: string, { others = [], costs = true }: Sto
 export type Story = ReturnType<typeof story>;
 
 /** The figures of VER-7, leaving out every money amount when costs are off. */
-function comparisonScreen(trip: Trip, chosen: Version[], costs: boolean): ComparisonScreen {
+function comparisonScreen(trip: PricedTrip, chosen: Version[], costs: boolean): ComparisonScreen {
   const columns = chosen.map(({ label, number }) => {
     const key = `${label}.${number}`;
     return { key, ...planByKey(trip, key) };
@@ -181,7 +184,7 @@ function comparisonScreen(trip: Trip, chosen: Version[], costs: boolean): Compar
         nights_away: s.nights_away,
         travel_minutes: s.travel_minutes,
         missing_durations: s.missing_durations,
-        ...(costs ? { total: s.cost.total, shares: s.shares, missing_prices: s.missing_prices } : {}),
+        ...(costs ? { total: s.cost.total, shares: s.shares, missing_prices: s.missing_prices, ...(s.unconverted ? { unconverted: s.unconverted } : {}) } : {}),
       };
     }),
     places: result.places.map((row) => ({
