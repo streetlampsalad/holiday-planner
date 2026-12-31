@@ -1,0 +1,19 @@
+{
+ "first": {
+  "A1": {"cost": {"transport": "1735.93", "tickets": "4300.00", "stays": "3301.36", "daily_spend": "2932.69", "cost_items": "540.00", "activities": "1220.82", "total": "14030.80"}, "shares": ["7118.60", "6912.20"], "unconverted": 0},
+  "A2": {"cost": {"transport": "1735.93", "tickets": "4300.00", "stays": "3645.34", "daily_spend": "3225.96", "cost_items": "540.00", "activities": "1220.82", "total": "14668.05"}, "shares": ["7471.62", "7196.43"], "unconverted": 0},
+  "difference": "637.25"
+ },
+ "second": {
+  "A1": {"cost": {"transport": "1710.37", "tickets": "4300.00", "stays": "3320.34", "daily_spend": "3130.28", "cost_items": "540.00", "activities": "1252.06", "total": "14253.05"}, "shares": ["7225.98", "7027.07"], "unconverted": 0},
+  "A2": {"cost": {"transport": "1710.37", "tickets": "4300.00", "stays": "3651.86", "daily_spend": "3443.31", "cost_items": "540.00", "activities": "1252.06", "total": "14897.60"}, "shares": ["7581.41", "7316.19"], "unconverted": 0},
+  "difference": "644.55"
+ },
+ "none": {
+  "A1": {"cost": {"transport": "0.00", "tickets": "4300.00", "stays": "0.00", "daily_spend": "0.00", "cost_items": "540.00", "total": "4840.00"}, "shares": ["2420.00", "2420.00"], "unconverted": 9},
+  "A2": {"cost": {"transport": "0.00", "tickets": "4300.00", "stays": "0.00", "daily_spend": "0.00", "cost_items": "540.00", "total": "4840.00"}, "shares": ["2420.00", "2420.00"], "unconverted": 9},
+  "difference": "0.00"
+ },
+ "saved_rates": {"date": "2026-10-01", "rates": {"CAD": 1.10963, "NZD": 0.878426, "USD": 1.53544}},
+ "rate_change": "222.25"
+}
