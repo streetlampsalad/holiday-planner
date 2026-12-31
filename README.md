@@ -129,8 +129,10 @@ docker compose run --rm --build --service-ports cast
 
 The page should appear on the TV and stay for 10 minutes. The command says what happened, so copy
 what it prints if you report a problem. Press Ctrl+C to stop sooner. If Windows asks whether Docker
-may accept connections, allow it on private networks. If the command cannot find the TV, look up the
-TV's address in its network settings and set `$env:TV_ADDRESS = "192.168.x.y"` first.
+may accept connections, allow it on private networks. If more than one Cast device answers, the
+command lists each by address and name and casts to none. Run the command it prints, with the address
+of the TV. If it cannot find the TV, look up the TV's address in its network settings and set
+`$env:TV_ADDRESS = "192.168.x.y"` first.
 
 The page is on your home network only while the command runs.
 
