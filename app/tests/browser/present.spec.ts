@@ -189,6 +189,26 @@ test('SHOW-18: a list too long for the screen shows what fits and says how many 
   expect(await overflowing(page)).toEqual([]);
 });
 
+test('SHOW-18: a comparison too big for the screen keeps the reason and says how many places are left out', async ({ page, app }) => {
+  await page.setViewportSize({ width: 700, height: 700 });
+  const data = fixture('europe-2026.json');
+  const [first, second] = data.options[0].versions;
+  second.reason = 'Swap Florence and Cinque Terre to cut travel time, then keep going. '.repeat(8);
+  for (const stop of first.stops.slice(1)) stop.nights += 1;
+  const id = await app.load(data);
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('checkbox', { name: /version 1/ }).first().check();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  await expect(screen(page, 'cover')).toBeVisible();
+  await goTo(page, () => screen(page, 'comparison').isVisible());
+  const comparison = screen(page, 'comparison');
+  await expect(comparison).toContainText(/and \d+ more places that differ/);
+  await expect(comparison.getByRole('row', { name: /^Why/ })).toContainText('Swap Florence');
+  expect(await tooSmall(page)).toEqual([]);
+  expect(await overflowing(page)).toEqual([]);
+});
+
 test('SHOW-11: presenting goes full screen, and leaving it leaves full screen', async ({ page, app }) => {
   await start(page, app, await app.load('europe-2026.json'));
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);

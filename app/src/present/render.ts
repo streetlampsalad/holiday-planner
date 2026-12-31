@@ -140,7 +140,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const table = el('table', 'hp-story__table',
       el('tbody', '',
         row('', screen.columns.map((c) => el('strong', '', `${c.name}, ${c.title.replace(/^Option \w+, /, '')}`))),
-        screen.columns.some((c) => c.reason) && row('Why', screen.columns.map((c) => c.reason ?? ''), false, 'is-why'),
+        screen.columns.some((c) => c.reason) && row('Why', screen.columns.map((c) => c.reason ?? '')),
         row('Nights away', screen.columns.map((c) => String(c.nights_away)), differ(screen.columns.map((c) => c.nights_away))),
         row('Travelling', screen.columns.map((c) => `${duration(c.travel_minutes)}${c.missing_durations ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.travel_minutes))),
         screen.columns[0].total !== undefined && row('Total', screen.columns.map((c) => `${money(c.total!, story.currency)}${c.missing_prices || c.unconverted ? ' (incomplete)' : ''}`), differ(screen.columns.map((c) => c.total))),
@@ -199,6 +199,20 @@ export function createPresentation(container: HTMLElement, story: Story, options
   }
 
   /**
+   * Cuts the longest entry of a list or table short, again and again, while the screen is too full.
+   * No entry is cut to under `least` characters.
+   */
+  function cutLongest(over: () => boolean, least: number) {
+    // The writing of an entry, past any icon.
+    const words = (entry: Node): Node => (entry.lastChild ? words(entry.lastChild) : entry);
+    const longest = () => (Array.prototype.slice.call(root.querySelectorAll('.hp-story__list li, .hp-story__table td')) as Node[])
+      .map(words).sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
+    for (let node = longest(); over() && node && node.textContent!.length > least; node = longest()) {
+      node.textContent = `${node.textContent!.slice(0, Math.floor(node.textContent!.length * 0.85)).trim()}\u2026`;
+    }
+  }
+
+  /**
    * Fits the screen without scrolling (SHOW-6): the text gets smaller, but never too small to read
    * from across the room, and then there is less of it (SHOW-18).
    */
@@ -210,28 +224,23 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const over = () => all('.hp-story__screen, .hp-story__words').some((p) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1);
     for (let now = size * 0.94; over() && now > least; now -= size * 0.06) root.style.fontSize = `${Math.max(now, least)}px`;
 
-    // Then the ends of lists go, the last list first, and the screen says how many are not shown.
-    const leaveOut = (items: HTMLElement[], keep: number, note: HTMLElement, what: string) => {
+    // Then long notes and reasons are cut short, and after them the ends of lists go, the last list
+    // first, with the screen saying how many are not shown.
+    cutLongest(over, 120);
+    const leaveOut = (items: HTMLElement[], note: HTMLElement, what: (left: number) => string) => {
       let left = 0;
-      while (over() && items.length > keep) {
+      while (over() && items.length > 1) {
         const item = items.pop()!;
         item.parentNode!.removeChild(item);
         left += 1;
-        note.textContent = `and ${left} more${what}`;
-        if (!note.parentNode) {
-          const list = items.length ? (items[0].closest('ul, table') as HTMLElement) : null;
-          if (list) list.parentNode!.insertBefore(note, list.nextSibling);
-        }
+        note.textContent = `and ${left} more${what(left)}`;
+        const list = items[0].closest('ul, table') as HTMLElement;
+        if (!note.parentNode) list.parentNode!.insertBefore(note, list.nextSibling);
       }
     };
-    for (const list of all('.hp-story__list').reverse()) leaveOut(all('li').filter((li) => li.parentNode === list), 1, el('p', 'hp-story__quiet'), '');
-    leaveOut(all('tr.is-place'), 1, el('p', 'hp-story__quiet'), ' places that differ');
-    leaveOut(all('tr.is-why'), 0, el('p', 'hp-story__quiet'), ' reasons');
-    // Last, a single long note is cut short.
-    const longest = () => all('.hp-story__list li, .hp-story__table td').sort((a, b) => b.textContent!.length - a.textContent!.length)[0];
-    for (let item = longest(); over() && item && item.textContent!.length > 40; item = longest()) {
-      item.textContent = `${item.textContent!.slice(0, Math.floor(item.textContent!.length * 0.85)).trim()}\u2026`;
-    }
+    for (const list of all('.hp-story__list').reverse()) leaveOut(all('li').filter((li) => li.parentNode === list), el('p', 'hp-story__quiet'), () => '');
+    leaveOut(all('tr.is-place'), el('p', 'hp-story__quiet'), (left) => (left === 1 ? ' place that differs' : ' places that differ'));
+    cutLongest(over, 40);
   }
 
   function draw() {
