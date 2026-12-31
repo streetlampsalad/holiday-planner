@@ -228,12 +228,13 @@ Everything here can be done from a screen or by the assistant, with these action
 
 The assistant can read every period view, so it can be asked "what would we hit if we left a week
 later?". Its figures are `sourced` with a link or else `estimate` ([AI-4](0007-assistant.md)), and
-are marked as such. Filling an empty value or adding an entry takes effect at once; changing or
-removing one waits for confirmation ([AI-3](0007-assistant.md)).
+are marked as such. Its actions take effect at once ([AI-10](0007-assistant.md)). What it removes or
+replaces can be put back ([AI-11](0007-assistant.md)), and a figure the user typed stays unless the
+user asked for it to change ([AI-12](0007-assistant.md)).
 
 - **Accept:** an assistant's crowd level with no link shows as an estimate until the user confirms
   it.
-- **Accept:** an assistant change to a filled value is held as a request.
+- **Accept:** an assistant change to a typed level is refused unless the call says the user asked.
 
 ### WHEN-16 Credit, and no collecting from sites that did not offer it [Proposed]
 
@@ -256,7 +257,7 @@ The same pull request that approves this spec makes these:
 | [0002](0002-data-and-calculations.md) | A version may have its own departure date (DATA-2, DATA-8); places take a country, a school region and a statistical region; export includes conditions, entries and prices (DATA-9) |
 | [0004](0004-iterations-and-options.md) VER-7 | Compare shows departure dates and the For and Against lists |
 | [0006](0006-actions.md) | The actions in WHEN-15 |
-| [0007](0007-assistant.md) AI-3 | What counts as adding, as in WHEN-15 |
+| [0007](0007-assistant.md) AI-11 and AI-12 | Conditions, entries and prices can be put back, and typed figures stay |
 
 The design system needs a period grid and a pros and cons list before these screens are built
 ([PLAT-6](0001-platform.md)).
