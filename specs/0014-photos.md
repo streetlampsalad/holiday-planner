@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: PIC-10, PIC-11, PIC-12
-
 ## Goal
 
 A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
