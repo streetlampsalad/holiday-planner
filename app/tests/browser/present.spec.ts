@@ -198,7 +198,7 @@ test.describe('with home network sharing on', () => {
     await page.getByRole('button', { name: 'Present', exact: true }).click();
     await page.getByText('Open on a phone, a TV or another device at home').click();
     await expect(page.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
-    const link = (await page.locator('.present__link').getAttribute('href'))!;
+    const link = (await page.locator('a.present__link').getAttribute('href'))!;
     expect(link).toMatch(/^http:\/\/192\.168\.1\.9:\d+\/\?code=/);
 
     const phone = await context.newPage();
@@ -226,7 +226,7 @@ test.describe('with home network sharing on', () => {
     await page.goto(`${app.url}/#/trip/${await app.load('europe-2026.json')}`);
     await page.getByRole('button', { name: 'Present', exact: true }).click();
     await page.getByText('Open on a phone, a TV or another device at home').click();
-    const shown = page.locator('.present__link');
+    const shown = page.locator('a.present__link');
     const old = (await shown.getAttribute('href'))!;
     await page.getByRole('button', { name: /Make new addresses/ }).click();
     await expect(shown).not.toHaveAttribute('href', old);
@@ -241,5 +241,5 @@ test('SHOW-7: with sharing off, the app says how to turn it on instead of showin
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByText('Open on a phone, a TV or another device at home').click();
   await expect(page.getByText('Home network sharing is off')).toBeVisible();
-  await expect(page.locator('.present__link')).toHaveCount(0);
+  await expect(page.locator('a.present__link')).toHaveCount(0);
 });
