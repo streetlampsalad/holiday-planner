@@ -36,7 +36,7 @@ the result. It needs git, bash, Python 3 and Docker.
 | `workflows` | `.github/workflows/` | `.github/workflows/ci.yml` | [actionlint](https://github.com/rhysd/actionlint) |
 | `specs` | `specs/` | `specs/check.py` | `python3 specs/check.py` |
 | `design-system` | `design-system/` | `design-system/Dockerfile` | build the image, then run it |
-| `app` | `app/` | `app/package.json` | `bash ci/app.sh`: run `docker compose run --rm verify` ([PLAT-3](../specs/0001-platform.md)), then start the app, check it and its assistant connection ([AI-8](../specs/0007-assistant.md)) answer, and check a trip is still there after a restart. When `connect/` is there, first run `connect/test.ps1` with PowerShell in a container ([AI-14](../specs/0007-assistant.md)) |
+| `app` | `app/` | `app/package.json` | `bash ci/app.sh`: run `docker compose run --rm verify` ([PLAT-3](../specs/0001-platform.md)), then start the app, check it and its assistant connection ([AI-8](../specs/0007-assistant.md)) answer, started with the command the plugin file holds when there is one ([AI-15](../specs/0007-assistant.md)), and check a trip is still there after a restart. When `connect/` is there, first run `connect/test.ps1` with PowerShell in a container ([AI-14](../specs/0007-assistant.md)) |
 
 - **Accept:** each row has a result line in the CI log.
 

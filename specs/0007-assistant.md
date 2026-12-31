@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: AI-15
+
 ## Goal
 
 Move much of the admin, research and planning into a conversation: ask an assistant to research or to
@@ -17,10 +19,13 @@ to AI-13 record this. They replace the earlier requirement to confirm in the app
 built together.
 
 The owner then found no way in the Claude desktop app to edit its settings file, and no place to add
-a connection other than uploading a plugin. A plugin's local program does not run in ordinary chat
-([Anthropic's plugin page](https://claude.com/docs/plugins/platform-support)), and installing an
-extension file has failed in some versions of the Windows app. AI-14 therefore adds the connection
-to the settings file itself.
+a connection other than uploading a plugin. AI-14 added a script that edits the settings file. The
+owner does not want a script that changes settings, as it is hard to look after and to take out
+again, and asked for a plugin file to add and remove in the app's own Plugins menu. Chat and Cowork
+are now one on Pro and Max plans, and a plugin that has a local program
+[works through the desktop app](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile).
+AI-15 records this. Where Chat and Cowork are still separate, such a program runs in Cowork and not
+in Chat.
 
 ## Requirements
 
@@ -134,8 +139,9 @@ The user talks in the Claude desktop app, which connects to it, and reviews in t
 holds no AI key. A chat panel inside the app may be added later on the same actions, in its own spec.
 
 The connection starts a small program inside the running app's container with `docker exec`, so no
-port is opened and no key is needed. The user adds it to the Claude desktop app by double-clicking
-one file (AI-14). Each action is a tool named for it, with `_` in place of the dot. Each action tool
+port is opened and no key is needed. The user adds it to the Claude desktop app by uploading
+one plugin file (AI-15). Each action is a tool named for it, with `_` in place of the dot. Each
+action tool
 also takes a short label of what the person asked, and changes
 with the same label undo as one step ([ACT-4](0006-actions.md)).
 
@@ -151,7 +157,8 @@ AI-8 to the app's settings file, wherever the Windows app keeps it, and keeps ev
 file, with a copy of the file as it was. The app can write over that file while it is open, so with
 the app open it asks the user to quit it and changes nothing. It says what it did and what to do
 next. If it cannot find Docker, or cannot read a settings file, it changes nothing and says why. The
-README gives the steps for Windows.
+README names it. It is the older way: the README's steps use the plugin (AI-15). The script is kept
+only until the owner confirms that the plugin works for them, and then goes.
 - **Accept:** with no settings file, one is made that holds the connection.
 - **Accept:** other settings and connections stay as they were and a copy of the old file is kept.
   Running it again changes nothing.
@@ -159,6 +166,18 @@ README gives the steps for Windows.
   files get the connection and neither loses anything.
 - **Accept:** with a file it cannot read, with no Docker, or with the app open, nothing is changed.
 - **Accept (person):** the owner runs it on Windows and asks Claude about a trip in an ordinary chat.
+
+### AI-15 Connect by uploading a plugin [Decided]
+The repository holds a plugin file, `dist/holiday-planner.plugin`, so it is on the computer once the
+code is. The user drags it into the Claude desktop app's screen for uploading a plugin, and removes
+it in that app's Plugins menu when it is no longer wanted. No settings file is edited and nothing
+else is installed. The plugin holds only its description and the command of AI-8, with `docker` found
+on the computer's path. The README gives the steps.
+- **Accept:** the file is exactly what packing the plugin's source gives, so it cannot fall behind.
+- **Accept:** with the app running in Docker, an MCP client that starts the command in the file lists
+  the trips and tools.
+- **Accept (person):** the owner uploads it, asks Claude about a trip, and can remove it in the
+  Plugins menu.
 
 ### AI-12 Every figure has at least an estimate [Decided]
 
