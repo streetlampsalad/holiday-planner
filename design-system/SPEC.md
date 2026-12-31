@@ -25,6 +25,8 @@ dark mode, phone layouts.
    icon and words.
 4. **Numbers are easy to compare.** Prices, nights and durations use tabular figures.
    Estimates and missing prices are marked.
+5. **Content leads, controls follow.** A row shows what it is. The buttons that act on it are quiet
+   until pointed at or focused. One filled button per view marks the next step.
 
 ## Requirements and how each is checked
 
@@ -50,12 +52,43 @@ dark mode, phone layouts.
 | DS-15 | The user has looked at `reference.html` and accepted the direction. | H |
 | DS-16 | A stop's label on the map is the place name only. Nights are shown in the stop list. | P |
 | DS-17 | `story.css`, the presentation screens shown on a TV, follows DS-3 and uses nothing Chromium 68 lacks: no `gap` in a flex layout, `min()`, `max()`, `clamp()`, `aspect-ratio`, `inset`, `:is()`, `:where()`, `:focus-visible` or `backdrop-filter`. Its text is sized from the screen. | S |
+| DS-18 | Every type style uses the bundled family, none is smaller than 12 px, `text.body` is at least 15 px, and the bundled font files have the optical size axis. | S |
+| DS-19 | An icon button has no border or fill until pointed at. | P |
+
+## Typography
+
+One family, **Inter**, bundled with its optical size axis. The browser picks the letter shapes to
+suit the size, so headings are tighter and sharper and small text stays open, without a second
+family to load or to keep consistent.
+
+Jack chose this on 31 December 2026, mainly for its clear numbers, after comparing it with other
+families (Figtree and Geist among them) and with serif headings.
+
+| Style | Size and weight | Used for |
+| --- | --- | --- |
+| `text.caption` | 12, medium | Badges, map credits, column headings. The smallest text there is |
+| `text.small` | 13, regular | Supporting lines: dates, times, prices, help, field labels |
+| `text.body` | 15, regular | Default text and controls |
+| `text.body-strong` | 15, semibold | Stop names and other names in a list |
+| `text.title` | 17, semibold | Card and section titles |
+| `text.heading` | 24, bold (650) | Page headings, and the total above a plan |
+| `text.display` | 34, bold (650) | A trip total |
+
+- Sentence case everywhere. No all capitals.
+- Numbers use tabular figures, so columns of prices and times line up.
+- Two weights carry most of a screen (regular and semibold). Medium marks controls.
+- Paragraphs are no wider than `size.text-measure`.
+
+Why Inter, checked on 31 December 2026 against Geist, Figtree, Plus Jakarta Sans, Instrument Sans,
+DM Sans, Manrope and Source Sans 3: of those with tabular figures it has the tallest lower case, so
+it reads best at 12 and 13 px, and it is the one with an optical size axis. DM Sans has no tabular
+figures. Fraunces and Newsreader were tried for headings and set aside as more decorative than asked.
 
 ## Element inventory
 
-`activity-list`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
+`activity-list`, `app-header`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
 `empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
-`money-total`, `nights-stepper`, `route-line`, `segmented-control`, `select`, `stop-row`,
+`menu`, `money-total`, `nights-stepper`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
 `story-photo`, `story-progress`, `story-screen`, `table`, `tabs`, `version-list`
 
 ## Changing the design system

@@ -100,7 +100,8 @@ const overlaps = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.righ
 /** Puts each place name on the side of its pin where it covers the least. */
 function placeNames(container: HTMLElement) {
   const nodes = [...container.querySelectorAll<HTMLElement>('.hp-map-label')];
-  const taken = nodes.map((n) => n.getBoundingClientRect());
+  // Names also keep off the marker that points home from the edge of the map.
+  const taken = [...container.querySelectorAll('.hp-map-label .hp-pin'), ...(container.parentElement?.querySelectorAll('.map__home') ?? [])].map((n) => n.getBoundingClientRect());
   for (const node of nodes) {
     const name = node.querySelector<HTMLElement>('.hp-map-label__name');
     if (!name) continue;
@@ -115,23 +116,49 @@ function placeNames(container: HTMLElement) {
   }
 }
 
-/** A label with the mode's icon on each segment, which also selects the leg (MAP-3, MAP-5). */
+/** Where along a line its label may sit: the middle first, then either side of it. */
+function spots(c: number[][]) {
+  return [0.5, 0.36, 0.64, 0.25, 0.75].map((t) => {
+    if (c.length > 2) return c[Math.round((c.length - 1) * t)] as [number, number];
+    return [c[0][0] + (c[1][0] - c[0][0]) * t, c[0][1] + (c[1][1] - c[0][1]) * t] as [number, number];
+  });
+}
+
+/** The mode's icon on each segment, which also selects the leg (MAP-3, MAP-5). */
 function labels(lines: Lines, selected: Selection, onSelect: (s: Selection) => void) {
   return lines.filter((l) => l.properties.status !== 'shared').map((line) => {
     const { mode, leg, from, to } = line.properties;
     const style = MODE_STYLES[mode];
-    const node = element('button', `hp-leg-label hp-mode--${mode}`, icon(style.icon), style.name);
+    const node = element('button', `hp-leg-label hp-leg-label--icon hp-mode--${mode}`, icon(style.icon));
     node.setAttribute('type', 'button');
     node.setAttribute('aria-label', `${style.name} from ${from} to ${to}`);
+    node.title = `${style.name} from ${from} to ${to}`;
     node.setAttribute('aria-pressed', String(selected?.kind === 'leg' && selected.n === leg));
     node.addEventListener('click', (e) => {
       e.stopPropagation();
       onSelect({ kind: 'leg', n: leg });
     });
-    const c = line.geometry.coordinates;
-    const middle = c.length > 2 ? c[Math.floor(c.length / 2)] : [(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2];
-    return new Marker({ element: node }).setLngLat(middle as [number, number]);
+    const places = spots(line.geometry.coordinates);
+    return { marker: new Marker({ element: node }).setLngLat(places[0]), places };
   });
+}
+
+/** Moves each leg label clear of pins, names and other labels, and leaves it out where there is no room. */
+function placeLabels(container: HTMLElement, legs: ReturnType<typeof labels>) {
+  const taken = [...container.querySelectorAll('.hp-map-label .hp-pin, .hp-map-label__name')].map((n) => n.getBoundingClientRect());
+  for (const { marker, places } of legs) {
+    const node = marker.getElement();
+    const free = places.find((at) => {
+      marker.setLngLat(at);
+      const box = node.getBoundingClientRect();
+      return !taken.some((other) => overlaps(box, other));
+    });
+    // The selected leg is always labelled.
+    const shown = free !== undefined || node.getAttribute('aria-pressed') === 'true';
+    if (!free) marker.setLngLat(places[0]);
+    node.style.visibility = shown ? '' : 'hidden';
+    if (shown) taken.push(node.getBoundingClientRect());
+  }
 }
 
 function boundsOf(coordinates: number[][]) {
@@ -152,6 +179,7 @@ export function RouteMap({ data, basemap, view, selected, onSelect, onPick }: {
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
+  const arrangeRef = useRef(() => {});
   const [ready, setReady] = useState(0);
   const [credit, setCredit] = useState<'outline' | 'remote'>('outline');
   const [homeMark, setHomeMark] = useState<{ x: number; y: number; turn: number; name: string } | null>(null);
@@ -206,9 +234,16 @@ export function RouteMap({ data, basemap, view, selected, onSelect, onPick }: {
   // Pins and labels.
   useEffect(() => {
     const map = mapRef.current!;
-    const markers = [...labels(linesOf(data), selected, (s) => latest.current.onSelect(s)), ...pins(pointsOf(data), selected, (s) => latest.current.onSelect(s))];
+    const legs = labels(linesOf(data), selected, (s) => latest.current.onSelect(s));
+    const markers = [...legs.map((l) => l.marker), ...pins(pointsOf(data), selected, (s) => latest.current.onSelect(s))];
     for (const marker of markers) marker.addTo(map);
-    const arrange = () => placeNames(map.getContainer());
+    const arrange = () => {
+      // Names first, clear of the pins, then the leg labels around both.
+      for (const l of legs) l.marker.getElement().style.visibility = 'hidden';
+      placeNames(map.getContainer());
+      placeLabels(map.getContainer(), legs);
+    };
+    arrangeRef.current = arrange;
     map.on('moveend', arrange);
     requestAnimationFrame(arrange);
     return () => {
@@ -242,7 +277,7 @@ export function RouteMap({ data, basemap, view, selected, onSelect, onPick }: {
     const coordinates = selected.kind === 'leg'
       ? linesOf(latest.current.data).filter((l) => l.properties.leg === selected.n).flatMap((l) => l.geometry.coordinates)
       : pointsOf(latest.current.data).filter((p) => p.properties.stop === selected.n).map((p) => p.geometry.coordinates);
-    if (coordinates.length) mapRef.current!.fitBounds(boundsOf(coordinates), { padding: pixels('--space-7') * 2, maxZoom: 7, duration: 300 });
+    if (coordinates.length) mapRef.current!.fitBounds(boundsOf(coordinates), { padding: pixels('--space-7') * 2, maxZoom: 5.5, duration: 300 });
   }, [selected]);
 
   // A marker at the edge showing which way home is, while it is out of view.
@@ -265,6 +300,10 @@ export function RouteMap({ data, basemap, view, selected, onSelect, onPick }: {
     return () => { map.off('move', update); map.off('resize', update); };
   }, [data, ready]);
 
+  // The marker is drawn after the map has stopped, so names are placed again when it comes or goes.
+  const homeShown = homeMark !== null;
+  useEffect(() => { arrangeRef.current(); }, [homeShown]);
+
   const modes = [...new Set(linesOf(data).map((l) => l.properties.mode))];
   return (
     <>
@@ -281,7 +320,7 @@ export function RouteMap({ data, basemap, view, selected, onSelect, onPick }: {
         </span>
       )}
       {modes.length > 0 && (
-        <ul className="hp-legend map__legend" aria-label="Legend">
+        <ul className="hp-legend hp-legend--row map__legend" aria-label="Legend">
           {modes.map((mode) => (
             <li key={mode} className={`hp-mode--${mode}`}>
               <svg className="hp-swatch" viewBox="0 0 32 16" aria-hidden="true"><path className="hp-line" d="M2 8H30" /></svg>
