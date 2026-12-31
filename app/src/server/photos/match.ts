@@ -1,5 +1,6 @@
 // Deciding whether an article is about the thing a photo is wanted for (specs/0014, PIC-3).
 // No photo is better than a wrong one, so anything unclear is left out.
+import { FILLER, parts, saysMore, short, stem, stems, words } from '../../core/photo-words.ts';
 
 export interface Subject {
   /** The activity, or the place itself when there is none. */
@@ -17,19 +18,62 @@ export interface Article {
   image?: string;
 }
 
-/** Words that say what you do there, not what the thing is. */
-const FILLER = new Set(('a an and at the of in on to for with from by or our my some near around visit visiting see seeing watch watching go going explore exploring '
-  + 'tour tours trip day days half full morning afternoon evening night nights sunset sunrise walk walking stroll hike hiking ride riding '
-  + 'game games match show concert ticket tickets entry pass guided private free time lunch dinner breakfast brunch drinks coffee food eat eating '
-  + 'rest relax relaxing sleep recover recovery pack packing laundry shopping shop swim swimming chill travel arrive arrival depart departure check checkin checkout '
-  + 'maybe optional visitors first last old new big').split(' '));
+/** A title to ask for by name, and how much of the thing's name it is. */
+export interface Candidate {
+  title: string;
+  /** The words of the name it stands for. */
+  text: string;
+  /** Whether words that may matter were left off its end. */
+  cut: boolean;
+}
 
-export const words = (text: string): string[] =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gi, 'l').replace(/ø/gi, 'o').toLowerCase().replace(/['’]s\b/g, '').replace(/['’‘ʻʼ`.]/g, '')
-    .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/** Close enough to compare "museums" with "museum". */
-const stem = (word: string) => (word.length > 3 ? word.replace(/(?<!s)s$/, '') : word);
-const stems = (text: string) => words(text).map(stem);
+/**
+ * Titles an article about the subject would have, the best first. Asking for articles by title is
+ * answered at once and for many together, while the search is often too busy (PIC-10).
+ */
+export function candidates({ name, place, activity }: Subject): Candidate[] {
+  const list: Candidate[] = [];
+  const add = (title: string, text: string, cut = false) => { if (title && !list.some((c) => c.title === title)) list.push({ title, text, cut }); };
+  if (!activity) {
+    const [first, rest] = [short(name), name.split(',').slice(1).join(',').trim()];
+    add(name, name);
+    add(first, first);
+    // "Venice Beach, Los Angeles" is "Venice, Los Angeles".
+    const w = first.split(/\s+/);
+    if (rest) for (let n = w.length - 1; n > 0; n -= 1) add(`${w.slice(0, n).join(' ')}, ${rest}`, first);
+    return list;
+  }
+  const own = (text: string) => saysMore(text, place.name);
+  const [whole, ...others] = parts(name);
+  for (const part of [whole, ...others]) {
+    if (!own(part)) continue;
+    add(part, part);
+    const capitals = part.replace(/(^|\s)(?!(?:of|the|and|de|la|du|in|on|at)\s)(\p{Ll})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase());
+    add(capitals, part);
+    add(`${part}, ${short(place.name)}`, part);
+    // A name of several things is not one name with words left off.
+    if (part === whole && others.length > 1) continue;
+    const w = part.split(/\s+/);
+    for (let n = w.length - 1; n > 0; n -= 1) if (own(w.slice(0, n).join(' '))) add(w.slice(0, n).join(' '), w.slice(0, n).join(' '), !w.slice(n).every((x) => words(x).every((y) => FILLER.has(y))));
+  }
+  return list.slice(0, 20);
+}
+
+/** Whether an article that has the candidate's title is about the subject at that place, and not something else of that name. */
+export function stands({ place, activity }: Subject, { title, text, cut }: Candidate, article: Article): boolean {
+  if (NOT_A_PLACE.test(article.title)) return false;
+  const away = article.lat === undefined ? null : kilometres(place, { lat: article.lat, lon: article.lon! });
+  if (!activity) return away !== null && away <= 120;
+  const several = words(text).length > 1;
+  if (away !== null) return away <= (several && !cut ? 150 : 80);
+  // The place is in its title, such as "Los Angeles Lakers" for "Lakers", or was asked for with it.
+  const full = new Set(stems(article.title));
+  if (place.name.split(',').some((part) => stems(part).length && stems(part).every((w) => full.has(w)))) return true;
+  if (title !== text && title.includes(',')) return true;
+  // Nothing says where it is. A name of its own will do, but "Beach" or "Whale" could be anywhere.
+  return several && (!cut || text.split(/\s+/).every((w) => /^\p{Lu}/u.test(w)));
+}
+
 /** The title without what is in brackets or after a comma, such as "Banff, Alberta". */
 export const plain = (title: string) => title.replace(/\s*\([^)]*\)/g, '').replace(/,.*$/, '');
 
@@ -55,7 +99,7 @@ const NOT_A_PLACE = /^(list|lists|history|index|timeline|outline|geography|econo
 /** The article that is clearly about the subject, or null. */
 export function choose(subject: Subject, articles: Article[]): Article | null {
   const { place } = subject;
-  const wanted = [...new Set((subject.activity ? meaning(subject.name) : words(subject.name)).map(stem))];
+  const wanted = [...new Set((subject.activity ? meaning(subject.name) : words(short(subject.name))).map(stem))];
   if (!wanted.length) return null;
   const local = new Set(stems(place.name));
   let best: { article: Article; score: number } | null = null;
@@ -127,7 +171,10 @@ export function leads(title: string, file: string, place: string): boolean {
 }
 
 /** Beside the point, unless that is what was asked for. */
-const ASIDE = ['cheerleader', 'mascot', 'jersey', 'shirt', 'uniform', 'trophy', 'trophies', 'parade', 'player', 'coache'];
+const ASIDE = ['cheerleader', 'mascot', 'jersey', 'shirt', 'uniform', 'trophy', 'trophies', 'parade', 'player', 'coache', 'close', 'closeup', 'detail'];
+
+/** The one most about the thing as a whole: fewer other words in its name. For pictures in no order of their own. */
+export const plainest = <T extends Picture>(pictures: T[]): T[] => [...pictures].sort((a, b) => fileStems(a.file).length - fileStems(b.file).length);
 
 /** The best of Commons' own search results for something already known to be the right thing. */
 export function choosePicture<T extends Picture>(title: string, activity: string, pictures: T[]): T | null {

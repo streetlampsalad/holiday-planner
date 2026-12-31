@@ -2,7 +2,7 @@
 // Photos in the plan (specs/0014). The source is a stand-in: no test here reaches the internet.
 import { afterEach, expect, test, vi } from 'vitest';
 import type { PhotoSource } from '../../src/server/photos/wikimedia.ts';
-import { Unreachable, wikimedia } from '../../src/server/photos/wikimedia.ts';
+import { SearchBusy, Unreachable, wikimedia } from '../../src/server/photos/wikimedia.ts';
 import { ActionError } from '../../src/server/errors.ts';
 import { europeV1, fixture, JPEG, picture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
@@ -71,6 +71,40 @@ test('PIC-2: one name the source is too busy for does not hold up the others', a
   await app.edit(id, 'activity.add', { stop: 1, name: 'Castle' });
   await app.edit(id, 'activity.add', { stop: 1, name: 'Lake' });
   await until(async () => (await item(id, 1, 'Lake')).photo && (await plan(id)).stops.every((s: any) => s.photo));
+});
+
+test('PIC-11: a search that is too busy for some holds none of the others up', async () => {
+  const { source } = stand();
+  const prepared: string[] = [];
+  // Waiting is far longer than this test may take, so the others are found before any wait.
+  app = await startApp(undefined, { photoRetry: 60_000, photos: {
+    ...source,
+    prepare: async (subjects) => { prepared.push(...subjects.map((s) => s.name)); },
+    find: (s) => (/Castle|Fort/.test(s.name) ? Promise.reject(new SearchBusy('Wikimedia’s search is busy')) : source.find(s)),
+  } });
+  const trip = europeV1();
+  trip.options[0].versions[0].stops[0].activities = ['Castle', 'Fort', 'Lake'].map((name) => ({ name, days: 1 }));
+  const id = await app.load(trip);
+  await until(async () => (await item(id, 1, 'Lake')).photo && (await plan(id)).stops.every((s: any) => s.photo));
+  expect((await item(id, 1, 'Castle')).photo).toBeNull();
+  // Each was looked up with the others, once.
+  expect(new Set(prepared).size).toBe(prepared.length);
+});
+
+test('PIC-10: a found activity photo that is only the place\'s own is looked for once more, and a chosen one is kept', async () => {
+  const { source, asked } = stand();
+  await start(null);
+  const trip = fixture('europe-2026.json');
+  const photo = (found: boolean) => ({ mime: 'image/jpeg', data_base64: JPEG, credit: 'The place', link: 'https://commons.wikimedia.org/wiki/File:Place.jpg', ...(found ? { found } : {}) });
+  trip.places.find((p: any) => p.id === 'salzburg').photo = photo(true);
+  trip.options[0].versions.at(-1).stops.find((s: any) => s.place === 'salzburg').activities = [{ name: 'Old town', days: 1 }, { name: 'New town', days: 1 }];
+  trip.activity_photos = [{ place: 'salzburg', activity: 'Old town', photo: photo(true) }, { place: 'salzburg', activity: 'New town', photo: photo(false) }];
+  await app.close();
+  await start(source);
+  const id = await app.load(trip);
+  await until(async () => (await item(id, 3, 'Old town')).photo.credit.includes('Old town'));
+  expect((await item(id, 3, 'New town')).photo.credit).toBe('The place');
+  expect(asked.filter((n) => n === 'Old town')).toHaveLength(1);
 });
 
 test('PIC-5: a chosen photo is shared by options, and kept through a rename and a move', async () => {

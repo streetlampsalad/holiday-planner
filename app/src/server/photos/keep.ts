@@ -6,9 +6,14 @@ import { activityPhoto, setActivityPhoto } from '../../core/photos.ts';
 import type { Photo, Trip } from '../../core/types.ts';
 import type { Store } from '../store.ts';
 import type { Subject } from './match.ts';
-import { COMMONS_LINK, Unreachable, type PhotoSource } from './wikimedia.ts';
+import { COMMONS_LINK, SearchBusy, Unreachable, type PhotoSource } from './wikimedia.ts';
 
 const LOOK_AGAIN = 30 * 24 * 60 * 60_000;
+const LONGEST_WAIT = 2 * 60_000;
+/** Raised when looking gets better, so that what had no photo is looked for once more. */
+const WAY_OF_LOOKING = 2;
+/** How many things are looked up together. */
+const TOGETHER = 40;
 
 interface Wanted {
   trip: string;
@@ -26,16 +31,21 @@ export function wanted(trip: Trip): Wanted[] {
   const add = (id: string, activity?: string) => {
     const place = placeOf(id);
     const at = { name: place.name, lat: place.lat, lon: place.lon > 180 ? place.lon - 360 : place.lon };
-    const key = JSON.stringify([trip.id, place.id, place.name.toLowerCase(), activity?.trim().toLowerCase() ?? null]);
+    const key = JSON.stringify([WAY_OF_LOOKING, trip.id, place.id, place.name.toLowerCase(), activity?.trim().toLowerCase() ?? null]);
     if (!list.has(key)) list.set(key, { trip: trip.id, place: place.id, activity, key, subject: { name: activity ?? place.name, activity: activity !== undefined, place: at } });
+  };
+  const lacks = (id: string, name: string) => {
+    const mine = activityPhoto(trip, id, name);
+    // One that was found and is only the place's own photo again says nothing about the activity.
+    return !mine || Boolean(mine.photo?.found && mine.photo.link && mine.photo.link === placeOf(id).photo?.link);
   };
   for (const plan of plans) {
     for (const stop of plan.stops) {
       if (placeOf(stop.place).photo === undefined) add(stop.place);
-      for (const { name } of stop.activities ?? []) if (!activityPhoto(trip, stop.place, name)) add(stop.place, name);
+      for (const { name } of stop.activities ?? []) if (lacks(stop.place, name)) add(stop.place, name);
     }
     // A journey's photo goes with its name and where it ends (PIC-9).
-    for (const { place, name } of journeys(trip.home, plan)) if (!activityPhoto(trip, place, name)) add(place, name);
+    for (const { place, name } of journeys(trip.home, plan)) if (lacks(place, name)) add(place, name);
   }
   return [...list.values()];
 }
@@ -53,18 +63,32 @@ export function keepPhotos(store: Store, source: PhotoSource, announce: (trip: s
   /** How often each got no answer. The search is sometimes too busy for one name and fine for the next, so those go last. */
   const failures = new Map<string, number>();
 
+  const prepared = new Set<string>();
+
+  /** Looks up what is wanted many at a time, before finding each. */
+  async function prepare(first: Wanted) {
+    if (!source.prepare || prepared.has(first.key)) return;
+    const others = missing().filter((w) => w.key !== first.key && !prepared.has(w.key));
+    const some = [first, ...others].slice(0, TOGETHER);
+    await source.prepare(some.map((w) => w.subject)).catch(unlessAway('several names', undefined));
+    some.forEach((w) => prepared.add(w.key));
+  }
+
+  const trips = () => store.all().filter((trip) => !trip.archived);
+  const missing = () => trips().flatMap(wanted).filter((w) => (store.photoLook(w.key) ?? 0) < Date.now() - LOOK_AGAIN);
+
   /** Missing photos come before larger copies, and what has failed comes after what has not. */
   function next(): Job | undefined {
-    const trips = store.all().filter((trip) => !trip.archived);
     const jobs: Job[] = [
-      ...trips.flatMap(wanted).filter((w) => (store.photoLook(w.key) ?? 0) < Date.now() - LOOK_AGAIN).map((w) => ({ key: w.key, wanted: w })),
-      ...trips.flatMap(photosOf).filter(needsLarger).map(({ link }) => ({ key: `larger ${link}`, link: link! })),
+      ...missing().map((w) => ({ key: w.key, wanted: w })),
+      ...trips().flatMap(photosOf).filter(needsLarger).map(({ link }) => ({ key: `larger ${link}`, link: link! })),
     ];
     const tries = (job: Job) => failures.get(job.key) ?? 0;
     return jobs.reduce<Job | undefined>((best, job) => (best && tries(best) <= tries(job) ? best : job), undefined);
   }
 
   async function findPhoto(w: Wanted) {
+    await prepare(w);
     const photo = await source.find(w.subject).catch(unlessAway(w.key, null));
     if (stopped) return;
     const changed = store.transaction(() => {
@@ -102,7 +126,9 @@ export function keepPhotos(store: Store, source: PhotoSource, announce: (trip: s
   };
 
   async function run() {
+    const tooBusyFor = new Set<string>();
     for (let job = next(); job && !stopped; job = next()) {
+      if (tooBusyFor.has(job.key)) return later();
       try {
         await ('wanted' in job ? findPhoto(job.wanted) : fetchLarger(job.link));
         failures.delete(job.key);
@@ -110,12 +136,17 @@ export function keepPhotos(store: Store, source: PhotoSource, announce: (trip: s
       } catch (error) {
         if (!(error instanceof Unreachable)) throw error;
         failures.set(job.key, (failures.get(job.key) ?? 0) + 1);
-        timer = setTimeout(() => { timer = undefined; look(); }, wait);
-        timer.unref();
-        wait = Math.min(wait * 2, 10 * 60_000);
-        return;
+        // Only the search is busy, and much is found without it, so the others go on (PIC-11).
+        if (!(error instanceof SearchBusy)) return later(error.after);
+        tooBusyFor.add(job.key);
       }
     }
+  }
+
+  function later(least = 0) {
+    timer = setTimeout(() => { timer = undefined; look(); }, Math.max(wait, Math.min(least, LONGEST_WAIT)));
+    timer.unref();
+    wait = Math.min(wait * 2, LONGEST_WAIT);
   }
 
   function look() {
