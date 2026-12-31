@@ -1,0 +1,321 @@
+{
+ "name": "Three countries",
+ "home": "melbourne",
+ "currency": "AUD",
+ "start_date": null,
+ "length_limit_nights": null,
+ "travellers": [
+  "Traveller A",
+  "Traveller B"
+ ],
+ "split_percent": [
+  50,
+  50
+ ],
+ "places": [
+  {
+   "id": "melbourne",
+   "name": "Melbourne",
+   "lat": -37.81,
+   "lon": 144.96
+  },
+  {
+   "id": "auckland",
+   "name": "Auckland",
+   "lat": -36.85,
+   "lon": 174.76
+  },
+  {
+   "id": "los-angeles",
+   "name": "Los Angeles",
+   "lat": 34.05,
+   "lon": -118.24
+  },
+  {
+   "id": "toronto",
+   "name": "Toronto",
+   "lat": 43.65,
+   "lon": -79.38
+  }
+ ],
+ "options": [
+  {
+   "label": "A",
+   "name": "Main plan",
+   "versions": [
+    {
+     "number": 1,
+     "reason": null,
+     "daily_spend_per_person": 95.5,
+     "daily_spend_currency": "USD",
+     "tickets": [
+      {
+       "id": "open-jaw",
+       "name": "Flights there and back",
+       "price_per_person": 2150
+      }
+     ],
+     "cost_items": [
+      {
+       "name": "Insurance",
+       "amount": 180,
+       "currency": "AUD",
+       "per_person": true
+      },
+      {
+       "name": "Rail pass",
+       "amount": 120,
+       "currency": "USD",
+       "rate_to_trip_currency": 1.5,
+       "per_person": false
+      }
+     ],
+     "stops": [
+      {
+       "place": "auckland",
+       "nights": 3,
+       "nightly_rate": 289,
+       "currency": "NZD",
+       "activities": [
+        {
+         "name": "Hobbiton",
+         "days": 1,
+         "day": null,
+         "price": 200,
+         "per_person": false,
+         "currency": "NZD"
+        }
+       ]
+      },
+      {
+       "place": "los-angeles",
+       "nights": 4,
+       "nightly_rate": 245.5,
+       "currency": "USD",
+       "activities": [
+        {
+         "name": "Disneyland",
+         "days": 1,
+         "day": null,
+         "price": 500,
+         "per_person": false,
+         "currency": "USD"
+        }
+       ]
+      },
+      {
+       "place": "toronto",
+       "nights": 3,
+       "nightly_rate": 310,
+       "currency": "CAD",
+       "split_percent": [
+        60,
+        40
+       ],
+       "activities": [
+        {
+         "name": "Raptors game",
+         "days": 0.5,
+         "day": null,
+         "price": 250,
+         "per_person": false,
+         "currency": "CAD"
+        }
+       ]
+      }
+     ],
+     "legs": [
+      {
+       "transit_nights": 0,
+       "duration_minutes": 230,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "melbourne",
+         "to": "auckland"
+        }
+       ],
+       "ticket": "open-jaw"
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 745,
+       "price_per_person": 640.25,
+       "currency": "NZD",
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "auckland",
+         "to": "los-angeles"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 290,
+       "price_per_person": 199,
+       "currency": "USD",
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "los-angeles",
+         "to": "toronto"
+        }
+       ]
+      },
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1400,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "toronto",
+         "to": "melbourne"
+        }
+       ],
+       "ticket": "open-jaw"
+      }
+     ]
+    },
+    {
+     "number": 2,
+     "reason": null,
+     "daily_spend_per_person": 95.5,
+     "daily_spend_currency": "USD",
+     "tickets": [
+      {
+       "id": "open-jaw",
+       "name": "Flights there and back",
+       "price_per_person": 2150
+      }
+     ],
+     "cost_items": [
+      {
+       "name": "Insurance",
+       "amount": 180,
+       "currency": "AUD",
+       "per_person": true
+      },
+      {
+       "name": "Rail pass",
+       "amount": 120,
+       "currency": "USD",
+       "rate_to_trip_currency": 1.5,
+       "per_person": false
+      }
+     ],
+     "stops": [
+      {
+       "place": "auckland",
+       "nights": 3,
+       "nightly_rate": 289,
+       "currency": "NZD",
+       "activities": [
+        {
+         "name": "Hobbiton",
+         "days": 1,
+         "day": null,
+         "price": 200,
+         "per_person": false,
+         "currency": "NZD"
+        }
+       ]
+      },
+      {
+       "place": "los-angeles",
+       "nights": 4,
+       "nightly_rate": 245.5,
+       "currency": "USD",
+       "activities": [
+        {
+         "name": "Disneyland",
+         "days": 1,
+         "day": null,
+         "price": 500,
+         "per_person": false,
+         "currency": "USD"
+        }
+       ]
+      },
+      {
+       "place": "toronto",
+       "nights": 4,
+       "nightly_rate": 310,
+       "currency": "CAD",
+       "split_percent": [
+        60,
+        40
+       ],
+       "activities": [
+        {
+         "name": "Raptors game",
+         "days": 0.5,
+         "day": null,
+         "price": 250,
+         "per_person": false,
+         "currency": "CAD"
+        }
+       ]
+      }
+     ],
+     "legs": [
+      {
+       "transit_nights": 0,
+       "duration_minutes": 230,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "melbourne",
+         "to": "auckland"
+        }
+       ],
+       "ticket": "open-jaw"
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 745,
+       "price_per_person": 640.25,
+       "currency": "NZD",
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "auckland",
+         "to": "los-angeles"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 290,
+       "price_per_person": 199,
+       "currency": "USD",
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "los-angeles",
+         "to": "toronto"
+        }
+       ]
+      },
+      {
+       "transit_nights": 1,
+       "duration_minutes": 1400,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "toronto",
+         "to": "melbourne"
+        }
+       ],
+       "ticket": "open-jaw"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
