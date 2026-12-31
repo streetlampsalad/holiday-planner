@@ -49,13 +49,14 @@ dark mode, phone layouts.
 | DS-14 | All checks run in Docker with one command. | H |
 | DS-15 | The user has looked at `reference.html` and accepted the direction. | H |
 | DS-16 | A stop's label on the map is the place name only. Nights are shown in the stop list. | P |
+| DS-17 | `story.css`, the presentation screens shown on a TV, follows DS-3 and uses nothing Chromium 68 lacks: no `gap` in a flex layout, `min()`, `max()`, `clamp()`, `aspect-ratio`, `inset`, `:is()`, `:where()`, `:focus-visible` or `backdrop-filter`. Its text is sized from the screen. | S |
 
 ## Element inventory
 
 `activity-list`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
 `empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
-`money-total`, `nights-stepper`, `route-line`, `segmented-control`, `select`, `stop-row`, `table`,
-`tabs`, `version-list`
+`money-total`, `nights-stepper`, `route-line`, `segmented-control`, `select`, `stop-row`,
+`story-photo`, `story-progress`, `story-screen`, `table`, `tabs`, `version-list`
 
 ## Changing the design system
 
