@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRecorder } from '../../src/recorder/record.ts';
 import { picture } from '../fixtures.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, fixture, test } from './fixtures.ts';
 
 test.use({ launchOptions: { args: [] } });
 
@@ -19,14 +19,17 @@ function likeness(a: string, b: string) {
   return found[1] === 'inf' ? Infinity : Number(found[1]);
 }
 
-test('SHOW-20: a step of each kind of screen is a 4K video, at most 2 seconds long, that ends as the page does', async ({ app, browser }) => {
+test('SHOW-20, SHOW-21: a step of each kind of screen is a 4K video, at most 2 seconds long, that ends as the page does', async ({ app, browser }) => {
   test.setTimeout(240_000);
-  const id = await app.load('europe-2026.json');
+  const data = fixture('europe-2026.json');
+  data.options[0].versions[1].stops.find((s: { place: string }) => s.place === 'salzburg').activities = [{ name: 'Fortress', days: 1, highlight: true }];
+  const id = await app.load(data);
   const version = `${id}.A.2`;
   const { code } = (await app.get('/api/present')) as { code: string };
   const story = await app.get(`/api/versions/${version}/story`);
   const salzburg = story.screens.findIndex((s: { place?: string }) => s.place === 'Salzburg');
   await app.post('place.set_photo', { trip: id, place: 'salzburg', mime: 'image/jpeg', data_base64: picture('Salzburg') });
+  await app.post('activity.set_photo', { trip: id, place: 'salzburg', activity: 'Fortress', mime: 'image/jpeg', data_base64: picture('Fortress') });
   const url = `${app.presenting}/record?code=${code}#${version}?`;
 
   const dir = mkdtempSync(join(tmpdir(), 'hp-record-'));
@@ -36,8 +39,8 @@ test('SHOW-20: a step of each kind of screen is a 4K video, at most 2 seconds lo
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(() => window.hpRecording);
-    // The cover, the first leg of the route, the way to a stop and its photo.
-    for (const [screen, step] of [[0, 0], [1, 1], [salzburg, 1], [salzburg, 2]]) {
+    // The cover, the first leg of the route, the way to a stop, its photo and its highlight.
+    for (const [screen, step] of [[0, 0], [1, 1], [salzburg, 1], [salzburg, 2], [salzburg + 1, 0]]) {
       const name = `screen ${screen}, step ${step}`;
       const video = join(dir, `${screen}-${step}.mp4`);
       writeFileSync(video, await recorder.record({ url, stamp: 'one', screen, step }));

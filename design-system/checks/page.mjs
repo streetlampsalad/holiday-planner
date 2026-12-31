@@ -11,7 +11,7 @@ const inventory = readFileSync(new URL('SPEC.md', root), 'utf8').split('## Eleme
   .match(/`([\w-]+)`/g).map((s) => s.slice(1, -1));
 const viewports = [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
 const accents = ['', 'ocean', 'pine'];
-const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [], 'DS-19': [], 'DS-20': [] };
+const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [], 'DS-19': [], 'DS-20': [], 'DS-21': [] };
 const titles = {
   'DS-8': 'every element is rendered',
   'DS-9': 'page loads cleanly at both sizes',
@@ -20,6 +20,7 @@ const titles = {
   'DS-12': 'controls are at least 32 by 32 px',
   'DS-19': 'icon buttons are quiet at rest',
   'DS-20': 'photos and placeholders fill the same frames',
+  'DS-21': 'highlights are starred and said, and fill their screen',
   'DS-16': 'map stop labels are place names only',
 };
 const screenshots = process.argv.includes('--screenshots');
@@ -98,6 +99,23 @@ try {
         return problems;
       });
     }, size));
+
+    // DS-21: a star is never alone, and on a highlight screen the words are on a solid card.
+    failures['DS-21'].push(...await page.$$eval('.hp-highlight', (all, at) => all.flatMap((screen) => {
+      const box = screen.getBoundingClientRect();
+      const photo = screen.querySelector('.hp-highlight__photo').getBoundingClientRect();
+      const card = screen.querySelector('.hp-highlight__card');
+      const kicker = card.querySelector('.hp-highlight__kicker');
+      const problems = [];
+      if (['left', 'top', 'right', 'bottom'].some((side) => Math.abs(photo[side] - box[side]) > 0.5)) problems.push(`${at}: a highlight's photo does not fill its screen`);
+      const background = getComputedStyle(card).backgroundColor;
+      if (background === 'transparent' || background.endsWith(', 0)')) problems.push(`${at}: a highlight's words are not on a card`);
+      if (!kicker?.querySelector('.hp-icon--star-filled') || !kicker.textContent.trim()) problems.push(`${at}: a highlight is not marked by a star and words`);
+      return problems;
+    }), size));
+    failures['DS-21'].push(...await page.$$eval('.hp-icon--star, .hp-icon--star-filled', (all, at) => all
+      .filter((star) => !star.closest('[aria-label]') && !star.parentElement.textContent.trim())
+      .map(() => `${at}: a star with neither words nor a name`), size));
 
     // DS-12: a checkbox is clicked through its label.
     const small = await page.$$eval('button, input, select, textarea', (controls) => controls.map((control) => {

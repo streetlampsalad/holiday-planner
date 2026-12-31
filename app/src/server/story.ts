@@ -1,8 +1,9 @@
 // The screens of a presentation (specs/0009, SHOW-2). The presentation draws only this.
-import { shownFeedback } from '../core/feedback.ts';
+import { highlightOf, shownFeedback } from '../core/feedback.ts';
 import { stopActivities } from '../core/activities.ts';
+import { journeys } from '../core/highlights.ts';
 import { activityPhoto } from '../core/photos.ts';
-import { summarise } from '../core/calc.ts';
+import { addDays, summarise } from '../core/calc.ts';
 import { compare } from '../core/compare.ts';
 import { mapData } from '../core/mapdata.ts';
 import type { Feedback, Mode, Segment } from '../core/types.ts';
@@ -45,8 +46,28 @@ export interface StopScreen {
   travel_minutes: number | null;
   estimated?: boolean;
   segments: { mode: Mode; from: string; to: string }[];
-  activities?: { name: string; days: number; photo?: { credit?: string } }[];
+  activities?: { name: string; days: number; photo?: { credit?: string }; highlight?: true }[];
   free_days?: number;
+}
+/** One big thing, with its photo (SHOW-21, SHOW-22). */
+export interface Highlight {
+  title: string;
+  /** The place its photo goes with, by id and name. A journey's is where it ends. */
+  at: string;
+  place: string;
+  photo?: { credit?: string };
+}
+export interface HighlightScreen extends Highlight {
+  screen: 'highlight';
+  /** Set for a journey (LIST-10): where it goes from and to, and how. */
+  journey?: { from: string; to: string; modes: Mode[] };
+  date?: string;
+}
+export interface HighlightsScreen {
+  screen: 'highlights';
+  items: Highlight[];
+  /** How many more there are than are shown, left out when none. */
+  more?: number;
 }
 export interface Figures {
   nights_away: number;
@@ -72,7 +93,9 @@ export interface WrapUpScreen {
   screen: 'wrap_up';
   feedback?: { traveller: string; about: string; reaction?: Feedback['reaction']; note?: string }[];
 }
-export type Screen = CoverScreen | RouteScreen | StopScreen | ComparisonScreen | NumbersScreen | WrapUpScreen;
+export type Screen = CoverScreen | RouteScreen | StopScreen | HighlightScreen | HighlightsScreen | ComparisonScreen | NumbersScreen | WrapUpScreen;
+
+const SHOWN_TOGETHER = 8;
 
 export interface StoryChoices {
   /** Ids of other saved versions to compare with. */
@@ -91,6 +114,31 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
 
   const stops: { place: string; lat: number; lon: number; photo?: { credit?: string } }[] = [];
   const stopScreens: StopScreen[] = [];
+  /** The stop screens with the highlights around them, in travel order (SHOW-21). */
+  const shown: (StopScreen | HighlightScreen)[] = [];
+  const marked = journeys(trip.home, plan);
+  const found: Highlight[] = [];
+  /** Highlights on the way, which come before the next stop screen. */
+  let waiting: HighlightScreen[] = [];
+  const photoOf = (at: string, name: string) => {
+    const photo = activityPhoto(trip, at, name)?.photo;
+    return photo ? { photo: { credit: photo.credit } } : {};
+  };
+  const show = (highlight: Highlight) => {
+    found.push(highlight);
+    return { screen: 'highlight' as const, ...highlight };
+  };
+  /** The journeys that set off on this leg. A leg's date is the day the stop before it is left. */
+  const setOff = (leg: number) => {
+    const date = leg ? summary.stops?.[leg - 1].depart : (plan.start_date ?? trip.start_date ?? undefined);
+    for (const j of marked.filter((j) => j.first === leg)) {
+      waiting.push({
+        ...show({ title: j.name, at: j.place, place: nameOf(j.place), ...photoOf(j.place, j.name) }),
+        journey: { from: nameOf(j.from), to: nameOf(j.to), modes: [...new Set(plan.legs.slice(j.first, j.last + 1).flatMap((l) => l.segments.map((g) => g.mode)))] },
+        ...(date ? { date } : {}),
+      });
+    }
+  };
   let segments: Segment[] = [];
   let minutes: number | null = 0;
   let estimated = false;
@@ -100,10 +148,19 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
     segments = [...segments, ...leg.segments];
     minutes = minutes === null || leg.duration_minutes === null ? null : minutes + leg.duration_minutes;
     estimated ||= leg.provenance?.duration_minutes?.basis === 'estimate';
-    if (!stop.nights) return;
     const dates = summary.stops?.[i];
-    const activities = stopActivities(stop);
+    const activities = stopActivities(stop, dates?.arrive, addDays);
     const place = places.get(stop.place)!;
+    setOff(i);
+    const own: HighlightScreen[] = (activities?.list ?? []).filter((a) => a.highlight).map((a) => ({
+      ...show({ title: a.name, at: place.id, place: place.name, ...photoOf(place.id, a.name) }),
+      ...(a.date ? { date: a.date } : {}),
+    }));
+    // A place only passed has no screen of its own, so its highlights come on the way (SHOW-21).
+    if (!stop.nights) {
+      waiting.push(...own);
+      return;
+    }
     stops.push({ place: place.id, lat: place.lat, lon: place.lon, ...(place.photo ? { photo: { credit: place.photo.credit } } : {}) });
     stopScreens.push({
       screen: 'stop',
@@ -116,16 +173,22 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
       segments: segments.map((g) => ({ mode: g.mode, from: nameOf(g.from), to: nameOf(g.to) })),
       ...(activities
         ? {
-            activities: activities.list.map(({ name, days }) => {
-              const photo = activityPhoto(trip, stop.place, name)?.photo;
-              return { name, days, ...(photo ? { photo: { credit: photo.credit } } : {}) };
-            }),
+            // Highlights first, so that a long list leaves them in (SHOW-4).
+            activities: [...activities.list].sort((a, b) => Number(!a.highlight) - Number(!b.highlight))
+              .map(({ name, days, highlight }) => ({ name, days, ...photoOf(stop.place, name), ...(highlight ? { highlight } : {}) })),
             free_days: activities.free,
           }
         : {}),
     });
+    shown.push(...waiting, stopScreens[stopScreens.length - 1], ...own);
+    waiting = [];
     [segments, minutes, estimated] = [[], 0, false];
   });
+  // The way home.
+  setOff(plan.stops.length);
+  shown.push(...waiting);
+  const together: HighlightsScreen | null = found.length < 2 ? null
+    : { screen: 'highlights', items: found.slice(0, SHOWN_TOGETHER), ...(found.length > SHOWN_TOGETHER ? { more: found.length - SHOWN_TOGETHER } : {}) };
 
   const cover: CoverScreen = {
     screen: 'cover',
@@ -153,7 +216,7 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
   };
   const open = shownFeedback(trip.feedback).filter((f) => !f.done);
   const about = (on: Feedback['on']) =>
-    on.kind === 'place' ? nameOf(on.id!) : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? trip.name) : trip.name;
+    on.kind === 'place' ? nameOf(on.id!) : on.kind === 'highlight' ? highlightOf(on.id!).name : on.kind === 'option' ? (trip.options.find((o) => o.label === on.id)?.name ?? trip.name) : trip.name;
   const wrapUp: WrapUpScreen = {
     screen: 'wrap_up',
     ...(open.length ? { feedback: open.map((f) => ({ traveller: f.traveller, about: about(f.on), reaction: f.reaction, note: f.note })) } : {}),
@@ -168,7 +231,7 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
     has_draft: option.draft !== null,
     stops,
     map: mapData(trip, plan),
-    screens: [cover, route, ...stopScreens, ...(others.length ? [comparisonScreen(trip, chosen, costs)] : []), numbers, wrapUp] as Screen[],
+    screens: [cover, route, ...shown, ...(together ? [together] : []), ...(others.length ? [comparisonScreen(trip, chosen, costs)] : []), numbers, wrapUp] as Screen[],
   };
 }
 export type Story = ReturnType<typeof story>;

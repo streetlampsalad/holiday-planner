@@ -83,6 +83,35 @@
 .hp-photo figcaption strong { display: block; color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
 .hp-photo figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 0.2em 0.6em; background: var(--color-surface-raised); color: var(--color-text-muted); font-size: 2.8vmin; }
 
+/* ---------- story-highlight ----------
+   One big thing (SHOW-21): its photo over the whole screen, and its words on a solid card, not on the
+   picture. The screen reaches into the story's padding, so these match it. */
+.hp-highlight { position: relative; overflow: hidden; margin: -1.6em -2.2em 0; padding: 1.6em 2.2em; }
+.hp-highlight__photo,
+.hp-highlight__none { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.hp-highlight__none { display: flex; align-items: center; justify-content: center; background: var(--color-surface-selected); }
+.hp-highlight__none .hp-icon { width: 30vmin; height: 30vmin; color: var(--color-surface-raised); }
+.hp-highlight__card { position: relative; align-self: flex-start; max-width: 68%; margin-top: auto; padding: 0.6em 1em 0.8em; border-radius: var(--radius-lg); background: var(--color-surface-raised); }
+.hp-highlight__card > * + * { margin-top: 0.3em; }
+.hp-highlight__card .hp-story__title { overflow-wrap: break-word; }
+.hp-highlight--plain .hp-highlight__card { align-self: center; margin-bottom: auto; text-align: center; }
+.hp-highlight__kicker { display: flex; align-items: center; margin: 0; font-weight: var(--font-weight-semibold); }
+.hp-highlight--plain .hp-highlight__kicker { justify-content: center; }
+.hp-highlight__kicker .hp-icon { width: 1.2em; height: 1.2em; margin-right: 0.4em; }
+.hp-highlight__credit { margin: 0; color: var(--color-text-muted); font-size: 2.8vmin; }
+
+/* All of them together (SHOW-22). */
+.hp-highlights { display: grid; flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); grid-column-gap: 0.8em; grid-row-gap: 0.8em; margin: 0.8em 0 0; padding: 0; list-style: none; }
+.hp-highlights li { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-wrap: break-word; }
+.hp-highlights strong { margin-top: 0.3em; font-weight: var(--font-weight-semibold); }
+.hp-highlights__frame { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: var(--radius-md); }
+.hp-highlights__frame .hp-highlight__none .hp-icon { width: 10vmin; height: 10vmin; }
+.is-entering.hp-highlight .hp-highlight__photo { animation: hp-reveal var(--motion-duration-story) var(--motion-easing-standard) backwards; }
+.is-entering .hp-highlight__card,
+.is-entering .hp-highlights { animation: hp-rise var(--motion-duration-story) var(--motion-easing-standard) backwards; animation-delay: calc(var(--motion-duration-story) / 2); }
+.is-entering .hp-highlight__card .hp-story__title,
+.is-entering .hp-highlight__card .hp-story__lead { animation: none; }
+
 /* ---------- map on a story screen ---------- */
 .hp-story__map { display: block; width: 100%; height: 100%; }
 .hp-story__land { fill: var(--color-map-land); stroke: var(--color-map-boundary); stroke-width: 1; }

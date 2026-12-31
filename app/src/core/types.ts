@@ -159,6 +159,8 @@ export interface Activity extends Payable {
   day?: number | null;
   note?: string;
   link?: string;
+  /** Shown off on a screen of its own when presenting (LIST-10). */
+  highlight?: boolean;
   /** Optional, to count it in the trip's budget (LIST-9). Per person unless per_person is false. */
   price?: number;
   per_person?: boolean;
@@ -178,6 +180,8 @@ export interface Leg extends Payable {
   extra_minutes?: number;
   price_per_person: number | null;
   segments: Segment[];
+  /** The name of a journey worth showing off, such as "Rocky Mountaineer" (LIST-10). */
+  highlight?: string;
   ticket?: string;
   split_percent?: number[];
   provenance?: Figures;
@@ -281,7 +285,8 @@ export interface Conversation {
 export interface Feedback {
   id: string;
   traveller: string;
-  on: { kind: 'place' | 'option' | 'trip'; id?: string };
+  /** A highlight's id is its place and its name, as `highlightId` gives it. */
+  on: { kind: 'place' | 'highlight' | 'option' | 'trip'; id?: string };
   reaction?: 'love' | 'unsure' | 'change';
   note?: string;
   version?: string;

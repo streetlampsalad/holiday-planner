@@ -79,6 +79,7 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label` (`--icon` on a map), `hp-legend` (`--row`) |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
 | story-screen, story-progress, story-photo | `hp-story` (`__screen`, `__title`, `__split`, `__list`, `__stats`, `__table`, `__map`), `hp-progress`, `hp-photo`. In `story.css`, for TV screens |
+| story-highlight | `hp-highlight` (`__photo`, `__none` without one, `__card`, `__kicker`, `__credit`, `--plain`), and `hp-highlights` (with `__frame`) for all of them together. A highlight is marked by the `star-filled` icon and words; a button that marks one is an icon button with `star` or `star-filled` and `aria-pressed` |
 
 Icons: `<span class="hp-icon hp-icon--plane" aria-hidden="true"></span>`. They take the text colour.
 

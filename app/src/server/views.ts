@@ -1,5 +1,6 @@
 // What the screens and an assistant read (ACT-5). Totals are only ever worked out here.
 import { dayWords, stopActivities, stopsOver } from '../core/activities.ts';
+import { journeys } from '../core/highlights.ts';
 import { Decimal } from 'decimal.js';
 import { activityCost, addDays, difference, summarise, type Summary } from '../core/calc.ts';
 import { brokenTickets, chain } from '../core/chain.ts';
@@ -102,10 +103,14 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
       } : null,
     };
   });
+  const marked = journeys(trip.home, plan);
   const legs = plan.legs.map((leg, i) => {
     const [from, to] = pairs[i];
+    const journey = marked.find((j) => i >= j.first && i <= j.last);
     return {
       ...leg,
+      /** Where the journey highlight's photo is kept, and the photo (PIC-9). */
+      ...(journey ? { highlight_place: journey.place, highlight_photo: shown(activityPhoto(trip, journey.place, journey.name)?.photo) } : {}),
       ...converted(trip, leg, leg.price_per_person),
       number: i + 1,
       from,

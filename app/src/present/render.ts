@@ -2,7 +2,7 @@
 // code can draw on a TV's old browser: no newer methods such as replaceChildren or flatMap.
 import { REACTIONS } from '../core/feedback.ts';
 import type { PointProps } from '../core/mapdata.ts';
-import type { ComparisonScreen, Figures, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
+import type { ComparisonScreen, Figures, HighlightScreen, HighlightsScreen, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
 import { boundsOf, drawMap, svg, type Box, type Outline } from './map.ts';
 import { legsOf, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
@@ -162,6 +162,44 @@ export function createPresentation(container: HTMLElement, story: Story, options
     return [el('h1', 'hp-story__title', 'Side by side'), table];
   }
 
+  /** A photo filling its box, or a star where there is none. */
+  function highlightPicture(at: string, name: string, photo: { credit?: string } | undefined) {
+    if (!photo) return el('div', 'hp-highlight__none', icon('star-filled'));
+    const image = el('img', 'hp-highlight__photo') as HTMLImageElement;
+    image.alt = name;
+    image.src = options.photoUrl(at, name);
+    return image;
+  }
+
+  /** One big thing: its photo over the whole screen, and a card saying what and where (SHOW-21). */
+  function highlight(screen: HighlightScreen, box: HTMLElement) {
+    const { journey } = screen;
+    const how = journey && journey.modes.map((m) => MODE_NAMES[m]).join(' and ');
+    box.className += ' hp-highlight';
+    box.appendChild(highlightPicture(screen.at, screen.title, screen.photo));
+    if (!screen.photo) box.className += ' hp-highlight--plain';
+    box.appendChild(el('div', 'hp-highlight__card',
+      el('p', 'hp-highlight__kicker', icon('star-filled'), 'Highlight'),
+      el('h1', 'hp-story__title', screen.title),
+      el('p', 'hp-story__lead', journey ? `${how ? `${how} from` : 'From'} ${journey.from} to ${journey.to}` : screen.place),
+      screen.date ? el('p', 'hp-story__quiet', date(screen.date, true)) : null,
+      screen.photo && screen.photo.credit ? el('p', 'hp-highlight__credit', screen.photo.credit) : null));
+  }
+
+  function highlights(screen: HighlightsScreen) {
+    const grid = el('ul', 'hp-highlights', ...screen.items.map((item) => el('li', '',
+      el('div', 'hp-highlights__frame', highlightPicture(item.at, item.title, item.photo)),
+      el('strong', '', item.title),
+      el('span', 'hp-story__quiet', item.place))));
+    // Up to four in one row, and more in two.
+    const columns = screen.items.length > 4 ? Math.ceil(screen.items.length / 2) : screen.items.length;
+    grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    const credits = screen.items.map((item) => (item.photo ? item.photo.credit : '')).filter((c, i, all) => c && all.indexOf(c) === i);
+    return [el('h1', 'hp-story__title', 'The highlights'), grid,
+      screen.more ? el('p', 'hp-story__quiet', `and ${screen.more} more`) : null,
+      credits.length ? el('p', 'hp-highlight__credit', `Photos: ${credits.map((c) => c!.replace(/^Photo: /, '')).join('; ')}`) : null];
+  }
+
   function content(screen: Screen, box: HTMLElement): (() => void) | undefined {
     const add = (...children: Child[]) => children.forEach((c) => c && box.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
     if (screen.screen === 'cover') {
@@ -191,8 +229,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
         screen.segments.length > 0 && from(1, el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`)),
         activities && from(1, el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do')),
         activities && from(1, el('ul', 'hp-story__list', ...activities.map((a) => {
-          const item = el('li', '', a.days ? `${a.name} (${days(a.days)})` : a.name);
-          if (a.photo) item.setAttribute('data-now', String(photoStep(a.name)));
+          const item = el('li', a.highlight ? 'is-highlight' : '', a.highlight && icon('star-filled'), a.days ? `${a.name} (${days(a.days)})` : a.name);
+          if (a.photo && !a.highlight) item.setAttribute('data-now', String(photoStep(a.name)));
           return item;
         }))));
       add(el('div', 'hp-story__split', words, visual));
@@ -210,6 +248,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
           visual.appendChild(from(2 + i, el('figure', 'hp-photo', image, caption)));
         });
       };
+    } else if (screen.screen === 'highlight') {
+      highlight(screen, box);
+    } else if (screen.screen === 'highlights') {
+      add(...highlights(screen));
     } else if (screen.screen === 'comparison') {
       add(...comparison(screen));
     } else if (screen.screen === 'numbers') {
