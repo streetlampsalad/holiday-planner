@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: LIST-9
-
 ## Goal
 
 Keep a loose list of things to do at each stop, each taking some time, so it is easy to see whether
