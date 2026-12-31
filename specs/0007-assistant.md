@@ -17,13 +17,14 @@ to AI-13 record this. They replace the earlier requirement to confirm in the app
 built together.
 
 The owner then found no way in the Claude desktop app to edit its settings file, and no place to add
-a connection other than uploading a plugin. AI-14 added a script that edits the settings file. The
-owner does not want a script that changes settings, as it is hard to look after and to take out
-again, and asked for a plugin file to add and remove in the app's own Plugins menu. Chat and Cowork
-are now one on Pro and Max plans, and a plugin that has a local program
+a connection other than uploading a plugin. They did not want a script that changes settings, as it
+is hard to look after and to take out again, and asked for a plugin file to add and remove in the
+app's own Plugins menu. Chat and Cowork are now one on Pro and Max plans, and a plugin that has a
+local program
 [works through the desktop app](https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile).
 AI-15 records this. Where Chat and Cowork are still separate, such a program runs in Cowork and not
-in Chat.
+in Chat. The owner then confirmed that the plugin works, so the script that had been added first is
+taken out.
 
 ## Requirements
 
@@ -147,23 +148,6 @@ with the same label undo as one step ([ACT-4](0006-actions.md)).
   that puts something back (AI-11).
 - **Accept:** with the app running in Docker, the connection's command answers an MCP client.
 - **Accept (person):** the owner connects the Claude desktop app and makes one change.
-
-### AI-14 Connect by double-clicking one file [Decided]
-The user connects the Claude desktop app by double-clicking `connect-claude.cmd` in the repository's
-folder. It needs no menu in that app and nothing installed beyond Docker. It adds the connection of
-AI-8 to the app's settings file, wherever the Windows app keeps it, and keeps everything else in the
-file, with a copy of the file as it was. The app can write over that file while it is open, so with
-the app open it asks the user to quit it and changes nothing. It says what it did and what to do
-next. If it cannot find Docker, or cannot read a settings file, it changes nothing and says why. The
-README names it. It is the older way: the README's steps use the plugin (AI-15). The script is kept
-only until the owner confirms that the plugin works for them, and then goes.
-- **Accept:** with no settings file, one is made that holds the connection.
-- **Accept:** other settings and connections stay as they were and a copy of the old file is kept.
-  Running it again changes nothing.
-- **Accept:** where the app keeps a second, private settings file (the Microsoft Store kind), both
-  files get the connection and neither loses anything.
-- **Accept:** with a file it cannot read, with no Docker, or with the app open, nothing is changed.
-- **Accept (person):** the owner runs it on Windows and asks Claude about a trip in an ordinary chat.
 
 ### AI-15 Connect by uploading a plugin [Decided]
 The repository holds a plugin file, `dist/holiday-planner.plugin`, so it is on the computer once the
