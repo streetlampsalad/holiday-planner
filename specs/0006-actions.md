@@ -28,18 +28,19 @@ the person ([AI-10](0007-assistant.md)).
 | Daily spend | `plan.set_daily_spend`, and `stop.set_daily_spend` for one stop ([EST-1](0012-estimates.md)) | Yes |
 | Blank prices | `plan.fill_estimates` ([EST-3](0012-estimates.md)) | Yes |
 | Times of leaving and getting home | `plan.set_times` ([TIME-7](0015-travel-and-time-in-places.md)) | Yes |
+| Departure date of an option ([WHEN-14](0011-when-to-go.md)) | `plan.set_start_date` | Yes |
 | Stop note | `stop.note_add`, `stop.note_update`, `stop.note_remove` | Yes |
 | Activity | `activity.add`, `activity.update`, `activity.move`, `activity.remove` | Yes |
 | Draft | `draft.start`, `draft.undo`, `draft.discard`, `draft.save` | |
 | Option | `option.rename`, `option.choose`, `option.reopen` | No |
 | Conversation | `conversation.add`, `conversation.remove` | No |
 | Feedback | `feedback.add`, `feedback.resolve`, `feedback.remove` | No |
+| Monthly conditions ([WHEN-15](0011-when-to-go.md)) | `conditions.set_month`, `conditions.clear_month`, `conditions.get_weather`, `conditions.get_crowds` | No |
+| Dated entry | `conditions.add_date`, `conditions.update_date`, `conditions.remove_date`, `conditions.get_holidays`, `conditions.get_park_hours` | No |
+| Flight price | `conditions.set_fare`, `conditions.remove_fare` | No |
 
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
-
-Actions not built yet, which join the table once they are: `plan.set_start_date`, in a draft, and the
-`conditions.` actions of [WHEN-15](0011-when-to-go.md), which are not.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.

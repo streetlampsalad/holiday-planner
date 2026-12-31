@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: WHEN-1, WHEN-2, WHEN-3, WHEN-4, WHEN-5, WHEN-6, WHEN-7, WHEN-8, WHEN-9, WHEN-10, WHEN-11, WHEN-12, WHEN-13, WHEN-14, WHEN-15, WHEN-16, WHEN-17
-
 ## Goal
 
 Show what travelling in a given period means for a trip, stop by stop: weather, crowds, cost, public
