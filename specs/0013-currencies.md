@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: FX-1, FX-2, FX-3, FX-4, FX-5, FX-6, FX-7, FX-8, FX-9
-
 ## Goal
 
 Keep every cost in the currency it is really priced in, and see the whole trip in one currency. A
