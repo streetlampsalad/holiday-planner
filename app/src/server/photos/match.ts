@@ -115,9 +115,12 @@ export const isPhoto = (p: Picture) =>
  */
 export const sharp = (p: Picture) => p.width >= 3840 && p.height >= 2160;
 
+/** Without its ending, which would stick to the last word. */
+const fileStems = (file: string) => stems(file.replace(/\.\w{3,4}$/, ''));
+
 /** Whether a file is named for the thing first: "Toronto Raptors Court" or "Celtics at Toronto Raptors", not "Dog in a Toronto Raptors shirt". */
 export function leads(title: string, file: string, place: string): boolean {
-  const [needed, name] = [stems(plain(title)), stems(file)];
+  const [needed, name] = [stems(plain(title)), fileStems(file)];
   const before = name.slice(0, Math.min(...needed.map((w) => name.indexOf(w)).filter((i) => i >= 0)));
   const local = stems(place);
   return before.every((w) => FILLER.has(w) || local.includes(w) || /^\d+$/.test(w)) || /^(vs|v|versus|at)$/.test(before.at(-1)!);
@@ -131,7 +134,7 @@ export function choosePicture<T extends Picture>(title: string, activity: string
   const needed = stems(plain(title));
   const liked = stems(activity);
   const scored = pictures.flatMap((p, i) => {
-    const has = new Set(stems(p.file));
+    const has = new Set(fileStems(p.file));
     if (!isPhoto(p) || !needed.every((w) => has.has(w))) return [];
     return [{ p, score: liked.filter((w) => has.has(w)).length * 2 + (p.width > p.height ? 1 : 0) + (sharp(p) ? 0.5 : 0) - (ASIDE.some((w) => has.has(w) && !liked.includes(w)) ? 4 : 0) - i * 0.2 }];
   });
