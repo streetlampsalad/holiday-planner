@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { Conversations } from '../components/Conversations.tsx';
+import { FeedbackList } from '../components/Feedback.tsx';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
 import { PresentButton } from '../components/Present.tsx';
@@ -187,7 +188,7 @@ export function TripPage({ id }: { id: string }) {
         <div className="row">
           <a className="hp-button hp-button--quiet" href={`/api/trips/${id}/export`} download>Export</a>
           <button type="button" className="hp-button hp-button--quiet" onClick={() => setForm(settings)}>Trip settings</button>
-          <PresentButton trip={trip} />
+          <PresentButton trip={trip} onLeave={() => void reload()} />
         </div>
       </div>
       {problem && <Message kind="danger">{problem}</Message>}
@@ -208,7 +209,8 @@ export function TripPage({ id }: { id: string }) {
         </div>
       )}
       <div className={trip.options.length === 1 ? 'cards cards--one' : 'cards'}>{trip.options.map(optionCard)}</div>
-      <Tabs label="About this trip" chosen={tab ?? (trip.conversations.length ? 'research' : 'notes')} onChoose={setTab} tabs={[
+      <Tabs label="About this trip" chosen={tab ?? (trip.feedback.length ? 'feedback' : trip.conversations.length ? 'research' : 'notes')} onChoose={setTab} tabs={[
+        { id: 'feedback', title: 'Feedback', count: trip.feedback.filter((f) => !f.done).length, panel: <FeedbackList trip={trip} openForm={setForm} send={send} run={run} /> },
         { id: 'notes', title: 'Notes', count: trip.notes.length, panel: notes },
         { id: 'ways', title: 'Ways to get between places', count: trip.shortlist.length, panel: shortlist },
         { id: 'places', title: 'Places', count: trip.places.length, panel: places },

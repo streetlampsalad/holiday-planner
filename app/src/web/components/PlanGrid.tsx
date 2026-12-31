@@ -1,5 +1,6 @@
 // The plan: stops in order with nights and dates, and the leg between each pair (PLAN-4).
 import { useState, type ReactNode } from 'react';
+import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
 import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../format.ts';
@@ -231,6 +232,7 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
           </span>
         ) : <span>{nights(stop.nights)}</span>}
       </div>
+      <StopFeedback trip={trip} place={stop.place} />
       {open && (
         <div className="details">
           <div className="row">
