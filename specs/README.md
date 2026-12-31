@@ -17,6 +17,7 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0009-presenting.md](0009-presenting.md) | Presenting a trip on the TV, and feedback on it | Approved |
 | [0010-look-and-feel.md](0010-look-and-feel.md) | How the screens look and work | Approved |
 | [0011-when-to-go.md](0011-when-to-go.md) | Weather, crowds, holidays and events for a period, and comparing periods | Draft |
+| [0012-estimates.md](0012-estimates.md) | Daily costs by place, and rough estimates for blank prices | Approved |
 | [0015-travel-and-time-in-places.md](0015-travel-and-time-in-places.md) | How much of a trip is travelling and how much is in places | Approved |
 
 ## Build order [Decided]

@@ -35,8 +35,9 @@ the person ([AI-10](0007-assistant.md)).
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
-Actions not built yet, which join the table once they are: `plan.set_times`, in a draft
-([0015](0015-travel-and-time-in-places.md)).
+Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
+`plan.fill_estimates` ([0012](0012-estimates.md)), and `plan.set_times`
+([0015](0015-travel-and-time-in-places.md)), all in a draft.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.
