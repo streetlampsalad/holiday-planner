@@ -1,9 +1,9 @@
 // Usage: node checks/static.mjs [--scan <app source folder>]...
-// Checks DS-1 to DS-8 and DS-13 of SPEC.md. No dependencies.
+// Checks DS-1 to DS-8, DS-13 and DS-17 of SPEC.md. No dependencies.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { load, read, root, resolve, hexOf, generated, iconNames } from '../scripts/tokens.mjs';
-import { contrast, difference, validValue, colourLiterals, lengthLiterals, undefinedVariables } from './rules.mjs';
+import { contrast, difference, validValue, colourLiterals, lengthLiterals, undefinedVariables, newerThanChromium68 } from './rules.mjs';
 
 const results = [];
 const check = (id, title, failures, note = '') => results.push({ id, title, failures, note });
@@ -32,7 +32,7 @@ declared.add('--icon');
 const componentCss = read('components.css');
 const modeVars = [...componentCss.matchAll(/(--mode[\w-]*)\s*:/g)].map((m) => m[1]);
 modeVars.forEach((name) => declared.add(name));
-const cssProblems = ['components.css', 'reference.css'].flatMap((file) => [
+const cssProblems = ['components.css', 'reference.css', 'story.css'].flatMap((file) => [
   ...colourLiterals(read(file), true).map((v) => `${file}: literal colour ${v}`),
   ...lengthLiterals(read(file)).map((v) => `${file}: literal length ${v}`),
   ...undefinedVariables(read(file), declared).map((v) => `${file}: undefined variable ${v}`),
@@ -102,6 +102,9 @@ const inventory = read('SPEC.md').split('## Element inventory')[1].split('\n## '
 const page = read('reference.html') + read('example/reference.js');
 check('DS-8', 'every element is on the reference page', inventory.filter((name) => !page.includes(`data-element="${name}"`)).map((n) => `missing ${n}`),
   `${inventory.length} elements`);
+
+// DS-17
+check('DS-17', 'presentation screens run on Chromium 68', newerThanChromium68(read('story.css')).map((v) => `story.css: ${v}`));
 
 // DS-13
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build']);

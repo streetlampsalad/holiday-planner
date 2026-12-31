@@ -75,6 +75,17 @@ export function colourLiterals(source, isCss = false) {
 /** px and rem lengths written in a stylesheet. */
 export const lengthLiterals = (css) => stripComments(css).match(/(?<![\w-])\d*\.?\d+(?:px|rem)\b/g) ?? [];
 
+const NEWER_CSS = /(?<![\w-])(?:min|max|clamp)\(|(?<![\w-])(?:aspect-ratio|inset|backdrop-filter)\s*:|:(?:is|where|focus-visible)\b/g;
+
+/** What a stylesheet uses that Chromium 68 lacks. `gap` works there in a grid, but not in a flex layout. */
+export function newerThanChromium68(css) {
+  const code = stripComments(css).replace(/minmax\(/g, 'mm(');
+  const rules = [...code.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const flexGaps = rules.filter(([, , body]) => /display\s*:\s*(?:inline-)?flex/.test(body) && /(?<![\w-])(?:row-|column-)?gap\s*:/.test(body))
+    .map(([, selector]) => `gap in the flex layout ${selector.trim()}`);
+  return [...(code.match(NEWER_CSS) ?? []), ...flexGaps];
+}
+
 /** var() names a stylesheet uses that neither it nor `defined` declares. */
 export function undefinedVariables(css, defined) {
   const local = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));

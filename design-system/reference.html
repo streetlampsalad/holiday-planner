@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="story.css">
 <link rel="stylesheet" href="reference.css">
 </head>
 <body>
@@ -198,6 +199,33 @@
         <p>The new iteration takes its place. You can still go back to it from History.</p>
         <div class="hp-dialog__actions"><button type="button" class="hp-button hp-button--quiet">Cancel</button><button type="button" class="hp-button hp-button--primary">Replace</button></div>
       </dialog>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-story">
+  <h2 id="h-story">Presentation screen</h2>
+  <p class="hp-muted">Shown full screen on a TV. Its text follows the size of the screen.</p>
+  <div class="ref-story">
+    <div class="hp-story" data-element="story-screen">
+      <div class="hp-story__screen">
+        <p class="hp-story__title">Salzburg</p>
+        <div class="hp-story__split">
+          <div class="hp-story__words">
+            <p class="hp-story__lead">6 nights, 18 to 24 May</p>
+            <ul class="hp-story__list"><li><span class="hp-icon hp-icon--train-front" aria-hidden="true"></span>Train from Krakow, 8 h 30 min</li></ul>
+          </div>
+          <div class="hp-story__visual">
+            <figure class="hp-photo" data-element="story-photo">
+              <img alt="Made-up photo of a town" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3Cpath d='M0 9V6l4-3 3 2 3-4 6 6v2z'/%3E%3C/svg%3E">
+              <figcaption>Photo by a made-up person, CC BY 4.0</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+      <ol class="hp-progress" data-element="story-progress" aria-label="Screen 3 of 6">
+        <li class="is-done"></li><li class="is-done"></li><li class="is-current"></li><li></li><li></li><li></li>
+      </ol>
     </div>
   </div>
 </section>

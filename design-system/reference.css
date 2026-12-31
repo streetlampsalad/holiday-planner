@@ -26,3 +26,7 @@
 .ref-map > .hp-map-label--left { flex-direction: row-reverse; transform: translate(calc(-100% + var(--size-pin) / 2), -50%); }
 .ref-map__legend { position: absolute; left: var(--space-3); bottom: var(--space-3); }
 .ref-map__credit { position: absolute; right: var(--space-2); bottom: var(--space-1); font: var(--text-caption); color: var(--color-text-muted); }
+
+/* The story screen at a small size, in the proportions of a TV. */
+.ref-story { width: 100%; max-width: 64vmin; height: 36vmin; margin-top: var(--space-4); border: var(--size-border) solid var(--color-border-subtle); }
+.ref-story .hp-story { font-size: 1.6vmin; }

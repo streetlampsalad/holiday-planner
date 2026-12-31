@@ -1,0 +1,64 @@
+/* Presentation screens, shown full screen on a TV. Load after tokens.css, icons.css and components.css.
+   The TV's browser is Chromium 68, so: no gap in flex layouts (margins, or a grid), no min(), max(),
+   clamp(), aspect-ratio or inset. Sizes are in em, from one size that follows the screen. */
+
+.hp-story {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  padding: 1.6em 2.2em 1em;
+  background: var(--color-surface-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  font-size: 3.1vmin;
+  line-height: 1.35;
+}
+.hp-story__screen { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hp-story__screen--centred { justify-content: center; align-items: center; text-align: center; }
+.hp-story__screen > * + * { margin-top: 0.8em; }
+.hp-story__title { margin: 0; font-size: 2.2em; font-weight: var(--font-weight-semibold); line-height: 1.15; }
+.hp-story__screen--centred .hp-story__title { font-size: 3.6em; }
+.hp-story__lead { margin: 0; font-size: 1.3em; }
+.hp-story__quiet { margin: 0; color: var(--color-text-muted); }
+
+/* Words on the left, a map or photo on the right. */
+.hp-story__split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); grid-column-gap: 1.6em; flex: 1; min-height: 0; }
+.hp-story__words { overflow: hidden; min-height: 0; }
+.hp-story__words > * + * { margin-top: 0.7em; }
+.hp-story__visual { position: relative; overflow: hidden; min-height: 0; border-radius: var(--radius-lg); background: var(--color-map-water); }
+
+.hp-story__list { margin: 0; padding: 0; list-style: none; }
+.hp-story__list li { display: flex; align-items: center; }
+.hp-story__list li + li { margin-top: 0.25em; }
+.hp-story__list .hp-icon { width: 1.2em; height: 1.2em; margin-right: 0.5em; }
+
+.hp-story__stats { display: grid; grid-auto-flow: column; grid-column-gap: 2.5em; justify-content: center; }
+.hp-story__stat strong { display: block; white-space: nowrap; font-size: 2.4em; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.hp-story__stat span { color: var(--color-text-muted); }
+
+.hp-story__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hp-story__table th, .hp-story__table td { padding: 0.25em 0.8em 0.25em 0; border-bottom: var(--size-border) solid var(--color-border-subtle); text-align: left; vertical-align: top; }
+.hp-story__table .is-changed { background: var(--color-surface-selected); }
+
+/* ---------- story-progress ---------- */
+.hp-progress { display: flex; flex: none; margin: 0.8em 0 0; padding: 0; list-style: none; }
+.hp-progress li { flex: 1; height: 0.3em; border-radius: var(--radius-full); background: var(--color-border-subtle); }
+.hp-progress li + li { margin-left: 0.3em; }
+.hp-progress li.is-done { background: var(--color-border-strong); }
+.hp-progress li.is-current { background: var(--color-accent-default); }
+
+/* ---------- story-photo ---------- */
+.hp-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; }
+.hp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hp-photo figcaption { position: absolute; right: 0; bottom: 0; max-width: 100%; padding: 0.2em 0.6em; background: var(--color-surface-raised); color: var(--color-text-muted); font-size: 0.6em; }
+
+/* ---------- map on a story screen ---------- */
+.hp-story__map { display: block; width: 100%; height: 100%; }
+.hp-story__land { fill: var(--color-map-land); stroke: var(--color-map-boundary); stroke-width: 1; }
+.hp-story__dot { fill: var(--color-accent-default); stroke: var(--color-map-casing); stroke-width: 2; }
+.hp-story__dot--pass { fill: var(--color-map-casing); stroke: var(--color-accent-default); }
+.hp-story__number { fill: var(--color-accent-on); font-weight: var(--font-weight-semibold); text-anchor: middle; dominant-baseline: central; }
+.hp-story__label { fill: var(--color-text-primary); stroke: var(--color-map-casing); stroke-width: 4; paint-order: stroke; font-weight: var(--font-weight-medium); }
+.hp-story__inset { position: absolute; left: 0.6em; bottom: 0.6em; width: 34%; height: 34%; overflow: hidden; border: var(--size-border) solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-map-water); }
