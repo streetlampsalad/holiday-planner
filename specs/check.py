@@ -234,6 +234,7 @@ count = check_documents()
 europe = check_fixtures()["europe-2026"]
 check_examples(europe)
 check_actions(europe)
+check_share_page()
 if failures:
     print("\n".join(failures))
     sys.exit(1)
