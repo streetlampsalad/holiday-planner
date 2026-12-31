@@ -89,11 +89,11 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await leg.getByRole('button', { name: /^Kyoto to Tokyo/ }).click();
   await press(page, 'Add a way to get there');
   await fill(page, 'On board, hours', '3');
-  await fill(page, 'Price per person (AUD)', '120');
+  await fill(page, 'Price per person', '120');
   await submit(page, 'Add');
   await expect(leg.getByRole('radio', { name: /Train, 3 h, \$120 each/ })).toBeChecked();
   await press(page, 'Change Train, 3 h, $120 each');
-  await fill(page, 'Price per person (AUD)', '130');
+  await fill(page, 'Price per person', '130');
   await submit(page, 'Save');
   await expect(leg.getByRole('radio', { name: /\$130 each/ })).toBeChecked();
   await press(page, 'Nights and split');
@@ -112,13 +112,13 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   // Tickets, costs and daily spend.
   await press(page, 'Add a ticket');
   await fill(page, 'Ticket name', 'Return flights');
-  await fill(page, 'Price per person (AUD)', '1500');
+  await fill(page, 'Price per person', '1500');
   await dialog(page).getByLabel('Melbourne to Kyoto').check();
   await dialog(page).getByLabel('Tokyo to Melbourne').check();
   await submit(page, 'Add');
   await expect(page.getByTestId('total')).toHaveText('$3,000');
   await press(page, 'Change Return flights');
-  await fill(page, 'Price per person (AUD)', '1600');
+  await fill(page, 'Price per person', '1600');
   await submit(page, 'Save');
   await expect(page.getByTestId('total')).toHaveText('$3,200');
   await press(page, 'Remove Return flights');
@@ -134,7 +134,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await press(page, 'Remove Insurance');
   await saved('cost.remove');
   await press(page, 'Change daily spend');
-  await fill(page, 'Per person, per night (AUD)', '150');
+  await fill(page, 'Per person, per night', '150');
   await submit(page, 'Save');
   await expect(page.getByTestId('total')).toHaveText('$900');
 

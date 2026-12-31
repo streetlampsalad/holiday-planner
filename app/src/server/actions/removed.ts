@@ -1,13 +1,14 @@
 // What an assistant removed or replaced is kept, and the person can put it back (specs/0007, AI-11).
 // The assistant has no way to do that, or to empty the list.
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { chain, relink } from '../../core/chain.ts';
 import { clone, type Change, type Draft, type Leg, type Note, type Place, type Plan, type Trip } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport } from '../exchange.ts';
 import type { Store } from '../store.ts';
 import { draftActions } from './draft.ts';
-import { setHome } from './trip.ts';
+import { changeCurrency, keepCurrencies, setHome } from './trip.ts';
 import { describe, undone } from './words.ts';
 
 const SETTINGS = ['name', 'home', 'currency', 'start_date', 'length_limit_nights', 'travellers', 'split_percent', 'archived', 'chosen'] as const;
@@ -35,11 +36,13 @@ export interface Kept {
   says: string;
   /** As they were, for putting a plan back after the trip's places or home changed. */
   home: string | null;
+  currency?: string;
   places: Place[];
   parts: Part[];
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const stored = (value: unknown) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+const same = (a: unknown, b: unknown) => isDeepStrictEqual(stored(a), stored(b));
 const empty = (value: unknown) => value === null || value === undefined || value === '';
 
 /** An item as it compares: the list of changes made from a conversation is only a record. */
@@ -103,7 +106,7 @@ export function removal(before: Trip, after: Trip | null, action: string, input:
   if (!kept.length) return null;
   return {
     id: randomUUID().slice(0, 8), trip: before.id, trip_name: before.name, at: now.toISOString(), action,
-    says: describe(before, action, input), home: before.home,
+    says: describe(before, action, input), home: before.home, currency: before.currency,
     places: before.places.map((place) => ({ id: place.id, name: place.name, lat: place.lat, lon: place.lon })),
     parts: kept,
   };
@@ -122,9 +125,15 @@ function needPlaces(trip: Trip, kept: Kept, ids: string[]) {
   }
 }
 
+/** Prices from before stay in the currency they were in, when the trip's has changed since. */
+function repriced(trip: Trip, kept: Kept, transport: Parameters<typeof keepCurrencies>[2], plans: Plan[]) {
+  if (kept.currency && kept.currency !== trip.currency) keepCurrencies(kept.currency, trip.currency, transport, plans);
+}
+
 /** A plan from before, fitted to the trip as it is now. */
 function fitted(trip: Trip, kept: Kept, source: Plan): Plan {
   const plan = clone(source);
+  repriced(trip, kept, [], [plan]);
   needPlaces(trip, kept, plan.stops.map((s) => s.place));
   if (trip.home !== kept.home) relink(plan, chain(kept.home, plan), trip.home);
   for (const leg of plan.legs) {
@@ -149,7 +158,8 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
         setHome(trip, part.before as string);
       } else {
         if (part.key === 'currency' && hasVersions(trip) && trip.currency !== part.before) fail('Currency cannot change once a version is saved');
-        Object.assign(trip, { [part.key]: clone(part.before) });
+        if (part.key === 'currency') changeCurrency(trip, part.before as string);
+        else Object.assign(trip, { [part.key]: clone(part.before) });
       }
       return changed;
     }
@@ -158,6 +168,7 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       const at = list.findIndex((i) => i.id === part.before.id);
       const current = at < 0 ? null : list[at];
       const before = clone(part.before);
+      if (part.list === 'shortlist') repriced(trip, kept, [before as unknown as Trip['shortlist'][number]], []);
       if (current && same(plain(part.list, current), plain(part.list, before))) return false;
       let changed = !same(current && plain(part.list, current), part.after && plain(part.list, part.after));
       if (part.list === 'shortlist') {
@@ -206,18 +217,21 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       if (index < 0) return true;
       const { ticket, ...current } = plan.legs[index];
       const before = clone(part.before);
+      repriced(trip, kept, [before], []);
       if (before.option) before.option = ids.get(before.option) ?? before.option;
       delete before.ticket;
       needPlaces(trip, kept, before.segments.flatMap((s) => [s.from, s.to]));
       const expected: Partial<Leg> = { ...part.after };
       delete expected.ticket;
       plan.legs[index] = { ...before, ...(ticket ? { ticket } : {}) };
-      return changed || !same(current, expected);
+      return changed || !(same(current, expected) || same(current, before));
     }
     case 'draft': {
       const found = option(part.label);
       const changed = found.draft !== null || found.versions.length !== part.versions;
-      found.draft = { ...clone(part.before), plan: fitted(trip, kept, part.before.plan) };
+      const draft = clone(part.before);
+      repriced(trip, kept, [], draft.changes.map((c) => c.before));
+      found.draft = { ...draft, plan: fitted(trip, kept, draft.plan) };
       return changed;
     }
     case 'undo': {
@@ -225,7 +239,9 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       const changed = !found.draft || !same(found.draft.plan, part.after);
       found.draft ??= { base: found.versions.length || null, plan: clone(part.after), changes: [] };
       found.draft.plan = fitted(trip, kept, part.plan);
-      found.draft.changes.push(...clone(part.changes));
+      const changes = clone(part.changes);
+      repriced(trip, kept, [], changes.map((c) => c.before));
+      found.draft.changes.push(...changes);
       return changed;
     }
   }

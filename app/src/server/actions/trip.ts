@@ -2,11 +2,11 @@
 import { z } from 'zod';
 import { splitProblem } from '../../core/calc.ts';
 import { chain, relink } from '../../core/chain.ts';
-import { emptyLeg, emptyPlan, type Leg, type TransportOption, type Trip } from '../../core/types.ts';
+import { emptyLeg, emptyPlan, type Leg, type Plan, type Priced, type TransportOption, type Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
 import { extraProblem, nextId, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { addPlace, at, getOption, getPlace, keepTyped, placeRef, resolvePlace, changeFigure, type Ctx } from './context.ts';
+import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setPrice, type Ctx } from './context.ts';
 
 export interface TripAction {
   input: z.ZodObject;
@@ -52,6 +52,45 @@ function draftPlans(trip: Trip) {
   return trip.options.flatMap((option) => (option.draft ? [option.draft.plan, ...option.draft.changes.map((c) => c.before)].map((plan) => ({ option, plan })) : []));
 }
 
+/**
+ * Fits prices from when the trip's currency was `from` to one whose currency is `to`: each stays in
+ * the currency it was entered in (FX-1). `transport` is legs and ways of getting there.
+ */
+export function keepCurrencies(from: string, to: string, transport: (Priced & { price_per_person: number | null; paid_total?: number })[], plans: Plan[]) {
+  const payable = [...transport, ...plans.flatMap((p) => [...p.legs, ...p.tickets, ...p.cost_items, ...p.stops, ...p.stops.flatMap((st) => st.activities ?? [])])];
+  if (payable.some((item) => item.paid_total !== undefined)) fail(`What was paid is recorded in ${from}. Remove those amounts before changing the currency.`);
+  const keep = (item: Priced, price: number | null | undefined) => {
+    if (price === null || price === undefined) return;
+    item.currency ??= from;
+    delete item.rate_to_trip_currency;
+    if (item.currency === to) delete item.currency;
+  };
+  for (const option of transport) keep(option, option.price_per_person);
+  for (const plan of plans) {
+    for (const item of [...plan.legs, ...plan.tickets]) keep(item, item.price_per_person);
+    for (const item of plan.cost_items) {
+      keep(item, item.amount);
+      item.currency ??= to;
+    }
+    for (const stop of plan.stops) {
+      keep(stop, stop.nightly_rate);
+      for (const activity of stop.activities ?? []) keep(activity, activity.price);
+    }
+    const daily: Priced = { currency: plan.daily_spend_currency };
+    keep(daily, plan.daily_spend_per_person);
+    delete plan.daily_spend_rate_to_trip_currency;
+    if (daily.currency) plan.daily_spend_currency = daily.currency;
+    else delete plan.daily_spend_currency;
+  }
+}
+
+/** Only for a trip with no saved version. */
+export function changeCurrency(trip: Trip, to: string) {
+  keepCurrencies(trip.currency, to, trip.shortlist, draftPlans(trip).map((d) => d.plan));
+  trip.currency = to;
+  for (const option of trip.options) if (option.draft) option.revision += 1;
+}
+
 /** Draft legs follow the option they chose; saved versions keep their own copy (PLAN-7). */
 function followTransport(trip: Trip, id: string, apply: (leg: Leg) => void) {
   const touched = new Set<string>();
@@ -65,10 +104,14 @@ function followTransport(trip: Trip, id: string, apply: (leg: Leg) => void) {
   for (const label of touched) getOption(trip, label).revision += 1;
 }
 
+/** What a leg may or may not take from the option it chose. */
+const TRANSPORT_EXTRAS = ['split_percent', 'provenance', 'extra_minutes', 'currency', 'rate_to_trip_currency'] as const;
+
 const transportShape = {
   duration_minutes: s.minutes.nullable().optional().describe('Door to door, in minutes really spent, not the difference between local clock times'),
   extra_minutes: s.minutes.nullable().optional().describe('How much of duration_minutes goes on getting to and from the station or airport, checking in and waiting. 0 means none'),
   price_per_person: s.money.nullable().optional(),
+  ...pricedShape,
   segments: z.array(s.segment).min(1).optional(),
   transit_nights: s.nights.optional(),
   split_percent: s.split.nullable().optional(),
@@ -103,10 +146,12 @@ function writeTransport(ctx: Ctx, trip: Trip, target: TransportOption, input: z.
   if (input.extra_minutes !== undefined) keepTyped(ctx, target.provenance?.duration_minutes, target.extra_minutes, input.extra_minutes !== target.extra_minutes, 'the extra time');
   if (input.extra_minutes === null || (input.extra_minutes === undefined && input.duration_minutes === null)) delete target.extra_minutes;
   else if (input.extra_minutes !== undefined) target.extra_minutes = input.extra_minutes;
+  if (input.duration_minutes !== undefined) changeFigure(ctx, target, 'duration_minutes', input.duration_minutes, input);
+  setPrice(ctx, trip, target, 'price_per_person', input.price_per_person, input);
   for (const field of ['duration_minutes', 'price_per_person'] as const) {
-    const given = input[field] !== undefined;
-    if (given) changeFigure(ctx, target, field, input[field]!, input);
-    else if ((input.source !== undefined || input.checked_on !== undefined) && target[field] !== null) {
+    const given = input[field] !== undefined || (field === 'price_per_person' && reworksPrice(ctx, input));
+    if (given) continue;
+    if ((input.source !== undefined || input.checked_on !== undefined) && target[field] !== null) {
       // A new source or date for a figure that stays as it is does not confirm it.
       const current = target.provenance?.[field];
       target.provenance = { ...target.provenance, [field]: { ...current, ...(input.source !== undefined ? { source: input.source } : {}), ...(input.checked_on ? { checked_on: input.checked_on } : {}) } };
@@ -128,7 +173,7 @@ export const tripActions: Record<string, TripAction> = {
   }, (_ctx, trip, input) => {
     if (input.currency && input.currency !== trip.currency) {
       if (hasVersions(trip)) fail('Currency cannot change once a version is saved');
-      trip.currency = input.currency;
+      changeCurrency(trip, input.currency);
     }
     if (input.home !== undefined) setHome(trip, input.home === null ? null : resolvePlace(trip, input.home));
     if (input.travellers) {
@@ -184,15 +229,18 @@ export const tripActions: Record<string, TripAction> = {
     const moved = target.from !== pair[0] || target.to !== pair[1];
     followTransport(trip, target.id, (leg) => {
       const ticket = leg.ticket;
-      for (const key of ['split_percent', 'provenance', 'extra_minutes'] as const) delete leg[key];
+      for (const key of TRANSPORT_EXTRAS) delete leg[key];
       Object.assign(leg, moved ? emptyLeg() : transportValues(target), ticket ? { ticket } : {});
-      if (moved) delete leg.option;
+      if (moved) {
+        delete leg.option;
+        delete leg.paid_total;
+      }
     });
   }),
   'transport.remove': action({ transport: s.name }, (_ctx, trip, input) => {
     if (!trip.shortlist.some((o) => o.id === input.transport)) fail(`There is no transport option ${input.transport}`);
     followTransport(trip, input.transport, (leg) => {
-      for (const key of ['split_percent', 'provenance', 'option', 'extra_minutes'] as const) delete leg[key];
+      for (const key of [...TRANSPORT_EXTRAS, 'option', 'paid_total'] as const) delete leg[key];
       Object.assign(leg, emptyLeg());
     });
     trip.shortlist = trip.shortlist.filter((o) => o.id !== input.transport);

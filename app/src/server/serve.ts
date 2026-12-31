@@ -3,9 +3,12 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ratesTo } from '../core/money.ts';
+import type { Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { story } from './story.ts';
 import type { Store } from './store.ts';
+import type { PricedTrip } from './views.ts';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const types: Record<string, string> = {
@@ -53,19 +56,22 @@ export function serveFile(res: ServerResponse, path: string, headers: Record<str
 
 export const serveOutline = (res: ServerResponse) => sendFile(res, join(dist, 'data', 'outline.geojson'), {});
 
-function tripOf(store: Store, id: string) {
+/** Rates are added as a trip is read, so stored trips never hold them (FX-2). */
+export const priced = (store: Store, trip: Trip): PricedTrip => ({ ...trip, rates: ratesTo(trip.currency, store.rates()) });
+
+export function pricedTrip(store: Store, id: string): PricedTrip {
   const trip = store.get(id);
   if (!trip) throw new ActionError('There is no such trip', 404);
-  return trip;
+  return priced(store, trip);
 }
 
 export function serveStory(res: ServerResponse, store: Store, version: string, url: URL) {
-  const trip = tripOf(store, version.split('.')[0]);
+  const trip = pricedTrip(store, version.split('.')[0]);
   send(res, 200, story(trip, version, { others: url.searchParams.getAll('with'), costs: url.searchParams.get('costs') !== 'off' }));
 }
 
 export function servePhoto(res: ServerResponse, store: Store, trip: string, place: string) {
-  const photo = tripOf(store, trip).places.find((p) => p.id === place)?.photo;
+  const photo = pricedTrip(store, trip).places.find((p) => p.id === place)?.photo;
   if (!photo) throw new ActionError('There is no photo for that place', 404);
   res.writeHead(200, { 'content-type': photo.mime, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
   res.end(Buffer.from(photo.data_base64, 'base64'));

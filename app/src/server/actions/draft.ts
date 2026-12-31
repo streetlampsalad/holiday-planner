@@ -1,13 +1,14 @@
 // Changes to the plan being worked on. Each is unsaved and can be undone (specs/0004 and 0006).
 import { z } from 'zod';
 import { dayInStay } from '../../core/activities.ts';
-import { splitProblem } from '../../core/calc.ts';
+import { splitProblem, summarise } from '../../core/calc.ts';
 import { brokenTickets, chain, relink } from '../../core/chain.ts';
-import { clone, emptyLeg, emptyPlan, type Activity, type CostItem, type Draft, type Option, type Plan, type Stop, type Ticket, type Trip, type Version } from '../../core/types.ts';
+import { ratesTo } from '../../core/money.ts';
+import { clone, emptyLeg, emptyPlan, type Activity, type CostItem, type Draft, type Leg, type Option, type Plan, type Stop, type Ticket, type Trip, type Version } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { at, changeFigure, getOption, getPlace, isTyped, keepTyped, placeRef, resolvePlace, setDailySpend, setFigure, type Ctx } from './context.ts';
+import { at, changeFigure, getOption, getPlace, keepTyped, placeRef, priceKey, resolvePlace, paidShape, pricedShape, setDailySpend, setPaid, setPrice, type Ctx } from './context.ts';
 
 export interface DraftAction {
   input: z.ZodObject;
@@ -41,47 +42,34 @@ function setSplit(trip: Trip, target: { split_percent?: number[] }, split: numbe
 function checkDay(day: number | null | undefined, nights: number) {
   if (day && !dayInStay(day, nights)) fail(`Day ${day} is outside this stay, which has days 1 to ${nights + 1}`);
 }
-const priceShape = {
+const activityPriceShape = {
   price: s.money.nullable().optional(),
   per_person: z.boolean().optional(),
-  currency: s.currency.optional(),
-  rate_to_trip_currency: s.rate.optional(),
+  ...pricedShape,
+  ...paidShape,
   split_percent: s.split.nullable().optional(),
 };
-type PriceInput = z.infer<z.ZodObject<typeof priceShape>> & { source?: string; checked_on?: string };
+type ActivityPrice = z.infer<z.ZodObject<typeof activityPriceShape>> & { source?: string; checked_on?: string };
 
 /** An activity's optional price (LIST-9). A price of null takes it off, with all that goes with it. */
-function setPrice(ctx: Ctx, trip: Trip, item: Activity, input: PriceInput) {
-  const details = [input.per_person, input.currency, input.rate_to_trip_currency, input.split_percent].some((v) => v !== undefined && v !== null);
-  // What the price comes to also depends on who it is for, its currency and the rate.
-  const differs = (key: 'per_person' | 'currency' | 'rate_to_trip_currency') => input[key] !== undefined && input[key] !== item[key];
-  const reworked = differs('per_person') || differs('currency') || differs('rate_to_trip_currency');
-  const changes = (input.price !== undefined && (input.price ?? undefined) !== item.price) || reworked;
-  keepTyped(ctx, item.provenance?.price, item.price, changes, `the price of ${item.name}`);
-  // An assistant sending a typed price back unchanged leaves it typed.
-  const stays = ctx.actor === 'assistant' && !changes && item.price !== undefined && isTyped(item.provenance?.price);
-  if (input.price === null) {
+function setActivityPrice(ctx: Ctx, trip: Trip, item: Activity, input: ActivityPrice) {
+  setPaid(ctx, item, input.paid_total, input);
+  if (input.price === null || (input.price === undefined && item.price === undefined)) {
+    if (input.price === undefined && [input.per_person, input.currency, input.rate_to_trip_currency].some((v) => v !== undefined && v !== null)) fail('Give the price first');
+    setPrice(ctx, trip, item, 'price', input.price === null ? null : undefined, {}, false, `the price of ${item.name}`);
     delete item.price;
     delete item.per_person;
-    delete item.currency;
-    delete item.rate_to_trip_currency;
-    delete item.split_percent;
-    setFigure(ctx, item, 'price', null);
+    if (item.paid_total === undefined) {
+      if (input.split_percent) fail('Give the price first');
+      delete item.split_percent;
+    } else setSplit(trip, item, input.split_percent);
     return;
   }
-  if (input.price === undefined && item.price === undefined) {
-    if (details) fail('Give the price first');
-    return;
-  }
-  if (input.price !== undefined) item.price = input.price;
-  item.per_person = input.per_person ?? item.per_person ?? true;
-  item.currency = input.currency ?? item.currency ?? trip.currency;
-  if (input.rate_to_trip_currency) item.rate_to_trip_currency = input.rate_to_trip_currency;
-  if (item.currency === trip.currency) delete item.rate_to_trip_currency;
-  else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
+  // What it comes to also depends on who it is for, so an assistant changing that unconfirms it (AI-4).
+  const perPerson = input.per_person ?? item.per_person ?? true;
+  setPrice(ctx, trip, item, 'price', input.price, input, item.per_person !== undefined && perPerson !== item.per_person, `the price of ${item.name}`);
+  item.per_person = perPerson;
   setSplit(trip, item, input.split_percent);
-  // An assistant changing what it comes to unconfirms it (AI-4).
-  if (!stays && (input.price !== undefined || (ctx.actor === 'assistant' && reworked))) setFigure(ctx, item, 'price', item.price, input);
 }
 function setOptional(target: Activity, key: 'note' | 'link', value: string | undefined) {
   if (value === undefined) return;
@@ -103,21 +91,21 @@ function cover(trip: Trip, plan: Plan, id: string, legs: number[]) {
 const costShape = {
   name: s.name,
   amount: s.money,
-  currency: s.currency.optional(),
-  rate_to_trip_currency: s.rate.optional(),
+  ...pricedShape,
+  ...paidShape,
   per_person: z.boolean(),
   split_percent: s.split.nullable().optional(),
   ...meta,
 };
 
 export const draftActions: Record<string, DraftAction> = {
-  'stop.add': action({ place: placeRef, at: s.position.optional(), nights: s.nights.default(1), nightly_rate: s.money.nullable().optional(), ...meta }, (ctx, trip, plan, input) => {
+  'stop.add': action({ place: placeRef, at: s.position.optional(), nights: s.nights.default(1), nightly_rate: s.money.nullable().optional(), ...pricedShape, ...meta }, (ctx, trip, plan, input) => {
     const place = resolvePlace(trip, input.place);
     const index = input.at === undefined ? plan.stops.length : input.at - 1;
     if (index > plan.stops.length) fail(`There is no position ${input.at}`);
     const before = chain(trip.home, plan);
     const stop: Stop = { place, nights: input.nights, nightly_rate: null };
-    changeFigure(ctx, stop, 'nightly_rate', input.nightly_rate ?? null, input);
+    setPrice(ctx, trip, stop, 'nightly_rate', input.nightly_rate, input);
     plan.stops.splice(index, 0, stop);
     relink(plan, before, trip.home);
     return `Added ${nameOf(trip, place)}`;
@@ -132,7 +120,7 @@ export const draftActions: Record<string, DraftAction> = {
     return `Moved ${nameOf(trip, stop.place)} to stop ${input.to}`;
   }),
   'stop.update': action({
-    stop: s.position, nights: s.nights.optional(), nightly_rate: s.money.nullable().optional(), place: placeRef.optional(), split_percent: s.split.nullable().optional(), ...meta,
+    stop: s.position, nights: s.nights.optional(), nightly_rate: s.money.nullable().optional(), ...pricedShape, ...paidShape, place: placeRef.optional(), split_percent: s.split.nullable().optional(), ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const what: string[] = [];
@@ -146,10 +134,10 @@ export const draftActions: Record<string, DraftAction> = {
       what.push(`nights from ${stop.nights} to ${input.nights}`);
       stop.nights = input.nights;
     }
-    if (input.nightly_rate !== undefined) {
-      changeFigure(ctx, stop, 'nightly_rate', input.nightly_rate, input);
-      what.push('nightly rate');
-    }
+    setPrice(ctx, trip, stop, 'nightly_rate', input.nightly_rate, input);
+    if ([input.nightly_rate, input.currency, input.rate_to_trip_currency].some((v) => v !== undefined)) what.push('nightly rate');
+    setPaid(ctx, stop, input.paid_total, input);
+    if (input.paid_total !== undefined) what.push('amount paid');
     setSplit(trip, stop, input.split_percent);
     return `Changed ${what.join(' and ') || 'the stop'} at ${nameOf(trip, stop.place)}`;
   }),
@@ -162,9 +150,11 @@ export const draftActions: Record<string, DraftAction> = {
     return `Removed ${nameOf(trip, stop.place)}${count ? ` and its ${count} ${count === 1 ? 'activity' : 'activities'}` : ''}`;
   }),
 
-  'leg.update': action({ leg: s.position, transit_nights: s.nights.optional(), split_percent: s.split.nullable().optional() }, (_ctx, trip, plan, input) => {
+  'leg.update': action({ leg: s.position, transit_nights: s.nights.optional(), ...paidShape, split_percent: s.split.nullable().optional() }, (ctx, trip, plan, input) => {
     const leg = at(plan.legs, input.leg, 'leg');
     if (input.transit_nights !== undefined) leg.transit_nights = input.transit_nights;
+    if (input.paid_total && leg.ticket) fail('A ticket covers this leg, so record what was paid on the ticket');
+    setPaid(ctx, leg, input.paid_total, {});
     setSplit(trip, leg, input.split_percent);
     return `Changed ${legName(trip, plan, input.leg)}`;
   }),
@@ -179,31 +169,38 @@ export const draftActions: Record<string, DraftAction> = {
     const option = trip.shortlist.find((o) => o.id === input.transport) ?? fail(`There is no transport option ${input.transport}`);
     if (option.from !== from || option.to !== to) fail(`That option does not go from ${nameOf(trip, from)} to ${nameOf(trip, to)}`);
     // Another price for the same way of getting there replaces the figure. A different way is a choice.
-    if (JSON.stringify(leg.segments) === JSON.stringify(transportValues(option).segments)) {
-      keepTyped(ctx, leg.provenance?.price_per_person, leg.price_per_person, leg.price_per_person !== option.price_per_person, 'the price');
+    const sameWay = JSON.stringify(leg.segments) === JSON.stringify(transportValues(option).segments);
+    if (sameWay) {
+      keepTyped(ctx, leg.provenance?.price_per_person, leg.price_per_person, priceKey(trip, leg, leg.price_per_person) !== priceKey(trip, option, option.price_per_person), 'the price');
       keepTyped(ctx, leg.provenance?.duration_minutes, leg.duration_minutes, leg.duration_minutes !== option.duration_minutes, 'the duration');
     }
-    plan.legs[input.leg - 1] = { ...transportValues(option), ...ticket, option: option.id };
+    const next: Leg = { ...transportValues(option), ...ticket, option: option.id };
+    // What was paid for it was still paid (FX-9).
+    if (sameWay && leg.paid_total !== undefined) {
+      next.paid_total = leg.paid_total;
+      if (leg.provenance?.paid_total) next.provenance = { ...next.provenance, paid_total: leg.provenance.paid_total };
+    }
+    plan.legs[input.leg - 1] = next;
     return `Chose how to get from ${legName(trip, plan, input.leg)}`;
   }),
 
-  'ticket.add': action({ id: s.name.optional(), name: s.name, price_per_person: s.money.nullable(), legs: z.array(s.position).min(1), split_percent: s.split.optional(), ...meta }, (ctx, trip, plan, input) => {
+  'ticket.add': action({ id: s.name.optional(), name: s.name, price_per_person: s.money.nullable(), ...pricedShape, ...paidShape, legs: z.array(s.position).min(1), split_percent: s.split.optional(), ...meta }, (ctx, trip, plan, input) => {
     if (input.id && plan.tickets.some((t) => t.id === input.id)) fail(`There is already a ticket ${input.id}`);
-    const ticket: Ticket = { id: input.id ?? nextId('k', plan.tickets), name: input.name, price_per_person: input.price_per_person };
+    const ticket: Ticket = { id: input.id ?? nextId('k', plan.tickets), name: input.name, price_per_person: null };
     setSplit(trip, ticket, input.split_percent);
-    setFigure(ctx, ticket, 'price_per_person', ticket.price_per_person, input);
+    setPrice(ctx, trip, ticket, 'price_per_person', input.price_per_person, input);
+    setPaid(ctx, ticket, input.paid_total, input);
     plan.tickets.push(ticket);
     cover(trip, plan, ticket.id, input.legs);
     return `Added the ticket ${input.name}`;
   }),
   'ticket.update': action({
-    ticket: s.name, name: s.name.optional(), price_per_person: s.money.nullable().optional(), legs: z.array(s.position).min(1).optional(), split_percent: s.split.nullable().optional(), ...meta,
+    ticket: s.name, name: s.name.optional(), price_per_person: s.money.nullable().optional(), ...pricedShape, ...paidShape, legs: z.array(s.position).min(1).optional(), split_percent: s.split.nullable().optional(), ...meta,
   }, (ctx, trip, plan, input) => {
     const ticket = plan.tickets.find((t) => t.id === input.ticket) ?? fail(`There is no ticket ${input.ticket}`);
     if (input.name) ticket.name = input.name;
-    if (input.price_per_person !== undefined) {
-      changeFigure(ctx, ticket, 'price_per_person', input.price_per_person, input);
-    }
+    setPrice(ctx, trip, ticket, 'price_per_person', input.price_per_person, input);
+    setPaid(ctx, ticket, input.paid_total, input);
     setSplit(trip, ticket, input.split_percent);
     if (input.legs) cover(trip, plan, ticket.id, input.legs);
     return `Changed the ticket ${ticket.name}`;
@@ -216,32 +213,24 @@ export const draftActions: Record<string, DraftAction> = {
   }),
 
   'cost.add': action(costShape, (ctx, trip, plan, input) => {
-    const currency = input.currency ?? trip.currency;
-    if (currency !== trip.currency && !input.rate_to_trip_currency) fail(`Give the exchange rate from ${currency} to ${trip.currency}`);
-    const item: CostItem = { name: input.name, amount: input.amount, currency, per_person: input.per_person, ...(currency !== trip.currency ? { rate_to_trip_currency: input.rate_to_trip_currency } : {}) };
+    const item: CostItem = { name: input.name, amount: input.amount, currency: trip.currency, per_person: input.per_person };
     setSplit(trip, item, input.split_percent);
-    setFigure(ctx, item, 'amount', item.amount, input);
+    setPrice(ctx, trip, item, 'amount', input.amount, input);
+    // A cost always names its currency.
+    item.currency ??= trip.currency;
+    setPaid(ctx, item, input.paid_total, input);
     plan.cost_items.push(item);
     return `Added the cost ${input.name}`;
   }),
   'cost.update': action({ cost: s.position, ...z.strictObject(costShape).partial().shape }, (ctx, trip, plan, input) => {
     const item = at(plan.cost_items, input.cost, 'cost');
-    // What the figure comes to also depends on who it is for, its currency and the rate.
-    const differs = (key: 'amount' | 'per_person' | 'currency' | 'rate_to_trip_currency') => input[key] !== undefined && input[key] !== item[key];
-    const reworked = differs('per_person') || differs('currency') || differs('rate_to_trip_currency');
-    const changes = differs('amount') || reworked;
-    keepTyped(ctx, item.provenance?.amount, item.amount, changes, `the cost ${item.name}`);
-    // An assistant sending a typed cost back unchanged leaves it typed.
-    const stays = ctx.actor === 'assistant' && !changes && isTyped(item.provenance?.amount);
-    if (input.name) item.name = input.name;
+    // What it comes to also depends on who it is for.
+    const perPerson = input.per_person !== undefined && input.per_person !== item.per_person;
     if (input.per_person !== undefined) item.per_person = input.per_person;
-    if (input.currency) item.currency = input.currency;
-    if (input.rate_to_trip_currency) item.rate_to_trip_currency = input.rate_to_trip_currency;
-    if (item.currency === trip.currency) delete item.rate_to_trip_currency;
-    else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
-    if (input.amount !== undefined) item.amount = input.amount;
-    // An assistant changing what it comes to unconfirms it (AI-4).
-    if (!stays && (input.amount !== undefined || (ctx.actor === 'assistant' && reworked))) setFigure(ctx, item, 'amount', item.amount, input);
+    setPrice(ctx, trip, item, 'amount', input.amount, input, perPerson, `the cost ${item.name}`);
+    if (input.name) item.name = input.name;
+    item.currency ??= trip.currency;
+    setPaid(ctx, item, input.paid_total, input);
     setSplit(trip, item, input.split_percent);
     return `Changed the cost ${item.name}`;
   }),
@@ -250,8 +239,8 @@ export const draftActions: Record<string, DraftAction> = {
     plan.cost_items.splice(input.cost - 1, 1);
     return `Removed the cost ${item.name}`;
   }),
-  'plan.set_daily_spend': action({ amount: s.money.nullable(), ...meta }, (ctx, _trip, plan, input) => {
-    setDailySpend(ctx, plan, input.amount, input);
+  'plan.set_daily_spend': action({ amount: s.money.nullable(), ...pricedShape, ...meta }, (ctx, trip, plan, input) => {
+    setDailySpend(ctx, trip, plan, input.amount, input);
     return 'Changed the daily spend';
   }),
   'plan.set_times': action({
@@ -284,7 +273,7 @@ export const draftActions: Record<string, DraftAction> = {
   }),
 
   'activity.add': action({
-    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
+    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     checkDay(input.day, stop.nights);
@@ -292,12 +281,12 @@ export const draftActions: Record<string, DraftAction> = {
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     changeFigure(ctx, item, 'days', input.days, input);
-    setPrice(ctx, trip, item, input);
+    setActivityPrice(ctx, trip, item, input);
     (stop.activities ??= []).push(item);
     return `Added ${input.name} at ${nameOf(trip, stop.place)}`;
   }),
   'activity.update': action({
-    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
+    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...activityPriceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
@@ -309,7 +298,7 @@ export const draftActions: Record<string, DraftAction> = {
     if (input.days !== undefined) {
       changeFigure(ctx, item, 'days', input.days, input);
     }
-    setPrice(ctx, trip, item, input);
+    setActivityPrice(ctx, trip, item, input);
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     return `Changed ${item.name} at ${nameOf(trip, stop.place)}`;
@@ -337,8 +326,9 @@ export const revision = z.number().int().min(0).describe('The state of the draft
 export const latest = (option: Option): Version | undefined => option.versions.at(-1);
 
 export function planOf(version: Version): Plan {
-  const { daily_spend_per_person, daily_spend_provenance, leave_home_at, get_home_at, tickets, cost_items, stops, legs } = clone(version);
-  return { daily_spend_per_person, ...(daily_spend_provenance ? { daily_spend_provenance } : {}), ...(leave_home_at ? { leave_home_at } : {}), ...(get_home_at ? { get_home_at } : {}), tickets, cost_items, stops, legs };
+  const plan = clone(version) as Plan & Partial<Version>;
+  for (const key of ['number', 'reason', 'saved_on', 'saved_rates'] as const) delete plan[key];
+  return plan;
 }
 
 /** A new draft of a saved version. A leg stays linked to its option only while they still match. */
@@ -386,7 +376,10 @@ export const controlActions: Record<string, ControlAction> = {
     const draft = option.draft ?? fail('There are no changes to save');
     const broken = brokenTickets(trip.home, draft.plan);
     if (broken.length) fail(`${broken[0].name} no longer matches its legs. Mark its legs again or remove it.`);
-    const saved = (number: number): Version => ({ number, reason: input.reason?.trim() || null, saved_on: ctx.now.toISOString().slice(0, 10), ...clone(draft.plan) });
+    const { rates } = summarise({ ...trip, rates: ratesTo(trip.currency, ctx.rates) }, draft.plan);
+    const saved = (number: number): Version => ({
+      number, reason: input.reason?.trim() || null, saved_on: ctx.now.toISOString().slice(0, 10), ...(rates ? { saved_rates: rates } : {}), ...clone(draft.plan),
+    });
     if (input.kind === 'iteration') {
       option.versions.push(saved(option.versions.length + 1));
       if (input.name) option.name = input.name;

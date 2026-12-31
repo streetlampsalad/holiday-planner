@@ -2,6 +2,8 @@
 // Each test gets its own server and empty database, and no request may leave the app (MAP-8).
 import { expect, test as base, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,16 +21,24 @@ export interface TestApp {
 
 let nextPort = 8300;
 
-export const test = base.extend<{ basemap: string; presentBind: string; app: TestApp; outside: string[] }>({
+export const test = base.extend<{ basemap: string; rates: 'first' | 'second' | null; presentBind: string; app: TestApp; outside: string[] }>({
   basemap: 'outline',
+  /** Which made-up exchange rates the app gets when it starts. Without them its source does not answer. */
+  rates: null,
   presentBind: '',
-  app: async ({ basemap, presentBind }, use) => {
+  app: async ({ basemap, rates, presentBind }, use) => {
+    const answer = rates && fixture('three-countries.rates.json')[rates];
+    const source = createServer((_req, res) => {
+      res.statusCode = answer ? 200 : 503;
+      res.end(JSON.stringify(answer));
+    });
+    await new Promise<void>((done) => source.listen(0, '127.0.0.1', done));
     const dir = mkdtempSync(join(tmpdir(), 'hp-browser-'));
     const port = (nextPort += 1) + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 100;
     const url = `http://127.0.0.1:${port}`;
     const presentPort = port + 500;
     const server: ChildProcess = spawn(process.execPath, ['src/server/main.ts'], {
-      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind },
+      env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, RATES_URL: `http://127.0.0.1:${(source.address() as AddressInfo).port}/rates`, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     await expect.poll(async () => fetch(`${url}/api/health`).then((r) => r.status, () => 0)).toBe(200);
@@ -46,6 +56,7 @@ export const test = base.extend<{ basemap: string; presentBind: string; app: Tes
       load: async (file) => (await post('trip.create', { data: typeof file === 'string' ? fixture(file) : file })).trip,
     });
     server.kill();
+    source.close();
     rmSync(dir, { recursive: true, force: true });
   },
   outside: [async ({ page, app }, use) => {
