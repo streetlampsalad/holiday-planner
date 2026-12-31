@@ -1,0 +1,22 @@
+{
+ "places": {
+  "Krakow": {"one_meal": 150, "eat_out": 230, "splurge": 340, "all_inclusive": 35, "nightly_rate": 310, "rate_currency": "AUD"},
+  "Salzburg": {"one_meal": 175, "eat_out": 275, "splurge": 425, "all_inclusive": 40, "nightly_rate": 380, "rate_currency": "AUD"},
+  "Rhodes": {"one_meal": 150, "eat_out": 230, "splurge": 340, "all_inclusive": 35, "nightly_rate": 310, "rate_currency": "AUD"},
+  "Male": {"one_meal": 120, "eat_out": 185, "splurge": 275, "all_inclusive": 35, "nightly_rate": 240, "rate_currency": "AUD"},
+  "Singapore": {"one_meal": 205, "eat_out": 325, "splurge": 475, "all_inclusive": 45, "nightly_rate": 900, "rate_currency": "AUD"},
+  "Cairns": {"one_meal": 110, "eat_out": 170, "splurge": 170, "all_inclusive": 25, "nightly_rate": 230, "rate_currency": "AUD"},
+  "Banff": {"one_meal": 175, "eat_out": 275, "splurge": 425, "all_inclusive": 40, "nightly_rate": 380, "rate_currency": "AUD"},
+  "Oahu": {"one_meal": 205, "eat_out": 325, "splurge": 475, "all_inclusive": 45, "nightly_rate": 450, "rate_currency": "AUD"},
+  "Anaheim": {"one_meal": 195, "eat_out": 305, "splurge": 450, "all_inclusive": 45, "nightly_rate": 230, "rate_currency": "USD"},
+  "Dallas": {"one_meal": 185, "eat_out": 290, "splurge": 420, "all_inclusive": 45, "nightly_rate": 210, "rate_currency": "USD"},
+  "Garden City, Kansas": {"one_meal": 165, "eat_out": 250, "splurge": 365, "all_inclusive": 45, "nightly_rate": 130, "rate_currency": "USD"}
+ },
+ "journeys": {
+  "Melbourne to Amsterdam": 1160,
+  "Florence to Athens by train and plane": 350,
+  "A bus of 200 km": 20,
+  "A drive of 420 km": 60,
+  "A boat of 90 km": 60
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "places": [
+  {"name": "Krakow", "lat": 50.06, "lon": 19.94, "country": "PL", "group": 4, "travellers": 2},
+  {"name": "Salzburg", "lat": 47.8, "lon": 13.04, "country": "AT", "group": 5, "travellers": 2},
+  {"name": "Rhodes", "lat": 36.43, "lon": 28.22, "country": "GR", "group": 4, "travellers": 2},
+  {"name": "Male", "lat": 4.17, "lon": 73.51, "country": "MV", "group": 3, "travellers": 2},
+  {"name": "Singapore", "lat": 1.29, "lon": 103.85, "country": "SG", "group": 6, "travellers": 3},
+  {"name": "Cairns", "lat": -16.92, "lon": 145.77, "country": "AU", "group": "AU", "travellers": 2},
+  {"name": "Banff", "lat": 51.18, "lon": -115.57, "country": "CA", "group": 5, "travellers": 2},
+  {"name": "Oahu", "lat": 21.28, "lon": -157.83, "country": "US", "group": 6, "travellers": 2},
+  {"name": "Anaheim", "lat": 33.81, "lon": -117.92, "country": "US", "group": 6, "travellers": 2, "us_city": {"meals": 86, "hotel": 199}},
+  {"name": "Dallas", "lat": 32.78, "lon": -96.81, "country": "US", "group": 6, "travellers": 2, "us_city": {"meals": 80, "hotel": 184}},
+  {"name": "Garden City, Kansas", "lat": 37.97, "lon": -100.87, "country": "US", "group": 6, "travellers": 2, "us_city": {"meals": 68, "hotel": 113}}
+ ],
+ "journeys": [
+  {"name": "Melbourne to Amsterdam", "segments": [{"mode": "flight", "km": 16551}]},
+  {"name": "Florence to Athens by train and plane", "segments": [{"mode": "train", "km": 71}, {"mode": "flight", "km": 1290}]},
+  {"name": "A bus of 200 km", "segments": [{"mode": "bus", "km": 200}]},
+  {"name": "A drive of 420 km", "segments": [{"mode": "car", "km": 420}]},
+  {"name": "A boat of 90 km", "segments": [{"mode": "boat", "km": 90}]}
+ ]
+}
