@@ -11,7 +11,8 @@ import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
 import { changePresentCode, presentCode, tvCode } from './present-app.ts';
 import { priced, pricedTrip, readBody, send, sendPicture, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
-import { createCaster, type Screens } from './caster.ts';
+import { createCaster, LAST as CAST_USED, type Screens } from './caster.ts';
+import { createVideos, type MakeVideo } from './videos.ts';
 import { cast, createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
 import { keepRates, type RateSource } from './rates.ts';
@@ -33,6 +34,8 @@ export interface Settings {
   screens?: Screens;
   /** How long the TV page waits for a press before going black (SHOW-20). */
   restMs?: number;
+  /** What makes the 4K videos, and where they are kept (SHOW-20). Without it the TV draws the page. */
+  videos?: { record: MakeVideo; dir: string; appUrl: string; build: string };
   /** How the lookups ask their sources; tests give their own. */
   net?: Net;
   /** Where photos are looked up. Null when that is turned off (PIC-6). */
@@ -45,7 +48,26 @@ export function createApp(store: Store, settings: Settings) {
   const listeners = new Set<ServerResponse>();
   const getTrip = (id: string) => pricedTrip(store, id);
 
-  const shows = createShows(settings.restMs, () => void caster.stop());
+  const address = (key: string) => `/api/videos/${key}.mp4`;
+  const videos = settings.videos && createVideos(store, {
+    dir: settings.videos.dir,
+    record: settings.videos.record,
+    build: settings.videos.build,
+    pageFor: (choice) => `${settings.videos!.appUrl}/record?code=${presentCode(store)}#${choice.version}?${[...choice.others.map((id) => `with=${encodeURIComponent(id)}`), ...(choice.costs ? [] : ['costs=off'])].join('&')}`,
+    ready: () => shows.refresh(),
+  });
+  const shows = createShows(settings.restMs, () => void caster.stop(), (show) => {
+    if (!videos) return {};
+    try {
+      videos.want(show, show.screen);
+      const { video, next } = videos.keysFor(show);
+      return { ...(video ? { video: address(video) } : { live: true }), ...(next ? { next: address(next) } : {}) };
+    } catch (error) {
+      // What was up may have been deleted since.
+      if (error instanceof ActionError) return {};
+      throw error;
+    }
+  });
   const announce = (trip: string | null | undefined) => {
     shows.touch();
     for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip })}\n\n`);
@@ -93,7 +115,11 @@ export function createApp(store: Store, settings: Settings) {
       const request = { actor, request_id, conversation, replace_typed: body.replace_typed === true } as const;
       if (second === 'place.set_photo' || second === 'activity.set_photo') input = await photoInput(store, second, input as Record<string, unknown>, source);
       if (isLookup(second)) return changed(res, await runLookup(store, second, input, request, settings.net));
-      return changed(res, { ...runAction(store, second, input, request), ...extra });
+      const result = runAction(store, second, input, request);
+      changed(res, { ...result, ...extra });
+      // A saved version has its videos made at once, where a TV has been cast to (SHOW-20).
+      if (second === 'draft.save' && videos && store.setting(CAST_USED)) videos.want({ version: `${result.trip}.${String(result.option)}.${String(result.version)}`, others: [], costs: true });
+      return;
     }
     // The person putting back something an assistant removed or replaced (AI-11).
     if (req.method === 'POST' && first === 'removed' && second) {
@@ -213,7 +239,8 @@ export function createApp(store: Store, settings: Settings) {
     photos?.stop();
     listeners.forEach((l) => l.end());
     shows.disconnect();
+    videos?.stop();
     void caster.stop();
   });
-  return Object.assign(server, { announce, shows, caster });
+  return Object.assign(server, { announce, shows, caster, videos });
 }

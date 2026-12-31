@@ -14,6 +14,7 @@ services:
     environment:
       BASEMAP_STYLE_URL: ${BASEMAP_STYLE_URL:-}
       READER_URL: http://reader:8090
+      RECORDER_URL: http://recorder:8091
       PHOTO_LOOKUP: ${PHOTO_LOOKUP:-}
       PHOTO_CONTACT: ${PHOTO_CONTACT:-}
       PRESENT_BIND: ${PRESENT_BIND:-}
@@ -36,6 +37,20 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
+
+  # Makes the 4K videos of a presentation (specs/0009, SHOW-20). Like the reader it has no volume and
+  # no published port: the app gives it a page to film and gets the video back.
+  recorder:
+    build:
+      context: .
+      target: recorder
+    pull_policy: build
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8091/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
       start_period: 10s
       start_interval: 1s

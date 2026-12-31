@@ -10,8 +10,8 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
-      // The app, and the page other devices open on the presenting port.
-      input: ['index.html', 'present.html'].map((page) => fileURLToPath(new URL(`./src/web/${page}`, import.meta.url))),
+      // The app, the page other devices open on the presenting port, and the page videos are made from.
+      input: ['index.html', 'present.html', 'record.html'].map((page) => fileURLToPath(new URL(`./src/web/${page}`, import.meta.url))),
     },
   },
   // The design system sits beside the app.

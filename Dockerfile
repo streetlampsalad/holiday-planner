@@ -33,8 +33,23 @@ USER pwuser
 EXPOSE 8090
 CMD ["node", "src/reader/main.ts"]
 
+# A browser and ffmpeg, which make the 4K videos of a presentation and, in verify, check them.
 # The same Playwright version as app/package.json.
-FROM mcr.microsoft.com/playwright:v1.63.0-noble AS verify
+FROM mcr.microsoft.com/playwright:v1.63.0-noble AS filming
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
+# Makes the videos, with nothing of the app's data.
+FROM filming AS recorder
+ENV NODE_ENV=production
+WORKDIR /repo/app
+COPY app/package.json app/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY app/src/recorder ./src/recorder
+USER pwuser
+EXPOSE 8091
+CMD ["node", "src/recorder/main.ts"]
+
+FROM filming AS verify
 WORKDIR /repo/app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci

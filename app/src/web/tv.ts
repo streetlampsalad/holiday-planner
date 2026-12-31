@@ -12,6 +12,7 @@ import '../../../design-system/components.css';
 import '../../../design-system/icons.css';
 import '../../../design-system/story.css';
 import './tv.css';
+import { createPlayer } from './tv-video.ts';
 import type { Outline } from '../present/map.ts';
 import { createPresentation, type Presentation } from '../present/render.ts';
 import type { ShowState } from '../server/show.ts';
@@ -24,6 +25,7 @@ let shown = '';
 let revision = -1;
 let finished = 0;
 let outline: Outline | null = null;
+const player = createPlayer(root);
 
 function get<T>(path: string): Promise<T> {
   return fetch(path).then((res) => {
@@ -36,6 +38,7 @@ function say(words: string) {
   if (presentation) presentation.destroy();
   presentation = null;
   shown = '';
+  player.stop();
   root.textContent = '';
   const line = document.createElement('p');
   line.className = 'tv__message';
@@ -63,6 +66,7 @@ async function follow(state: ShowState) {
       presentation.update(story);
     } else {
       if (presentation) presentation.destroy();
+      player.stop();
       root.textContent = '';
       const trip = show.version.split('.')[0];
       presentation = createPresentation(root, story, {
@@ -76,8 +80,13 @@ async function follow(state: ShowState) {
   }
   const at = presentation!.position();
   if (at.screen !== show.screen || (at.steps > 0 && at.step !== show.step)) presentation!.goTo(show.screen, show.step);
-  else if ((show.finish ?? 0) > finished) presentation!.finish();
+  else if ((show.finish ?? 0) > finished) {
+    presentation!.finish();
+    player.finish();
+  }
   finished = show.finish ?? 0;
+  const now = presentation!.position();
+  player.follow(state, now.screen, now.steps > 0 ? now.step : 0);
 }
 
 say('Waiting for your phone…');
