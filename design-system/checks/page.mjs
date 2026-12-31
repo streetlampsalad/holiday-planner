@@ -11,13 +11,14 @@ const inventory = readFileSync(new URL('SPEC.md', root), 'utf8').split('## Eleme
   .match(/`([\w-]+)`/g).map((s) => s.slice(1, -1));
 const viewports = [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
 const accents = ['', 'ocean', 'pine'];
-const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [] };
+const failures = { 'DS-8': [], 'DS-9': [], 'DS-10': [], 'DS-11': [], 'DS-12': [], 'DS-16': [] };
 const titles = {
   'DS-8': 'every element is rendered',
   'DS-9': 'page loads cleanly at both sizes',
   'DS-10': 'no axe-core violations',
   'DS-11': 'keyboard focus is visible',
   'DS-12': 'controls are at least 32 by 32 px',
+  'DS-16': 'map stop labels are place names only',
 };
 const screenshots = process.argv.includes('--screenshots');
 
@@ -54,6 +55,12 @@ try {
     for (const name of inventory) {
       if (!(await page.locator(`[data-element="${name}"]`).first().isVisible())) failures['DS-8'].push(`${size}: ${name} is not visible`);
     }
+
+    // DS-16
+    const names = await page.locator('.hp-stop__name').allTextContents();
+    const labels = await page.locator('[data-element="map-pin"] .hp-map-label__name').allTextContents();
+    if (labels.length !== names.length) failures['DS-16'].push(`${size}: ${labels.length} map labels for ${names.length} stops`);
+    failures['DS-16'].push(...labels.filter((label) => !names.includes(label)).map((label) => `${size}: "${label}" is more than a place name`));
 
     if (screenshots) {
       mkdirSync(new URL('checks/screenshots/', root), { recursive: true });

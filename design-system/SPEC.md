@@ -48,6 +48,7 @@ dark mode, phone layouts.
 | DS-13 | No colour value is written outside the token files, in this folder or in any app source folder given to the check. | S |
 | DS-14 | All checks run in Docker with one command. | H |
 | DS-15 | The user has looked at `reference.html` and accepted the direction. | H |
+| DS-16 | A stop's label on the map is the place name only. Nights are shown in the stop list. | P |
 
 ## Element inventory
 

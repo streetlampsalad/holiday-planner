@@ -18,6 +18,7 @@ The one reference for how the app looks and feels. Open `reference.html` in a br
 3. Use role tokens such as `--color-surface-raised`, never the raw palette.
 4. One primary button per view.
 5. Write "1 night", "2 nights". Keep labels short and in sentence case.
+6. A stop's label on the map is its name only. Nights belong in the stop list.
 
 ## Files
 

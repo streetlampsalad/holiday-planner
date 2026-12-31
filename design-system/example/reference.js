@@ -93,7 +93,7 @@
     `<span class="at hp-map-label__name hp-caption" style="${at([t.to[0] - 30, t.to[1]])}">${t.name}</span>`).join('');
   const pins = STOPS.map((s, i) => `
     <span class="hp-map-label${s.left ? ' hp-map-label--left' : ''}" style="${at(points[s.id])}" data-element="map-pin">
-      <span class="hp-pin">${i + 1}</span><span class="hp-map-label__name">${s.name} ${s.nights}n</span>
+      <span class="hp-pin">${i + 1}</span><span class="hp-map-label__name">${s.name}</span>
     </span>`).join('');
   const legend = `<ul class="hp-legend ref-map__legend" data-element="map-legend">${Object.entries(MODES).map(([mode, m]) =>
     `<li class="hp-mode--${mode}">${swatch(mode)}${icon(m.icon, true)}${m.name}</li>`).join('')}</ul>`;
