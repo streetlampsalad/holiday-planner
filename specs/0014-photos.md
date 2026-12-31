@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: PIC-9
+
 ## Goal
 
 A plan can be recognised by scrolling through it: Toronto looks like Toronto, and the Raptors game
@@ -141,6 +143,14 @@ found and searched-for photos, from Wikimedia's ready sizes:
   copy while the others are missing.
 - **Accept:** after export and import, the larger copies are fetched again.
 - **Accept (person):** the owner says the photos look sharp on their TV.
+
+### PIC-9 A photo for a journey highlight [Proposed]
+
+A journey highlight ([LIST-10](0008-activities.md)) has a photo like an activity does, found, changed
+and kept in the same ways (PIC-2 to PIC-7). It goes with its name and the place the journey ends.
+
+- **Accept:** with a stand-in source, naming a leg's highlight finds it a photo, which its highlight
+  screen shows, and the user can change it from the leg.
 
 ## Not included
 

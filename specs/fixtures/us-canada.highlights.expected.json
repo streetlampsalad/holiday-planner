@@ -1,0 +1,51 @@
+{
+ "mark": [
+  "stop Los Angeles",
+  "stop Anaheim", "highlight Disneyland",
+  "stop Montreal",
+  "stop Toronto", "highlight Niagara Falls",
+  "stop Banff",
+  "journey Rocky Mountaineer: Banff to Vancouver",
+  "stop Kamloops",
+  "stop Vancouver",
+  "stop Kauai",
+  "stop Oahu", "highlight Waikiki Beach",
+  "all: Disneyland, Niagara Falls, Rocky Mountaineer, Waikiki Beach"
+ ],
+ "passing through": [
+  "stop Los Angeles",
+  "stop Anaheim", "highlight Disneyland",
+  "stop Montreal",
+  "stop Toronto", "highlight Niagara Falls",
+  "stop Banff",
+  "journey Rocky Mountaineer: Banff to Vancouver",
+  "highlight Secwepemc Museum",
+  "stop Vancouver",
+  "stop Kauai",
+  "stop Oahu", "highlight Waikiki Beach",
+  "all: Disneyland, Niagara Falls, Rocky Mountaineer, Secwepemc Museum, Waikiki Beach"
+ ],
+ "a different way": [
+  "stop Los Angeles",
+  "stop Anaheim", "highlight Disneyland",
+  "stop Montreal",
+  "stop Toronto", "highlight Niagara Falls",
+  "stop Banff",
+  "highlight Secwepemc Museum",
+  "journey Rocky Mountaineer: Kamloops to Vancouver",
+  "stop Vancouver",
+  "stop Kauai",
+  "stop Oahu", "highlight Waikiki Beach",
+  "all: Disneyland, Niagara Falls, Secwepemc Museum, Rocky Mountaineer, Waikiki Beach"
+ ],
+ "unmarked": [
+  "stop Los Angeles",
+  "stop Anaheim",
+  "stop Montreal",
+  "stop Toronto",
+  "stop Banff",
+  "stop Vancouver",
+  "stop Kauai",
+  "stop Oahu", "highlight Waikiki Beach"
+ ]
+}

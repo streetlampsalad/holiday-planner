@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: LIST-10
+
 ## Goal
 
 Keep a loose list of things to do at each stop, each taking some time, so it is easy to see whether
@@ -13,6 +15,8 @@ day-by-day itinerary: most days stay empty, and nothing has to be given a day.
 | Term | Meaning |
 | --- | --- |
 | **Activity** | Something to do at a stop, such as a theme park, with the time it needs and an optional price |
+| **Highlight** | An activity, or a journey, the travellers are most looking forward to, shown off when presenting |
+| **Journey highlight** | A name on a leg, for a journey that is an experience of its own, such as the Rocky Mountaineer |
 | **Time needed** | In days, in halves: 0, 0.5, 1, 1.5 and so on. 0 is for reference only |
 | **Planned days** | The sum of the time needed by a stop's activities, with or without a day |
 | **Free days** | The stop's nights minus its planned days. Below zero the stop is **over** |
@@ -131,6 +135,28 @@ Compare shows each activity's cost beside it and highlights one whose cost diffe
 - **Accept:** a negative price is refused.
 - **Accept:** an assistant price with no link marks the totals that use it, and changing it by hand
   removes the mark.
+
+### LIST-10 Mark the highlights [Decided]
+
+The owner asked on 31 December 2026 for the big things of each trip, such as Disneyland, Niagara Falls,
+a Cowboys game or the Rocky Mountaineer from Banff to Vancouver, to be marked, so that presenting can
+make much of them ([SHOW-21](0009-presenting.md#show-21-a-screen-for-each-highlight-decided)).
+
+- Any activity can be marked as a highlight, and unmarked, with one press on its row. It changes
+  nothing else about it: not its time, day or price.
+- A leg can be given a journey highlight, a name such as "Rocky Mountaineer". Neighbouring legs with
+  the same name are one journey, such as one that stops overnight on the way.
+- A journey highlight stays with its leg while the leg goes the same way. Choosing a different way to
+  travel it, clearing it, or a change of places that gives a new leg takes the name off. A leg with no
+  way chosen yet keeps its name when one is chosen.
+- Marking is a change to a draft, so it is kept in versions and options, undone, and exported like the
+  rest of the plan.
+
+- **Accept:** the steps in [us-canada.highlights.json](fixtures/us-canada.highlights.json) give the
+  highlights in [us-canada.highlights.expected.json](fixtures/us-canada.highlights.expected.json), as
+  the person and as the assistant, and leave totals, dates and travel time unchanged.
+- **Accept:** a browser test marks an activity and a journey as highlights by hand, sees both marked,
+  and takes them off.
 
 ## Screens
 

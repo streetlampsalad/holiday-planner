@@ -214,6 +214,69 @@ def check_fixtures():
     return trips
 
 
+def highlight_screens(trip, plan):
+    """The stop and highlight screens in travel order (0009 SHOW-21 and SHOW-22)."""
+    names = {p["id"]: p["name"] for p in trip["places"]}
+    pairs = chain(trip, plan)
+    journeys = []  # [name, first leg, last leg]
+    for i, leg in enumerate(plan["legs"]):
+        name = leg.get("highlight")
+        if name and journeys and journeys[-1][0] == name and journeys[-1][2] == i - 1:
+            journeys[-1][2] = i
+        elif name:
+            journeys.append([name, i, i])
+    screens, found, waiting = [], [], []
+    for i, stop in enumerate(plan["stops"]):
+        for name, first, last in journeys:
+            if first == i:
+                waiting.append(f"journey {name}: {names[pairs[first][0]]} to {names[pairs[last][1]]}")
+                found.append(name)
+        marked = sorted((a for a in stop.get("activities", []) if a.get("highlight")), key=lambda a: (a.get("day") is None, a.get("day") or 0))
+        found += [a["name"] for a in marked]
+        own = [f"highlight {a['name']}" for a in marked]
+        if stop["nights"]:
+            screens += [*waiting, f"stop {names[stop['place']]}", *own]
+            waiting = []
+        else:
+            waiting += own
+    for name, first, last in journeys:
+        if first == len(plan["stops"]):
+            waiting.append(f"journey {name}: {names[pairs[first][0]]} to {names[pairs[last][1]]}")
+            found.append(name)
+    screens += waiting
+    if len(found) > 1:
+        screens.append("all: " + ", ".join(found[:8]))
+    return screens
+
+
+def check_highlights(trip):
+    """The highlight steps give the screens in the expected file."""
+    version = trip["options"][0]["versions"][-1]
+    plan = json.loads(json.dumps(version))
+    script = json.loads((FIXTURES / "us-canada.highlights.json").read_text(encoding="utf-8"))
+    expected = json.loads((FIXTURES / "us-canada.highlights.expected.json").read_text(encoding="utf-8"))
+    for step in script:
+        for a in step["actions"]:
+            name = a["action"]
+            stop = plan["stops"][a["stop"] - 1] if "stop" in a else None
+            if name == "activity.add":
+                stop.setdefault("activities", []).append({k: a[k] for k in ("name", "day", "highlight") if k in a})
+            elif name == "activity.update":
+                stop["activities"][a["activity"] - 1]["highlight"] = a["highlight"]
+            elif name == "activity.remove":
+                del stop["activities"][a["activity"] - 1]
+            elif name == "stop.update":
+                stop["nights"] = a["nights"]
+            elif name == "leg.update":
+                plan["legs"][a["leg"] - 1]["highlight"] = a["highlight"]
+            elif name == "leg.choose_transport":
+                plan["legs"][a["leg"] - 1].pop("highlight", None)
+            else:
+                check(False, f"highlights script: unknown action {name}")
+        actual = highlight_screens(trip, plan)
+        check(actual == expected.get(step["step"]), f"highlights {step['step']}: got {json.dumps(actual)}")
+
+
 def time_split(version, leave=None, home=None):
     """Travelling, awake in places and asleep (0015)."""
     travel = sum(leg["duration_minutes"] or 0 for leg in version["legs"])
@@ -650,6 +713,7 @@ europe = trips["europe-2026"]
 check_examples(europe)
 check_actions(europe)
 check_time(europe)
+check_highlights(trips["us-canada"])
 check_share_page()
 check_activities(trips["us-canada"], europe)
 check_activity_prices(trips["us-canada"], europe)

@@ -55,6 +55,7 @@ dark mode, phone layouts.
 | DS-18 | Every type style uses the bundled family, none is smaller than 12 px, `text.body` is at least 15 px, and the bundled font files have the optical size axis. | S |
 | DS-19 | An icon button has no border or fill until pointed at. | P |
 | DS-20 | A photo and the placeholder that stands in for it are the same size, and a photo fills its frame without being stretched. | P |
+| DS-21 | A highlight is marked by a star icon and words or an accessible name, never by colour alone. On a presentation its screen (`story-highlight`) lets the photo fill the screen, with its words on a solid card, not on the picture itself. | P |
 
 ## Typography
 
