@@ -177,6 +177,18 @@ docker compose run --rm --build --service-ports -e TV_NAME="Shield" cast4k
 Walk up to the TV. Stripes in the first two boxes mean every 4K pixel is drawn, and three flat grey
 boxes mean it is not. A device that cannot play 4K gets a 1080p copy, and the command says so.
 
+### Moving between 4K screens
+
+This test casts four 4K screens and lets you move between them from your phone, two ways, to see
+which feels right before presenting in 4K is built:
+
+```powershell
+docker compose run --rm --build --service-ports -e TV_NAME="shield" cast4k-switch
+```
+
+Scan the code it prints with your phone, on the same Wi-Fi. Press Next and Back, then switch to the
+other way. The command prints how long each move took. Press Ctrl+C when you are done.
+
 ## How changes are checked
 
 Run `bash ci/run.sh` before opening a pull request. It needs git, bash, Python 3 and Docker.

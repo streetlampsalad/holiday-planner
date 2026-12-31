@@ -8,6 +8,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DASHCAST, MEDIA_RECEIVER } from '../../src/cast/device.ts';
 import { isHomeAddress, neighbours } from '../../src/cast/find.ts';
 import { runCastTest, type CastTest } from '../../src/cast/run.ts';
+import { runSwitchTest, SCREENS } from '../../src/cast/switch.ts';
 import { runVideoTest, type VideoTest } from '../../src/cast/video.ts';
 
 let keys: { key: Buffer; cert: Buffer };
@@ -27,13 +28,17 @@ interface Behaviour {
   reports?: number;
   /** A device that cannot play 4K. */
   refuse4k?: boolean;
+  /** A player that stays where it is when told to jump. */
+  stuck?: boolean;
 }
 
 /** A stand-in Cast device: it records what it is asked, and loads the page as a TV would. */
-async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = false }: Behaviour = {}) {
+async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = false, stuck = false }: Behaviour = {}) {
   const asked: { namespace: string; type?: string; url?: string; force?: boolean; appId?: string; repeatMode?: string; items?: { media: { contentId: string; contentType: string } }[] }[] = [];
   const pieces: { status: number; range: string | null }[] = [];
   let showing = 0;
+  let current = 0;
+  const lines = new AbortController();
   const server = new Server(keys);
   stands.push(server);
   let timer: NodeJS.Timeout | undefined;
@@ -47,7 +52,16 @@ async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = fa
       reply({ type: 'RECEIVER_STATUS', requestId: message.requestId, status: { applications: [{ appId: message.appId, sessionId: 's1', transportId: 'web-1', namespaces: [{ name: message.appId === MEDIA_RECEIVER.appId ? MEDIA_RECEIVER.namespace : DASHCAST.namespace }] }] } });
     }
     const playing = () => reply({ type: 'MEDIA_STATUS', requestId: message.requestId, status: showing ? [{ playerState: 'PLAYING', videoInfo: { width: showing, height: (showing * 9) / 16 } }] : [] });
-    if (message.type === 'GET_STATUS') playing();
+    const queued = () => reply({ type: 'MEDIA_STATUS', requestId: message.requestId, status: current ? [{ mediaSessionId: 7, playerState: 'PLAYING', currentItemId: current }] : [] });
+    if (message.type === 'GET_STATUS') (current ? queued : playing)();
+    if (message.type === 'QUEUE_UPDATE') {
+      if (!stuck) current += message.jump;
+      queued();
+    }
+    if (message.type === 'QUEUE_LOAD' && message.items.length > 1) {
+      current = message.startIndex + 1;
+      return queued();
+    }
     if (message.type === 'QUEUE_LOAD') {
       const url = new URL(message.items[0].media.contentId);
       url.hostname = '127.0.0.1';
@@ -61,7 +75,17 @@ async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = fa
       });
     }
     if (message.type === 'STOP') clearInterval(timer);
-    if (namespace === DASHCAST.namespace && !timer) {
+    // The switching test's TV page: it waits to be told a screen, and says when it shows.
+    if (namespace === DASHCAST.namespace && message.url.endsWith('/tv')) {
+      const base = String(message.url).replace('192.168.1.20', '127.0.0.1').replace(/\/tv$/, '');
+      void fetch(`${base}/events`, { signal: lines.signal }).then(async (events) => {
+        const reader = events.body!.getReader();
+        for (let line = await reader.read(); !line.done; line = await reader.read()) {
+          const want = JSON.parse(Buffer.from(line.value).toString().slice('data: '.length));
+          await fetch(`${base}/shown`, { method: 'POST', body: JSON.stringify({ seq: want.seq, width: 3840, height: 2160 }) });
+        }
+      }).catch(() => {});
+    } else if (namespace === DASHCAST.namespace && !timer) {
       const url = new URL(message.url);
       url.hostname = '127.0.0.1';
       let left = reports;
@@ -78,7 +102,7 @@ async function standIn({ refuseLaunch = false, reports = Infinity, refuse4k = fa
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.server.address() as { port: number }).port;
-  return { port, asked, pieces };
+  return { port, asked, pieces, lines };
 }
 
 async function run(options: Partial<CastTest> & { castPort: number }) {
@@ -130,6 +154,54 @@ test('SHOW-16: a device that refuses 4K gets the 1080p copy, and the command say
   expect(output).toContain('would not play the 4K video (3840 x 2160) (LOAD_FAILED)');
   expect(output).toContain('Playing the 1080p copy (1920 x 1080).');
   expect(passed).toBe(true);
+});
+
+/** Runs the switching test, and presses the phone's buttons once it shows the link. */
+async function runSwitch(options: { castPort: number; playMs?: number }, presses: (phone: (path: string, body?: object) => Promise<Record<string, unknown>>) => Promise<void>) {
+  const lines: string[] = [];
+  const stop = new AbortController();
+  let linked: (url: string) => void;
+  const link = new Promise<string>((resolve) => { linked = resolve; });
+  const done = runSwitchTest({
+    ownAddress: '192.168.1.20', tvAddress: '127.0.0.1', port: 0, connectMs: 500, playMs: 1500, stop: stop.signal,
+    log: (line) => {
+      lines.push(line);
+      const url = /open (http\S+)/.exec(line)?.[1];
+      if (url) linked(url.replace('192.168.1.20', '127.0.0.1'));
+    },
+    ...options,
+  });
+  const url = await link;
+  await presses(async (path, body) => (await fetch(`${url}${path}`, body ? { method: 'POST', body: JSON.stringify(body) } : {})).json());
+  stop.abort();
+  return { passed: await done, output: lines.join('\n') };
+}
+
+test('SHOW-17: "Next" on the phone brings up the second screen both ways, and each is timed', async () => {
+  const stand = await standIn();
+  const { passed, output } = await runSwitch({ castPort: stand.port }, async (phone) => {
+    expect(await phone('/state')).toMatchObject({ way: 1, screen: 1, screens: SCREENS, busy: false });
+    expect(await phone('/move', { by: 1 })).toMatchObject({ way: 1, screen: 2, took: expect.any(String) });
+    expect(await phone('/move', { by: -1 })).toMatchObject({ screen: 1 });
+    expect(await phone('/way', { way: 2 })).toMatchObject({ way: 2, screen: 1, busy: false });
+    expect(await phone('/move', { by: 1 })).toMatchObject({ way: 2, screen: 2 });
+  });
+  stand.lines.abort();
+  expect(passed).toBe(true);
+  expect(output).toMatch(/Way 1 \(the built-in player\): screen 2 showed \d+\.\d s after the press\./);
+  expect(output).toMatch(/Way 2 \(the app's own page\): screen 2 showed \d+\.\d s after the press \(the video is 3840 x 2160\)\./);
+  expect(output).toContain('Way 1 (the built-in player): 2 moves,');
+  expect(output).toContain('Way 2 (the app\'s own page): 1 moves,');
+  expect(stand.asked.filter((m) => m.type === 'LAUNCH').map((m) => m.appId)).toEqual([MEDIA_RECEIVER.appId, DASHCAST.appId]);
+});
+
+test('SHOW-17: a player that will not jump has the screen loaded again, and it says so', async () => {
+  const stand = await standIn({ stuck: true });
+  const { output } = await runSwitch({ castPort: stand.port, playMs: 600 }, async (phone) => {
+    expect(await phone('/move', { by: 1 })).toMatchObject({ screen: 2, busy: false });
+  });
+  expect(output).toContain('did not move to screen 2. Loading it instead.');
+  expect(stand.asked.filter((m) => m.type === 'QUEUE_LOAD')).toHaveLength(2);
 });
 
 test('SHOW-14: TV_NAME casts to the one device of that name', async () => {
