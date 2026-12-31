@@ -41,6 +41,42 @@ function setSplit(trip: Trip, target: { split_percent?: number[] }, split: numbe
 function checkDay(day: number | null | undefined, nights: number) {
   if (day && !dayInStay(day, nights)) fail(`Day ${day} is outside this stay, which has days 1 to ${nights + 1}`);
 }
+const priceShape = {
+  price: s.money.nullable().optional(),
+  per_person: z.boolean().optional(),
+  currency: s.currency.optional(),
+  rate_to_trip_currency: s.rate.optional(),
+  split_percent: s.split.nullable().optional(),
+};
+type PriceInput = z.infer<z.ZodObject<typeof priceShape>> & { source?: string; checked_on?: string };
+
+/** An activity's optional price (LIST-9). A price of null takes it off, with all that goes with it. */
+function setPrice(ctx: Ctx, trip: Trip, item: Activity, input: PriceInput) {
+  const details = [input.per_person, input.currency, input.rate_to_trip_currency, input.split_percent].some((v) => v !== undefined && v !== null);
+  if (input.price === null) {
+    delete item.price;
+    delete item.per_person;
+    delete item.currency;
+    delete item.rate_to_trip_currency;
+    delete item.split_percent;
+    setFigure(ctx, item, 'price', null);
+    return;
+  }
+  if (input.price === undefined && item.price === undefined) {
+    if (details) fail('Give the price first');
+    return;
+  }
+  if (input.price !== undefined) item.price = input.price;
+  item.per_person = input.per_person ?? item.per_person ?? true;
+  item.currency = input.currency ?? item.currency ?? trip.currency;
+  if (input.rate_to_trip_currency) item.rate_to_trip_currency = input.rate_to_trip_currency;
+  if (item.currency === trip.currency) delete item.rate_to_trip_currency;
+  else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
+  setSplit(trip, item, input.split_percent);
+  // What the price comes to also depends on these, so an assistant changing one unconfirms it (AI-4).
+  const reworked = ctx.actor === 'assistant' && [input.per_person, input.currency, input.rate_to_trip_currency].some((v) => v !== undefined);
+  if (input.price !== undefined || reworked) setFigure(ctx, item, 'price', item.price, input);
+}
 function setOptional(target: Activity, key: 'note' | 'link', value: string | undefined) {
   if (value === undefined) return;
   if (value === '') delete target[key];
@@ -222,7 +258,7 @@ export const draftActions: Record<string, DraftAction> = {
   }),
 
   'activity.add': action({
-    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...meta,
+    stop: s.position, name: s.name, days: s.halfDays.default(1), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     checkDay(input.day, stop.nights);
@@ -230,11 +266,12 @@ export const draftActions: Record<string, DraftAction> = {
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     setFigure(ctx, item, 'days', item.days, input);
+    setPrice(ctx, trip, item, input);
     (stop.activities ??= []).push(item);
     return `Added ${input.name} at ${nameOf(trip, stop.place)}`;
   }),
   'activity.update': action({
-    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...meta,
+    stop: s.position, activity: s.position, name: s.name.optional(), days: s.halfDays.optional(), day: z.number().int().min(1).nullable().optional(), note: z.string().max(2000).optional(), link: z.string().max(2000).optional(), ...priceShape, ...meta,
   }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
     const item = at(stop.activities ?? [], input.activity, 'activity');
@@ -247,6 +284,7 @@ export const draftActions: Record<string, DraftAction> = {
       item.days = input.days;
       setFigure(ctx, item, 'days', item.days, input);
     }
+    setPrice(ctx, trip, item, input);
     setOptional(item, 'note', input.note);
     setOptional(item, 'link', input.link);
     return `Changed ${item.name} at ${nameOf(trip, stop.place)}`;

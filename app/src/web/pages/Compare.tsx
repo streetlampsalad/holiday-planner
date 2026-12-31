@@ -85,7 +85,7 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
                     <td key={columns[i].key} className={changed(cell.activities.some((a) => a.highlight))}>
                       {cell.planned !== null && <div>{cell.estimated ? '~' : ''}{plural(cell.planned, 'day')} planned, {cell.free! < 0 ? `${plural(-cell.free!, 'day')} over` : `${plural(cell.free!, 'day')} free`}</div>}
                       <ul className="plain">
-                        {cell.activities.map((a, j) => <li key={j}>{a.name}, {plural(a.days, 'day')} {a.highlight && <Badge kind="info">Differs</Badge>}</li>)}
+                        {cell.activities.map((a, j) => <li key={j}>{a.name}, {plural(a.days, 'day')}{a.cost !== null && `, ${money(a.cost, trip.currency, a.estimated_cost)}`} {a.highlight && <Badge kind="info">Differs</Badge>}</li>)}
                       </ul>
                     </td>
                   ))}
