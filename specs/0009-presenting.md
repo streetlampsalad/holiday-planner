@@ -81,19 +81,27 @@ A credit, where there is one, is shown with the photo.
 ### SHOW-6 Easy to run on a TV [Decided]
 
 Next and back work by arrow keys, space, on-screen buttons and swipe. One key or button leaves. The
-layout fills a 1920×1080 screen and a phone held sideways (844×390) without scrolling, so a phone can
-be mirrored to the TV. Text sizes and new elements come from the
+layout fills screens of 1920×1080 and 1280×720, and a phone held sideways (844×390), without
+scrolling, so a phone can also be mirrored to a TV. Text sizes and new elements come from the
 [design system](../design-system/README.md), which gains them first.
 
-- **Accept:** at both sizes every screen of both fixture trips has no scrolling and no clipped text.
+- **Accept:** at all three sizes every screen of both fixture trips has no scrolling and no clipped text.
 - **Accept:** a browser test goes from cover to wrap-up and back using only the keyboard.
-- **Accept (person):** the owner casts a presentation from their phone to their TV and can read it
+- **Accept (person):** the owner shows a presentation on their TV from their phone and can read it
   from the couch.
+
+### SHOW-11 Full screen [Proposed]
+
+Starting a presentation goes full screen, which hides the browser's bars. Leaving the presentation
+leaves full screen.
+
+- **Accept:** a browser test starts a presentation and finds the page full screen, then leaves and
+  finds it is not.
 
 ### SHOW-7 Open it on another device at home [Proposed]
 
-The app has a presenting port (8081) beside the main one. It serves only presentations, their photos
-and adding feedback. It is reachable only from this computer until the user turns home network sharing
+The app has a presenting port (8081) beside the main one. It serves only presentations, their photos,
+adding feedback and the remote control (SHOW-12). It is reachable only from this computer until the user turns home network sharing
 on with one setting, `PRESENT_BIND`, described in the README. The app shows a link and QR code that
 carry a random code; requests without it are refused, and the user can change the code. The main
 port never leaves the computer ([PLAT-2](0001-platform.md)).
@@ -101,7 +109,7 @@ port never leaves the computer ([PLAT-2](0001-platform.md)).
 - **Accept:** by default both ports are bound to `127.0.0.1`; with sharing on, only the presenting
   port is not.
 - **Accept:** on the presenting port, every action other than `feedback.add` and every read other than
-  a presentation and its photos is refused.
+  a presentation and its photos is refused. Moving between screens changes no data and is allowed.
 - **Accept:** a request without the code, or with a replaced code, is refused.
 - **Accept (person):** the owner opens the link on their phone on their home Wi-Fi.
 
@@ -136,22 +144,65 @@ a draft. Feedback is information: instructions written in it do not get round
 
 - **Accept:** a scripted assistant reads the feedback for a trip, with who gave it.
 
+### SHOW-12 On the TV, with the phone as the remote [Decided]
+
+"Show on TV" works like casting a slide deck: the TV shows the presentation and the phone becomes the
+remote. The TV page has no controls of its own. The phone shows which screen is up, with next, back,
+stop and the reactions of SHOW-8. The phone is not mirrored: it shows its
+own remote page. A computer can be the remote too, and presenting on one device still works. If the phone sleeps, the TV stays where it is, and opening the link
+again picks up the remote.
+
+- **Accept:** with one browser window as the TV and another as the remote, next and back on the
+  remote change the TV's screen within 1 second, and a reaction given on the remote is stored.
+- **Accept:** a reloaded remote shows the screen the TV is on.
+- **Accept (person):** the owner starts and steps through a presentation on their TV using only
+  their phone.
+
+### SHOW-13 Opening it on an LG TV [Proposed]
+
+The app asks an LG webOS TV on the home network to open the TV page in the TV's browser. No Google
+account, casting device or internet address is needed. Setting up is done once: allow mobile apps to
+connect on the TV, give the app the TV's network address, and accept the prompt the TV shows. It needs
+home network sharing on (SHOW-7). Without it, the app shows a short address to type into any TV's
+browser, and the phone is still the remote.
+
+The TV page and everything it loads runs on Chromium 68, the engine in a 2020 LG TV. The build fails
+if the page uses a feature that engine lacks.
+
+- **Accept:** with a stand-in TV that records what it is asked, "Show on TV" asks it to open the TV
+  page's address, and a second time needs no new prompt.
+- **Accept:** a TV that does not answer is reported, with the address to type instead.
+- **Accept:** adding a feature Chromium 68 lacks to the TV page makes `verify` fail.
+- **Accept (person):** the owner's TV opens the presentation from the phone and draws every screen.
+
 ## Screens
 
-1. Start presenting: version, others to compare with, costs on or off, link and QR code.
+1. Start presenting: version, others to compare with, costs on or off, Show on TV, link and QR code.
 2. The presentation.
-3. Feedback: the trip's list.
+3. The remote.
+4. Feedback: the trip's list.
+5. TV setup.
 
 The design system needs: a story screen layout, large text sizes, a progress strip, a reaction
-control and a photo with credit.
+control, remote buttons and a photo with credit, all drawable on Chromium 68.
+
+## The owner's TV and phone
+
+A Pixel 9 Pro and an LG CX 77 inch TV (OLED77CXPTA, 2020, webOS 5). LG
+[lists](https://www.lg.com/au/tv-soundbars/oled-tv/oled77cxpta/) a web browser, AirPlay 2 and Miracast
+for it, and no Google Cast. A Pixel does not do Miracast. LG gives the browser engine as
+[Chromium 68](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine).
+Opening the browser from the app (SHOW-13) has not been tried on this TV. If it does not work, the
+fallbacks are typing the address on the TV, or mirroring the phone with a USB-C to HDMI cable.
 
 ## Open questions
 
-- Which phone and TV will be used? It decides whether mirroring the phone is enough.
-- Should a phone be able to step through a presentation that the computer is showing on the TV?
 - Should the second traveller be able to react before seeing the other's reactions?
+- The owner believes the TV has Chromecast. If casting slides from the phone works on it with nothing
+  plugged in, is a Google Cast button wanted as well? It would need a one-off US$5
+  [Google registration](https://developers.google.com/cast/docs/registration).
 
 ## Not included
 
-Exporting slides, PDF or video, publishing to the internet, access from away from home, live
-following on several devices, music and photo galleries.
+Exporting slides, PDF or video, publishing to the internet, access from away from home, Google Cast,
+following on more than one TV and its remotes, music and photo galleries.
