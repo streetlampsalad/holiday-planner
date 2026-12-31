@@ -77,6 +77,37 @@ test('AI-9: the parts of a real page that are not the chat are left out', async 
   expect(cited(linksIn(data))).toEqual(['https://example.com/rail?a=1']);
 });
 
+/** Blank lines differ with how a browser lays a page out, and say nothing about the chat. */
+const lines = (turns: { asked: string; answered: string }[]) => turns.map((t) => ({ asked: t.asked, answered: t.answered.replace(/\n+/g, '\n') }));
+
+test('AI-9: the newer layout is read, with each report opened and kept with its answer', async () => {
+  const before = page;
+  page = root('specs/fixtures/sample-share-page-2.html');
+  const expected = fixture('sample-share-page-2.expected.json');
+  const share = await read(link);
+  page = before;
+  expect(lines(share.turns)).toEqual(expected.turns);
+  expect([...share.links].sort()).toEqual(expected.links);
+  expect(share.missing).toBeUndefined();
+});
+
+test('AI-9: a report that never opens is named, and the rest of the chat is kept', async () => {
+  const before = page;
+  // The first card does nothing.
+  page = root('specs/fixtures/sample-share-page-2.html').replace('for (const card of cards) {', 'for (const card of cards.slice(1)) {');
+  loads = 0;
+  const id = await newTrip();
+  const added = await app.act('conversation.add', { trip: id, share_link: link });
+  page = before;
+  expect(loads).toBe(3);
+  expect(added).toMatchObject({ exchanges: 3 });
+  expect(added.note).toContain('These reports could not be opened and are not included: Japan in a week.');
+  const { text } = await stored(id);
+  expect(text).toContain('[A report in this chat could not be opened: Japan in a week]');
+  expect(text).toContain('Two nights in Osaka replace two nights in Kyoto.');
+  expect(text).not.toContain('Spend the last day in Nara.');
+});
+
 test('AI-9: a page with no turns is tried again, then reported with the other ways in', async () => {
   const before = page;
   page = '<p>Nothing to see</p>';
