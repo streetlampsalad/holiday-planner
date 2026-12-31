@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import type { Actor, Figures, Place, Plan, Provenance, Trip } from '../../core/types.ts';
+import { dailySpendPrice, isForeign, type RateTable } from '../../core/money.ts';
+import type { Actor, Figures, Place, Plan, Priced, Provenance, Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
-import { lat, lon, name } from '../schemas.ts';
+import { currency, lat, lon, money, name, rate } from '../schemas.ts';
 
 export interface Ctx {
   actor: Actor;
@@ -10,6 +11,8 @@ export interface Ctx {
   /** The user asked for a figure they typed to change (AI-12). */
   replace_typed?: boolean;
   now: Date;
+  /** The newest exchange rates, which a save records (FX-6). */
+  rates: RateTable | null;
 }
 
 export const placeRef = z.union([name, z.strictObject({ name, lat, lon })]).describe('A place id, or a new place with its position');
@@ -70,6 +73,32 @@ export function setFigure(ctx: Ctx, target: { provenance?: Figures }, field: str
   else delete target.provenance;
 }
 
+/** What an action that sets a price takes for its currency (FX-1, FX-7). */
+export const pricedShape = {
+  currency: currency.optional().describe('The currency the price is in, such as USD. The trip\'s when never given'),
+  rate_to_trip_currency: rate.nullable().optional().describe('Only to fix a rate for this price. Leave out to use the current rate; null goes back to it'),
+};
+export const paidShape = { paid_total: money.nullable().optional().describe('What was really paid for all of it and everyone, in the trip\'s currency. null removes it') };
+type PricedInput = { currency?: string; rate_to_trip_currency?: number | null };
+
+/** Sets a price's currency and fixed rate. The trip's own currency is left out, and needs no rate. */
+export function setCurrency(trip: Trip, target: Priced, input: PricedInput): void {
+  if (input.currency !== undefined) {
+    // A rate fixed for another currency means nothing here.
+    if (input.currency !== (target.currency ?? trip.currency)) delete target.rate_to_trip_currency;
+    target.currency = input.currency;
+  }
+  if (input.rate_to_trip_currency === null) delete target.rate_to_trip_currency;
+  else if (input.rate_to_trip_currency !== undefined) target.rate_to_trip_currency = input.rate_to_trip_currency;
+  if (!isForeign(trip, target)) {
+    delete target.currency;
+    delete target.rate_to_trip_currency;
+  }
+}
+
+/** The currency is part of the figure, and so is a rate an assistant fixes (FX-1). */
+export const reworksPrice = (ctx: Ctx, input: PricedInput) => input.currency !== undefined || (ctx.actor === 'assistant' && input.rate_to_trip_currency !== undefined);
+
 /** No record of where a figure came from means the person typed it (DATA-10). */
 export const isTyped = (provenance?: Provenance) => provenance?.basis === undefined || provenance.basis === 'typed';
 
@@ -79,7 +108,7 @@ export function keepTyped(ctx: Ctx, current: Provenance | undefined, value: unkn
   fail(`The user typed ${what} themselves, so it stays. If they asked for it to change, send this again with replace_typed set to true.`);
 }
 
-const WORDS: Record<string, string> = { nightly_rate: 'the nightly rate', price_per_person: 'the price', duration_minutes: 'the duration', days: 'the days needed', amount: 'the amount' };
+const WORDS: Record<string, string> = { nightly_rate: 'the nightly rate', price_per_person: 'the price', duration_minutes: 'the duration', days: 'the days needed', amount: 'the amount', price: 'the price', paid_total: 'the amount paid' };
 
 /**
  * Sets a figure and records where it came from. Every change to a figure that may already be there
@@ -95,13 +124,55 @@ export function changeFigure<T extends { provenance?: Figures }, K extends keyof
   setFigure(ctx, target, field, value, meta);
 }
 
-export function setDailySpend(ctx: Ctx, plan: Plan, amount: number | null, meta: Meta): void {
+/** Everything a price comes to: the amount, its currency and a fixed rate. */
+export const priceKey = (trip: Trip, price: Priced, amount: number | null | undefined) => JSON.stringify([amount ?? null, price.currency ?? trip.currency, price.rate_to_trip_currency ?? null]);
+
+/**
+ * Sets a price with its currency, and records where it came from. No price needs no currency.
+ * undefined leaves the amount as it is. `also` says that something else it depends on has changed.
+ */
+export function setPrice<K extends string>(ctx: Ctx, trip: Trip, target: Priced & { provenance?: Figures } & { [key in K]?: number | null }, field: K, amount: number | null | undefined, input: PricedInput & Meta, also = false, what = WORDS[field] ?? field): void {
+  const previous = target[field];
+  const before = priceKey(trip, target, previous);
+  const current = target.provenance?.[field];
+  if (amount !== undefined) (target as Record<K, number | null>)[field] = amount;
+  const now = target[field];
+  if (now === null || now === undefined) {
+    if (amount === undefined && (input.currency !== undefined || typeof input.rate_to_trip_currency === 'number')) fail('Give the price first');
+    delete target.currency;
+    delete target.rate_to_trip_currency;
+  } else setCurrency(trip, target, input);
+  const changes = also || priceKey(trip, target, now) !== before;
+  keepTyped(ctx, current, previous, changes, what);
+  if (amount === undefined && !also && !reworksPrice(ctx, input)) return;
+  if (ctx.actor === 'assistant' && !changes && now !== null && now !== undefined && isTyped(current)) return;
+  setFigure(ctx, target, field, now, input);
+}
+
+/** What was really paid (FX-9). It is a figure of its own, so an assistant's is marked. */
+export function setPaid(ctx: Ctx, target: { paid_total?: number; provenance?: Figures }, amount: number | null | undefined, meta: Meta): void {
+  if (amount === undefined) return;
+  changeFigure(ctx, target, 'paid_total', amount ?? undefined, meta);
+  if (amount === null) delete target.paid_total;
+}
+
+export function setDailySpend(ctx: Ctx, trip: Trip, plan: Plan, amount: number | null, input: PricedInput & Meta): void {
+  const price: Priced = dailySpendPrice(plan);
   const previous = plan.daily_spend_per_person;
+  const before = priceKey(trip, price, previous);
   const current = plan.daily_spend_provenance;
-  keepTyped(ctx, current, previous, previous !== amount, 'the daily spend');
+  if (amount !== null) setCurrency(trip, price, input);
+  const changes = priceKey(trip, amount === null ? {} : price, amount) !== before;
+  keepTyped(ctx, current, previous, changes, 'the daily spend');
   plan.daily_spend_per_person = amount;
-  if (ctx.actor === 'assistant' && previous === amount && amount !== null && isTyped(current)) return;
-  const next = amount === null ? undefined : figure(ctx, current, meta);
+  delete plan.daily_spend_currency;
+  delete plan.daily_spend_rate_to_trip_currency;
+  if (amount !== null && price.currency) {
+    plan.daily_spend_currency = price.currency;
+    if (price.rate_to_trip_currency) plan.daily_spend_rate_to_trip_currency = price.rate_to_trip_currency;
+  }
+  if (ctx.actor === 'assistant' && !changes && amount !== null && isTyped(current)) return;
+  const next = amount === null ? undefined : figure(ctx, current, input);
   if (next) plan.daily_spend_provenance = next;
   else delete plan.daily_spend_provenance;
 }

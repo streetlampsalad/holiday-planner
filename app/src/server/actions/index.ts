@@ -137,7 +137,7 @@ export async function runLookup(store: Store, action: string, input: unknown, re
 export function runAction(store: Store, action: string, input: unknown, request: Request = {}, gathered?: unknown): Result {
   const data = read(action, input);
   if (isLookup(action) && gathered === undefined) throw new Error(`${action} has to ask its source first`);
-  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date() };
+  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date(), rates: store.rates() };
 
   return store.transaction(() => {
     if (action === 'trip.create') {

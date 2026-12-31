@@ -1,15 +1,36 @@
 // What the screens and an assistant read (ACT-5). Totals are only ever worked out here.
 import { dayWords, stopActivities, stopsOver } from '../core/activities.ts';
-import { activityCost, addDays, difference, summarise } from '../core/calc.ts';
+import { Decimal } from 'decimal.js';
+import { activityCost, addDays, difference, summarise, type Summary } from '../core/calc.ts';
 import { brokenTickets, chain } from '../core/chain.ts';
 import { compare } from '../core/compare.ts';
 import { compareMapData, mapData } from '../core/mapdata.ts';
-import type { Option, Plan, Trip } from '../core/types.ts';
+import { convert, dailySpendPrice, fromSaved, isForeign, isOld, type Rates } from '../core/money.ts';
+import type { Option, Plan, Priced, SavedRates, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
-import { latest, planOf } from './actions/draft.ts';
+import { latest } from './actions/draft.ts';
 import { periodsView } from './when-views.ts';
 
-export const versionId = (trip: Trip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
+/** A trip as it is read, with the exchange rates to its currency (FX-2). */
+export type PricedTrip = Trip & { rates?: Rates };
+
+/** What a price comes to in the trip's currency, only for a price in another. null when there is no rate. */
+function converted(trip: PricedTrip, item: Priced, price: number | null | undefined): { converted?: string | null } {
+  if (price === null || price === undefined || !isForeign(trip, item)) return {};
+  return { converted: convert(trip, new Decimal(price), item)?.toFixed(2) ?? null };
+}
+
+/** How much dearer a saved version is now, only because of exchange rates (FX-6). */
+function rateChange(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRates }, now: Summary) {
+  if (!plan.saved_rates) return null;
+  const then = summarise({ ...trip, rates: fromSaved(plan.saved_rates) }, plan);
+  if (now.unconverted || then.unconverted) return null;
+  const amount = difference(now.cost.total, then.cost.total);
+  return Number(amount) === 0 ? null : { amount, since: plan.saved_rates.date };
+}
+const ratesUsed = (summary: Summary) => (summary.rates ? { ...summary.rates, old: isOld(summary.rates.date, new Date()) } : null);
+
+export const versionId = (trip: PricedTrip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
 
 /** What still has no figure, in words, so that an assistant can fill it in (AI-12). */
 function missingFigures(plan: Plan, stops: { name: string; position: number; nights: number; nightly_rate: number | null }[], legs: (Plan['legs'][number] & { number: number; from_name: string; to_name: string })[]) {
@@ -31,7 +52,7 @@ function missingFigures(plan: Plan, stops: { name: string; position: number; nig
   return missing;
 }
 
-export function planView(trip: Trip, plan: Plan) {
+export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRates }) {
   const summary = summarise(trip, plan);
   const nameOf = (id: string) => trip.places.find((p) => p.id === id)?.name ?? (id || 'Home');
   const pairs = chain(trip.home, plan);
@@ -40,6 +61,7 @@ export function planView(trip: Trip, plan: Plan) {
     const activities = stopActivities(stop, dates?.arrive, addDays);
     return {
       ...stop,
+      ...converted(trip, stop, stop.nightly_rate),
       position: i + 1,
       name: nameOf(stop.place),
       arrive: dates?.arrive ?? null,
@@ -47,7 +69,7 @@ export function planView(trip: Trip, plan: Plan) {
       days: activities ? {
         ...activities,
         /** Each with what its price comes to in the trip's currency (LIST-9). */
-        list: activities.list.map((a) => ({ ...a, cost: activityCost(trip, a)?.toFixed(2) ?? null })),
+        list: activities.list.map((a) => ({ ...a, ...converted(trip, a, a.price), cost: activityCost(trip, a)?.toFixed(2) ?? null })),
         words: dayWords(stop.nights, activities),
       } : null,
     };
@@ -56,6 +78,7 @@ export function planView(trip: Trip, plan: Plan) {
     const [from, to] = pairs[i];
     return {
       ...leg,
+      ...converted(trip, leg, leg.price_per_person),
       number: i + 1,
       from,
       to,
@@ -65,7 +88,7 @@ export function planView(trip: Trip, plan: Plan) {
       transport: leg.option ?? null,
       shortlist: trip.shortlist
         .filter((o) => o.from === from && o.to === to)
-        .map((o) => ({ ...o, segments: o.segments.map((g) => ({ ...g, from_name: nameOf(g.from), to_name: nameOf(g.to) })) })),
+        .map((o) => ({ ...o, ...converted(trip, o, o.price_per_person), segments: o.segments.map((g) => ({ ...g, from_name: nameOf(g.from), to_name: nameOf(g.to) })) })),
     };
   });
   const broken = new Set(brokenTickets(trip.home, plan).map((t) => t.id));
@@ -75,9 +98,12 @@ export function planView(trip: Trip, plan: Plan) {
     stops,
     legs,
     missing_figures: missingFigures(plan, stops, legs),
-    tickets: plan.tickets.map((t) => ({ ...t, legs: plan.legs.flatMap((l, i) => (l.ticket === t.id ? [i + 1] : [])), broken: broken.has(t.id) })),
-    cost_items: plan.cost_items,
+    tickets: plan.tickets.map((t) => ({ ...t, ...converted(trip, t, t.price_per_person), legs: plan.legs.flatMap((l, i) => (l.ticket === t.id ? [i + 1] : [])), broken: broken.has(t.id) })),
+    cost_items: plan.cost_items.map((c) => ({ ...c, ...converted(trip, c, c.amount) })),
     daily_spend_per_person: plan.daily_spend_per_person,
+    daily_spend: { ...dailySpendPrice(plan), ...converted(trip, dailySpendPrice(plan), plan.daily_spend_per_person) },
+    rates: ratesUsed(summary),
+    rate_change: rateChange(trip, plan, summary),
     daily_spend_provenance: plan.daily_spend_provenance ?? null,
     leave_home_at: plan.leave_home_at ?? null,
     get_home_at: plan.get_home_at ?? null,
@@ -87,24 +113,28 @@ export function planView(trip: Trip, plan: Plan) {
 }
 export type PlanView = ReturnType<typeof planView>;
 
-export function optionView(trip: Trip, option: Option) {
+export function optionView(trip: PricedTrip, option: Option) {
   const current = latest(option);
   const draft = option.draft;
   const base = draft?.base ? option.versions[draft.base - 1] : undefined;
-  const view = planView(trip, draft ? draft.plan : planOf(current!));
+  const view = planView(trip, draft ? draft.plan : current!);
   const before = base ? summarise(trip, base) : null;
   return {
     label: option.label,
     name: option.name,
     revision: option.revision,
     state: trip.chosen === null ? 'open' : trip.chosen === option.label ? 'chosen' : 'not chosen',
-    versions: option.versions.map((v) => ({
+    versions: option.versions.map((v) => {
+      const summary = summarise(trip, v);
+      return {
       number: v.number,
       id: versionId(trip, option.label, v.number),
       reason: v.reason,
       saved_on: v.saved_on ?? null,
-      summary: summarise(trip, v),
-    })),
+      summary,
+      rate_change: rateChange(trip, v, summary),
+    };
+    }),
     has_draft: draft !== null,
     /** The plan on screen: the draft when there is one, otherwise the current version. */
     plan: view,
@@ -127,12 +157,14 @@ export function optionView(trip: Trip, option: Option) {
 }
 export type OptionView = ReturnType<typeof optionView>;
 
-export function tripView(trip: Trip) {
+export function tripView(trip: PricedTrip) {
   // A trip saved by an earlier version may still hold requests that were waiting to be confirmed.
-  const { options, ...rest } = trip as Trip & { requests?: unknown };
+  const { options, rates, ...rest } = trip as PricedTrip & { requests?: unknown };
   delete rest.requests;
   return {
     ...rest,
+    /** Every currency there is a rate for, to choose from. */
+    currencies: [trip.currency, ...Object.keys(rates ?? {}).sort()],
     places: trip.places.map(({ photo, ...place }) => ({ ...place, has_photo: Boolean(photo) })),
     conversations: trip.conversations.map(({ text, ...c }) => ({ ...c, length: text.length })),
     options: options.map((o) => optionView(trip, o)),
@@ -140,7 +172,7 @@ export function tripView(trip: Trip) {
 }
 export type TripView = ReturnType<typeof tripView>;
 
-export function tripSummary(trip: Trip) {
+export function tripSummary(trip: PricedTrip) {
   return {
     id: trip.id,
     name: trip.name,
@@ -160,6 +192,7 @@ export function tripSummary(trip: Trip) {
         nights_away: summary.nights_away,
         total: summary.cost.total,
         missing_prices: summary.missing_prices,
+        unconverted: summary.unconverted,
         estimates: summary.estimates,
       };
     }),
@@ -168,7 +201,7 @@ export function tripSummary(trip: Trip) {
 export type TripSummary = ReturnType<typeof tripSummary>;
 
 /** A version's plan by its key within a trip, such as "A.2" or "A.draft". */
-export function planByKey(trip: Trip, key: string): { plan: Plan; title: string } {
+export function planByKey(trip: PricedTrip, key: string): { plan: Plan; title: string } {
   const [label, which] = key.split('.');
   const option = trip.options.find((o) => o.label === label);
   const plan = which === 'draft' ? option?.draft?.plan : option?.versions[Number(which) - 1];
@@ -176,7 +209,7 @@ export function planByKey(trip: Trip, key: string): { plan: Plan; title: string 
   return { plan, title: which === 'draft' ? `Option ${label}, draft` : `Option ${label}, version ${which}` };
 }
 
-export function comparison(trip: Trip, keys: string[]) {
+export function comparison(trip: PricedTrip, keys: string[]) {
   if (keys.length < 2 || keys.length > 4) throw new ActionError('Compare two to four versions');
   const plans = keys.map((key) => ({ key, ...planByKey(trip, key) }));
   const compared = compare(trip, plans);
@@ -184,7 +217,7 @@ export function comparison(trip: Trip, keys: string[]) {
   return { ...compared, when: plans.map(({ plan }) => periodsView(trip, plan, []).periods[0] ?? null) };
 }
 
-export function versionMap(trip: Trip, key: string, other?: string) {
+export function versionMap(trip: PricedTrip, key: string, other?: string) {
   const { plan } = planByKey(trip, key);
   return other ? compareMapData(trip, plan, planByKey(trip, other).plan) : mapData(trip, plan);
 }

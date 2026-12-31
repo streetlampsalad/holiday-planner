@@ -26,6 +26,10 @@ page brings it back.
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
 outline map, and everything else works.
 
+Prices stay in the currency you enter them in, and the app converts them to the trip's currency. It
+gets exchange rates from [Frankfurter](https://frankfurter.dev), a free service with central bank
+rates, and sends it only the currency it wants rates for. Without a connection it uses the last rates it got.
+
 ## Plan by chatting with Claude
 
 The Claude desktop app can read your trips and change them for you. It needs no API key. The planner

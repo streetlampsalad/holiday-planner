@@ -18,6 +18,32 @@ export function splitOf(value: Value): number[] | null {
   const text = String(value).trim();
   return text ? text.split('/').map((p) => numberOf(p, 'The split') ?? 0) : null;
 }
+const COMMON = ['AUD', 'USD', 'NZD', 'CAD', 'EUR', 'GBP', 'JPY'];
+const currencyNames = new Intl.DisplayNames(['en-AU'], { type: 'currency', fallback: 'none' });
+
+/** The currency a price is in and, for another currency, a rate to fix for it (FX-1, FX-7). */
+function currencyFields(trip: TripView, item: { currency?: string; rate_to_trip_currency?: number } | null | undefined, when: (v: Values) => boolean = () => true): Field[] {
+  const codes = [...new Set([trip.currency, item?.currency ?? trip.currency, ...COMMON, ...trip.currencies])];
+  return [
+    { key: 'currency', label: 'Currency', type: 'select', value: item?.currency ?? trip.currency, when, options: codes.map((c) => ({ value: c, label: [c, currencyNames.of(c)].filter(Boolean).join(', ') })) },
+    {
+      key: 'fixed', label: `Fixed rate, 1 unit in ${trip.currency} (empty for the current rate)`, type: 'number',
+      value: item?.rate_to_trip_currency?.toString() ?? '', when: (v) => when(v) && v.currency !== trip.currency,
+    },
+  ];
+}
+/** What currencyFields asks for, as an action takes it. */
+function currencyOf(trip: TripView, v: Values, changed: Set<string>) {
+  return {
+    ...(changed.has('currency') ? { currency: v.currency } : {}),
+    ...(changed.has('fixed') && v.currency !== trip.currency ? { rate_to_trip_currency: numberOf(v.fixed, 'The fixed rate') } : {}),
+  };
+}
+/** What was really paid, once it is (FX-9). */
+const paidField = (trip: TripView, item?: { paid_total?: number } | null): Field => ({
+  key: 'paid', label: `Already paid, total in ${trip.currency} (empty if not paid)`, type: 'number', value: item?.paid_total?.toString() ?? '',
+});
+const paidOf = (v: Values, changed: Set<string>) => (changed.has('paid') ? { paid_total: numberOf(v.paid, 'The amount paid') } : {});
 const modeOptions = Object.entries(MODE_NAMES).map(([value, label]) => ({ value, label }));
 const only = (changed: Set<string>, entries: [string, string, () => unknown][]) =>
   Object.fromEntries(entries.filter(([field]) => changed.has(field)).map(([, key, value]) => [key, value()]));
@@ -41,7 +67,8 @@ export function transportForm(trip: TripView, ends: { from: string; to: string; 
       { key: 'hours', label: 'On board, hours', type: 'number', value: minutes == null ? '' : String(Math.floor(minutes / 60)) },
       { key: 'minutes', label: 'and minutes', type: 'number', value: minutes == null ? '' : String(minutes % 60) },
       { key: 'extra', label: 'Getting there, checking in and waiting, hours', type: 'number', value: extraWas === undefined ? '' : String(Math.round(extraWas / 0.6) / 100), ...(option ? {} : { suggest: airport }) },
-      { key: 'price', label: `Price per person (${trip.currency})`, type: 'number', value: option?.price_per_person?.toString() ?? '' },
+      { key: 'price', label: 'Price per person', type: 'number', value: option?.price_per_person?.toString() ?? '' },
+      ...currencyFields(trip, option),
       { key: 'transit', label: 'Nights spent on the way', type: 'number', value: String(option?.transit_nights ?? 0) },
       { key: 'source', label: 'Where the figures came from (link or words)', value: option?.provenance?.price_per_person?.source ?? '' },
       { key: 'checked', label: 'Date checked', type: 'date', value: option?.provenance?.price_per_person?.checked_on ?? '' },
@@ -62,15 +89,17 @@ export function transportForm(trip: TripView, ends: { from: string; to: string; 
       };
       const meta = { ...(v.source ? { source: v.source } : {}), ...(v.checked ? { checked_on: v.checked } : {}) };
       const price = () => numberOf(v.price, 'Price');
+      const inCurrency = price() === null ? {} : currencyOf(trip, v, changed);
       const transit = () => numberOf(v.transit, 'Nights on the way') ?? 0;
       if (!option) {
-        const { transport } = await act<{ transport: string }>('transport.add', { trip: trip.id, segments, ...times(), price_per_person: price(), transit_nights: transit(), ...meta });
+        const { transport } = await act<{ transport: string }>('transport.add', { trip: trip.id, segments, ...times(), price_per_person: price(), ...inCurrency, transit_nights: transit(), ...meta });
         return done(transport);
       }
       const input = {
         ...(['mode', 'via', 'mode2'].some((k) => changed.has(k)) ? { segments } : {}),
         ...(['hours', 'minutes', 'extra'].some((k) => changed.has(k)) ? times() : {}),
         ...only(changed, [['price', 'price_per_person', price], ['transit', 'transit_nights', transit], ['source', 'source', () => v.source], ['checked', 'checked_on', () => v.checked || undefined]]),
+        ...inCurrency,
       };
       await act('transport.update', { trip: trip.id, transport: option.id, ...input });
     },
@@ -94,13 +123,17 @@ export function stopForm(trip: TripView, stop: Stop, edit: Edit): FormSpec {
     title: `Change ${stop.name}`, submit: 'Save', places: trip.places,
     fields: [
       { key: 'place', label: 'Place', type: 'place', value: stop.place, required: true },
-      { key: 'rate', label: `Stay, per night for everyone (${trip.currency})`, type: 'number', value: stop.nightly_rate?.toString() ?? '' },
+      { key: 'rate', label: 'Stay, per night for everyone', type: 'number', value: stop.nightly_rate?.toString() ?? '' },
+      ...currencyFields(trip, stop),
+      paidField(trip, stop),
       { key: 'source', label: 'Where the rate came from', value: stop.provenance?.nightly_rate?.source ?? '' },
       splitField(trip, stop.split_percent),
     ],
     run: (v, changed) => edit('stop.update', {
       stop: stop.position,
       ...only(changed, [['place', 'place', () => v.place], ['rate', 'nightly_rate', () => numberOf(v.rate, 'The rate')], ['split', 'split_percent', () => splitOf(v.split)]]),
+      ...(numberOf(v.rate, 'The rate') === null ? {} : currencyOf(trip, v, changed)),
+      ...paidOf(v, changed),
       ...(changed.has('source') ? { nightly_rate: numberOf(v.rate, 'The rate'), source: v.source } : {}),
     }),
   };
@@ -109,10 +142,11 @@ export function stopForm(trip: TripView, stop: Stop, edit: Edit): FormSpec {
 export function legForm(trip: TripView, leg: Leg, edit: Edit): FormSpec {
   return {
     title: `${leg.from_name} to ${leg.to_name}`, submit: 'Save',
-    fields: [{ key: 'transit', label: 'Nights spent on the way', type: 'number', value: String(leg.transit_nights) }, splitField(trip, leg.split_percent)],
+    fields: [{ key: 'transit', label: 'Nights spent on the way', type: 'number', value: String(leg.transit_nights) }, ...(leg.ticket ? [] : [paidField(trip, leg)]), splitField(trip, leg.split_percent)],
     run: (v, changed) => edit('leg.update', {
       leg: leg.number,
       ...only(changed, [['transit', 'transit_nights', () => numberOf(v.transit, 'Nights') ?? 0], ['split', 'split_percent', () => splitOf(v.split)]]),
+      ...paidOf(v, changed),
     }),
   };
 }
@@ -122,7 +156,9 @@ export function ticketForm(trip: TripView, plan: PlanView, ticket: PlanView['tic
     title: ticket ? `Change ${ticket.name}` : 'Add a ticket', submit: ticket ? 'Save' : 'Add',
     fields: [
       { key: 'name', label: 'Ticket name', value: ticket?.name ?? '', required: true },
-      { key: 'price', label: `Price per person (${trip.currency})`, type: 'number', value: ticket?.price_per_person?.toString() ?? '' },
+      { key: 'price', label: 'Price per person', type: 'number', value: ticket?.price_per_person?.toString() ?? '' },
+      ...currencyFields(trip, ticket),
+      paidField(trip, ticket),
       { key: 'legs', label: 'Legs it covers', type: 'checks', value: ticket?.legs.map(String) ?? [], options: plan.legs.map((l) => ({ value: String(l.number), label: `${l.from_name} to ${l.to_name}` })) },
       splitField(trip, ticket?.split_percent),
     ],
@@ -130,9 +166,10 @@ export function ticketForm(trip: TripView, plan: PlanView, ticket: PlanView['tic
       const legs = (v.legs as string[]).map(Number).sort((a, b) => a - b);
       if (!legs.length) throw new Error('Choose the legs it covers');
       const split = splitOf(v.split);
-      if (!ticket) return edit('ticket.add', { name: v.name, price_per_person: numberOf(v.price, 'Price'), legs, ...(split ? { split_percent: split } : {}) });
+      const extra = { ...(numberOf(v.price, 'Price') === null ? {} : currencyOf(trip, v, changed)), ...paidOf(v, changed) };
+      if (!ticket) return edit('ticket.add', { name: v.name, price_per_person: numberOf(v.price, 'Price'), legs, ...extra, ...(split ? { split_percent: split } : {}) });
       return edit('ticket.update', {
-        ticket: ticket.id, legs,
+        ticket: ticket.id, legs, ...extra,
         ...only(changed, [['name', 'name', () => v.name], ['price', 'price_per_person', () => numberOf(v.price, 'Price')], ['split', 'split_percent', () => split]]),
       });
     },
@@ -146,21 +183,19 @@ export function costForm(trip: TripView, plan: PlanView, position: number | null
     fields: [
       { key: 'name', label: 'What it is', value: item?.name ?? '', required: true },
       { key: 'amount', label: 'Amount', type: 'number', value: item?.amount.toString() ?? '', required: true },
-      { key: 'currency', label: 'Currency', value: item?.currency ?? trip.currency },
-      { key: 'rate', label: `Exchange rate to ${trip.currency}`, type: 'number', value: item?.rate_to_trip_currency?.toString() ?? '', when: (v) => v.currency !== trip.currency },
+      ...currencyFields(trip, item),
       { key: 'per', label: 'This amount is for each person', type: 'checkbox', value: item?.per_person ?? false },
+      paidField(trip, item),
       splitField(trip, item?.split_percent),
     ],
     run: (v, changed) => {
       const amount = numberOf(v.amount, 'Amount')!;
-      const currency = String(v.currency).toUpperCase();
-      const rate = currency === trip.currency ? null : numberOf(v.rate, 'The exchange rate');
       const split = splitOf(v.split);
-      const extra = rate ? { rate_to_trip_currency: rate } : {};
-      if (!item) return edit('cost.add', { name: v.name, amount, currency, per_person: v.per, ...extra, ...(split ? { split_percent: split } : {}) });
+      const extra = { ...currencyOf(trip, v, changed), ...paidOf(v, changed) };
+      if (!item) return edit('cost.add', { name: v.name, amount, per_person: v.per, ...extra, ...(split ? { split_percent: split } : {}) });
       return edit('cost.update', {
         cost: position!, ...extra,
-        ...only(changed, [['name', 'name', () => v.name], ['amount', 'amount', () => amount], ['currency', 'currency', () => currency], ['per', 'per_person', () => v.per], ['split', 'split_percent', () => split]]),
+        ...only(changed, [['name', 'name', () => v.name], ['amount', 'amount', () => amount], ['per', 'per_person', () => v.per], ['split', 'split_percent', () => split]]),
       });
     },
   };
@@ -169,8 +204,11 @@ export function costForm(trip: TripView, plan: PlanView, position: number | null
 export function dailySpendForm(trip: TripView, plan: PlanView, edit: Edit): FormSpec {
   return {
     title: 'Daily spend', submit: 'Save',
-    fields: [{ key: 'amount', label: `Per person, per night (${trip.currency})`, type: 'number', value: plan.daily_spend_per_person?.toString() ?? '' }],
-    run: (v) => edit('plan.set_daily_spend', { amount: numberOf(v.amount, 'Daily spend') }),
+    fields: [{ key: 'amount', label: 'Per person, per night', type: 'number', value: plan.daily_spend_per_person?.toString() ?? '' }, ...currencyFields(trip, plan.daily_spend)],
+    run: (v, changed) => {
+      const amount = numberOf(v.amount, 'Daily spend');
+      return edit('plan.set_daily_spend', { amount, ...(amount === null ? {} : currencyOf(trip, v, changed)) });
+    },
   };
 }
 
@@ -189,8 +227,8 @@ export function activityForm(trip: TripView, plan: PlanView, stop: Stop, activit
       { key: 'link', label: 'Link', value: activity.link ?? '' },
       { key: 'price', label: 'Price (empty if it is not counted)', type: 'number', value: activity.price?.toString() ?? '' },
       { key: 'per', label: 'This price is for each person', type: 'checkbox', value: activity.per_person ?? true, when: priced },
-      { key: 'currency', label: 'Currency', value: activity.currency ?? trip.currency, when: priced },
-      { key: 'rate', label: `Exchange rate to ${trip.currency}`, type: 'number', value: activity.rate_to_trip_currency?.toString() ?? '', when: (v) => priced(v) && String(v.currency).toUpperCase() !== trip.currency },
+      ...currencyFields(trip, activity, priced),
+      { ...paidField(trip, activity), when: priced },
       { ...splitField(trip, activity.split_percent), when: priced },
       {
         key: 'move', label: 'Move to another stop', type: 'select', value: '',
@@ -200,13 +238,12 @@ export function activityForm(trip: TripView, plan: PlanView, stop: Stop, activit
     run: async (v, changed) => {
       const at = { stop: stop.position, activity: activity.position };
       const price = priced(v) ? numberOf(v.price, 'Price') : null;
-      const currency = String(v.currency).toUpperCase();
-      const rate = price !== null && currency !== trip.currency ? numberOf(v.rate, 'The exchange rate') : null;
       const money = price === null
-        ? (changed.has('price') && activity.price !== undefined ? { price: null } : {})
+        ? (changed.has('price') && activity.price !== undefined ? { price: null, paid_total: null } : {})
         : {
-            ...only(changed, [['price', 'price', () => price], ['per', 'per_person', () => v.per], ['currency', 'currency', () => currency], ['split', 'split_percent', () => splitOf(v.split)]]),
-            ...(rate !== null && (changed.has('rate') || changed.has('currency')) ? { rate_to_trip_currency: rate } : {}),
+            ...only(changed, [['price', 'price', () => price], ['per', 'per_person', () => v.per], ['split', 'split_percent', () => splitOf(v.split)]]),
+            ...currencyOf(trip, v, changed),
+            ...paidOf(v, changed),
           };
       const update = { ...only(changed, [['name', 'name', () => v.name], ['note', 'note', () => v.note], ['link', 'link', () => v.link]]), ...money };
       if (Object.keys(update).length) await edit('activity.update', { ...at, ...update });

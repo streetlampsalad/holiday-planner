@@ -7,9 +7,10 @@ import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
 import { changePresentCode, presentCode, tvCode } from './present-app.ts';
-import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { priced, pricedTrip, readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
 import { createShows, setShow } from './show.ts';
 import { fromShareLink, type ShareReader } from './share.ts';
+import { keepRates, type RateSource } from './rates.ts';
 import { askTheNetwork, findParks, holidayRegions, regionsOf, type Net } from './sources.ts';
 import type { Store } from './store.ts';
 import { comparison, planByKey, planView, tripSummary, tripView, versionMap } from './views.ts';
@@ -18,6 +19,9 @@ import { periodsView, wantedView, yearView } from './when-views.ts';
 export interface Settings {
   basemapStyleUrl: string;
   readShare: ShareReader;
+  /** Where exchange rates come from. None in most tests. */
+  rates?: RateSource;
+  clock?: () => Date;
   /** This computer's address on the home network, when the user has turned sharing on (SHOW-7). */
   presentBind?: string;
   presentPort?: number;
@@ -27,17 +31,16 @@ export interface Settings {
 
 export function createApp(store: Store, settings: Settings) {
   const listeners = new Set<ServerResponse>();
-  const getTrip = (id: string) => {
-    const trip = store.get(id);
-    if (!trip) throw new ActionError('There is no such trip', 404);
-    return trip;
-  };
+  const getTrip = (id: string) => pricedTrip(store, id);
 
   const shows = createShows();
-  const announce = (trip: string | undefined) => {
+  const announce = (trip: string | null | undefined) => {
     shows.touch();
     for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip })}\n\n`);
   };
+  // Open screens read their prices again when new rates arrive.
+  const rates = keepRates(store, settings.rates ?? null, () => announce(null), settings.clock);
+  void rates.refresh(true);
   const changed = (res: ServerResponse, result: Result) => {
     announce(result.trip);
     send(res, 200, result);
@@ -111,7 +114,8 @@ export function createApp(store: Store, settings: Settings) {
       return;
     }
     if (first === 'photos' && second && third) return servePhoto(res, store, second, third);
-    if (first === 'trips' && !second) return send(res, 200, store.all().map(tripSummary));
+    if (first === 'trips' || first === 'versions') void rates.refresh();
+    if (first === 'trips' && !second) return send(res, 200, store.all().map((trip) => tripSummary(priced(store, trip))));
     if (first === 'trips' && second) {
       const trip = getTrip(second);
       if (!third) return send(res, 200, tripView(trip));

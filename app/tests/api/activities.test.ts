@@ -171,15 +171,12 @@ test('LIST-9: a priced activity raises the total and each share, and one without
   expect(summary.shares).toEqual(['17386.66', '17386.65']);
 });
 
-test('LIST-9: a negative price, and another currency without a rate, are refused', async () => {
+test('LIST-9: a negative price, and details of a price that is not there, are refused', async () => {
   const id = await app.load(fixture('europe-2026.json'));
-  for (const extra of [{ price: -1 }, { price: 10, currency: 'EUR' }, { per_person: false }]) {
+  for (const extra of [{ price: -1 }, { currency: 'EUR' }, { per_person: false }]) {
     const { revision } = await app.option(id);
     expect((await app.post('activity.add', { trip: id, option: 'A', revision, stop: 2, name: 'x', ...extra })).status).toBe(400);
   }
-  const file = fixture('europe-2026.json');
-  file.options[0].versions[1].stops[1].activities = [{ name: 'x', days: 1, price: 10, currency: 'EUR' }];
-  expect((await app.post('trip.create', { data: file })).body.error).toMatch(/rate_to_trip_currency/);
 });
 
 test("LIST-9: an assistant's price with no link marks the totals until the person changes it", async () => {

@@ -6,7 +6,7 @@ import type { Comparison, TripView } from '../../server/views.ts';
 import { useData } from '../api.ts';
 import { Badge, Icon, Message } from '../components/ui.tsx';
 import { Points } from '../components/When.tsx';
-import { day, duration, MODE_NAMES, money, nights, plural, travelShare } from '../format.ts';
+import { day, duration, MODE_NAMES, fullDay, money, nights, plural, price, travelShare } from '../format.ts';
 import { RouteMap } from '../map/RouteMap.tsx';
 
 interface CompareMap { first: MapData; second: MapData; legs: { shared: number; only_first: number; only_second: number } }
@@ -28,11 +28,12 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
   if (!trip || !data) return <div className="page"><p>Loading…</p></div>;
   const { columns, places } = data;
   const base = columns[0].summary;
+  const rates = columns.flatMap((c) => (c.summary.rates ? [c.summary.rates.date] : [])).sort()[0];
   const changed = (yes: boolean) => (yes ? 'is-changed' : undefined);
   const legText = (leg: LegInfo, other: string) => [
     `${other}: ${leg.modes.length ? leg.modes.map((m) => MODE_NAMES[m]).join(' then ') : 'no transport chosen'}`,
     duration(leg.duration_minutes),
-    leg.ticket ? `on ${leg.ticket}` : leg.price_per_person === null ? 'price missing' : `${money(leg.price_per_person, trip.currency)} each`,
+    leg.ticket ? `on ${leg.ticket}` : leg.price_per_person === null ? 'price missing' : `${price(leg.price_per_person, leg, trip.currency)} each`,
   ].join(', ');
   const travel = (cell: PlaceCell) => (cell.nights === null ? <span className="hp-muted">Not in this plan</span> : (
     <ul className="plain">
@@ -50,7 +51,7 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
   return (
     <div className="page">
       <h1>Compare: {trip.name}</h1>
-      <p className="hp-muted">Shaded cells differ from the first column.</p>
+      <p className="hp-muted">Shaded cells differ from the first column.{rates && ` Totals are in ${trip.currency}, all at the same exchange rates from ${fullDay(rates)}.`}</p>
       <div className="compare">
         <table className="hp-table" aria-label="Comparison">
           <thead>
@@ -59,7 +60,7 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
           <tbody>
             {row('Total cost', (i) => {
               const s = columns[i].summary;
-              return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
+              return <>{money(s.cost.total, trip.currency, s.estimates > 0)}{s.estimates > 0 && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}{s.missing_prices > 0 && <Badge kind="warning">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}{s.unconverted > 0 && <Badge kind="warning">Incomplete: {plural(s.unconverted, 'price')} not converted</Badge>}{i > 0 && <Delta by={Number(s.cost.total) - Number(base.cost.total)} text={(n) => money(n.toFixed(2), trip.currency)} />}</>;
             }, (i) => columns[i].summary.cost.total !== base.cost.total)}
             {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{travelShare(columns[i].summary.time) && ` · ${travelShare(columns[i].summary.time)} of waking time`}{columns[i].summary.time.flights_without_extra > 0 && <div className="hp-caption">{plural(columns[i].summary.time.flights_without_extra, 'flight')} may leave out airport time</div>}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
             {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
@@ -95,7 +96,7 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
                     <td key={columns[i].key} className={changed(cell.activities.some((a) => a.highlight))}>
                       {cell.planned !== null && <div>{cell.estimated ? '~' : ''}{plural(cell.planned, 'day')} planned, {cell.free! < 0 ? `${plural(-cell.free!, 'day')} over` : `${plural(cell.free!, 'day')} free`}</div>}
                       <ul className="plain">
-                        {cell.activities.map((a, j) => <li key={j}>{a.name}, {plural(a.days, 'day')}{a.cost !== null && `, ${money(a.cost, trip.currency, a.estimated_cost)}`} {a.highlight && <Badge kind="info">Differs</Badge>}</li>)}
+                        {cell.activities.map((a, j) => <li key={j}>{a.name}, {plural(a.days, 'day')}{a.original && `, ${a.original}`}{a.cost !== null && `, ${money(a.cost, trip.currency, a.estimated_cost)}`} {a.highlight && <Badge kind="info">Differs</Badge>}</li>)}
                       </ul>
                     </td>
                   ))}

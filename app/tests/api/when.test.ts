@@ -10,7 +10,7 @@ import { startApp, type App } from './harness.ts';
 let answer: Net;
 let asked: string[];
 let app: App;
-beforeAll(async () => { app = await startApp(undefined, (url) => { asked.push(url); return answer(url); }); });
+beforeAll(async () => { app = await startApp(undefined, { net: (url) => { asked.push(url); return answer(url); } }); });
 afterAll(() => app.close());
 beforeEach(() => {
   asked = [];

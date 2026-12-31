@@ -2,6 +2,8 @@
 import { stopActivities } from './activities.ts';
 import { activityCost, summarise, type Summary } from './calc.ts';
 import { chain, pairKey, type Pair } from './chain.ts';
+import { Decimal } from 'decimal.js';
+import { convert, isForeign, type Rates } from './money.ts';
 import type { Leg, Plan, Trip } from './types.ts';
 
 export interface LegInfo {
@@ -10,6 +12,9 @@ export interface LegInfo {
   modes: string[];
   duration_minutes: number | null;
   price_per_person: number | null;
+  currency?: string;
+  /** In the trip's currency, null when there is no rate. Left out when it is priced in it. */
+  converted?: string | null;
   ticket?: string;
 }
 export interface PlaceCell {
@@ -21,7 +26,7 @@ export interface PlaceCell {
   free: number | null;
   estimated: boolean;
   /** cost is in the trip's currency, null when it has no price (LIST-9). */
-  activities: { name: string; days: number; cost: string | null; estimated_cost: boolean; highlight: boolean }[];
+  activities: { name: string; days: number; cost: string | null; original: string | null; estimated_cost: boolean; highlight: boolean }[];
 }
 export interface PlaceRow {
   place: string;
@@ -41,7 +46,7 @@ export interface Column {
 
 const norm = (name: string) => name.trim().toLocaleLowerCase('en');
 
-export function compare(trip: Trip, columns: Column[]): Comparison {
+export function compare(trip: Trip & { rates?: Rates }, columns: Column[]): Comparison {
   const nameOf = (id: string) => trip.places.find((p) => p.id === id)?.name ?? (id ? id : 'Home');
   const chains = columns.map((c) => chain(trip.home, c.plan));
   const ticketName = (plan: Plan, leg: Leg) => plan.tickets.find((t) => t.id === leg.ticket)?.name;
@@ -51,6 +56,8 @@ export function compare(trip: Trip, columns: Column[]): Comparison {
     modes: leg.segments.map((s) => s.mode),
     duration_minutes: leg.duration_minutes,
     price_per_person: leg.ticket ? null : leg.price_per_person,
+    ...(!leg.ticket && leg.price_per_person !== null && isForeign(trip, leg)
+      ? { currency: leg.currency, converted: convert(trip, new Decimal(leg.price_per_person), leg)?.toFixed(2) ?? null } : {}),
     ticket: ticketName(plan, leg),
   });
 
@@ -69,7 +76,7 @@ export function compare(trip: Trip, columns: Column[]): Comparison {
         planned: items.length ? planned : null,
         free: items.length ? nights - planned : null,
         estimated: stops.some((s) => stopActivities(s)?.estimated),
-        activities: items.map((a) => ({ name: a.name, days: a.days, cost: activityCost(trip, a)?.toFixed(2) ?? null, estimated_cost: a.provenance?.price?.basis === 'estimate', highlight: false })),
+        activities: items.map((a) => ({ name: a.name, days: a.days, cost: activityCost(trip, a)?.toFixed(2) ?? null, original: isForeign(trip, a) && a.price !== undefined ? `${a.price} ${a.currency}` : null, estimated_cost: a.provenance?.[a.paid_total === undefined ? 'price' : 'paid_total']?.basis === 'estimate', highlight: false })),
       };
     });
     // Match activities with the first column by name; unmatched ones and changed times or costs stand out.
@@ -79,7 +86,7 @@ export function compare(trip: Trip, columns: Column[]): Comparison {
       for (const item of cell.activities) {
         const i = spare.findIndex((o) => norm(o.name) === norm(item.name));
         const match = i >= 0 ? spare.splice(i, 1)[0] : undefined;
-        if (!match || match.days !== item.days || match.cost !== item.cost) {
+        if (!match || match.days !== item.days || match.cost !== item.cost || match.original !== item.original) {
           item.highlight = true;
           if (match) match.highlight = true;
           activitiesDiffer = true;
