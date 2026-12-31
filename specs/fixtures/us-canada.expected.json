@@ -1,0 +1,21 @@
+{
+ "A1": {
+  "nights_in_places": 26,
+  "nights_away": 28,
+  "travel_minutes": 320,
+  "cost": {
+   "transport": "0.00",
+   "tickets": "0.00",
+   "stays": "0.00",
+   "daily_spend": "0.00",
+   "cost_items": "0.00",
+   "total": "0.00"
+  },
+  "shares": [
+   "0.00",
+   "0.00"
+  ],
+  "missing_prices": 19,
+  "missing_durations": 9
+ }
+}

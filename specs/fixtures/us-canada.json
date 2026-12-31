@@ -1,0 +1,272 @@
+{
+ "name": "US and Canada",
+ "home": "melbourne",
+ "currency": "AUD",
+ "start_date": null,
+ "length_limit_nights": null,
+ "travellers": [
+  "Traveller A",
+  "Traveller B"
+ ],
+ "split_percent": [
+  50,
+  50
+ ],
+ "places": [
+  {
+   "id": "melbourne",
+   "name": "Melbourne",
+   "lat": -37.81,
+   "lon": 144.96
+  },
+  {
+   "id": "los-angeles",
+   "name": "Los Angeles",
+   "lat": 33.99,
+   "lon": -118.47
+  },
+  {
+   "id": "anaheim",
+   "name": "Anaheim",
+   "lat": 33.81,
+   "lon": -117.92
+  },
+  {
+   "id": "montreal",
+   "name": "Montreal",
+   "lat": 45.5,
+   "lon": -73.57
+  },
+  {
+   "id": "toronto",
+   "name": "Toronto",
+   "lat": 43.65,
+   "lon": -79.38
+  },
+  {
+   "id": "calgary-airport",
+   "name": "Calgary Airport",
+   "lat": 51.13,
+   "lon": -114.01
+  },
+  {
+   "id": "banff",
+   "name": "Banff",
+   "lat": 51.18,
+   "lon": -115.57
+  },
+  {
+   "id": "kamloops",
+   "name": "Kamloops",
+   "lat": 50.67,
+   "lon": -120.33
+  },
+  {
+   "id": "vancouver",
+   "name": "Vancouver",
+   "lat": 49.28,
+   "lon": -123.12
+  },
+  {
+   "id": "kauai",
+   "name": "Kauai",
+   "lat": 21.98,
+   "lon": -159.34
+  },
+  {
+   "id": "oahu",
+   "name": "Oahu",
+   "lat": 21.28,
+   "lon": -157.83
+  }
+ ],
+ "options": [
+  {
+   "label": "A",
+   "name": "Car-free loop",
+   "versions": [
+    {
+     "number": 1,
+     "reason": null,
+     "daily_spend_per_person": null,
+     "tickets": [],
+     "cost_items": [],
+     "stops": [
+      {
+       "place": "los-angeles",
+       "nights": 4,
+       "nightly_rate": null
+      },
+      {
+       "place": "anaheim",
+       "nights": 3,
+       "nightly_rate": null
+      },
+      {
+       "place": "montreal",
+       "nights": 2,
+       "nightly_rate": null
+      },
+      {
+       "place": "toronto",
+       "nights": 3,
+       "nightly_rate": null
+      },
+      {
+       "place": "banff",
+       "nights": 5,
+       "nightly_rate": null
+      },
+      {
+       "place": "kamloops",
+       "nights": 1,
+       "nightly_rate": null
+      },
+      {
+       "place": "vancouver",
+       "nights": 2,
+       "nightly_rate": null
+      },
+      {
+       "place": "kauai",
+       "nights": 3,
+       "nightly_rate": null
+      },
+      {
+       "place": "oahu",
+       "nights": 3,
+       "nightly_rate": null
+      }
+     ],
+     "legs": [
+      {
+       "transit_nights": 1,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "melbourne",
+         "to": "los-angeles"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "bus",
+         "from": "los-angeles",
+         "to": "anaheim"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "anaheim",
+         "to": "montreal"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": 320,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "montreal",
+         "to": "toronto"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "toronto",
+         "to": "calgary-airport"
+        },
+        {
+         "mode": "bus",
+         "from": "calgary-airport",
+         "to": "banff"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "banff",
+         "to": "kamloops"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "train",
+         "from": "kamloops",
+         "to": "vancouver"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "vancouver",
+         "to": "kauai"
+        }
+       ]
+      },
+      {
+       "transit_nights": 0,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "kauai",
+         "to": "oahu"
+        }
+       ]
+      },
+      {
+       "transit_nights": 1,
+       "duration_minutes": null,
+       "price_per_person": null,
+       "segments": [
+        {
+         "mode": "flight",
+         "from": "oahu",
+         "to": "melbourne"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
