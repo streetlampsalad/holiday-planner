@@ -50,9 +50,6 @@ To remove it, open the plugin under **Plugins** and choose **Remove** from its m
 the desktop app is open on the computer that runs the planner. If your app still has separate Chat
 and Cowork tabs, use Cowork.
 
-(`connect-claude.cmd` is an older way, kept only until the plugin is confirmed to work. You do not
-need it.)
-
 To start a trip, just describe it. For example: "I want a 3 week trip from Melbourne: LA with
 Disneyland, then Dallas, New York, Niagara Falls, Toronto, Banff and Vancouver. Research things to do
 and how long to stay in each, and put it in the planner." Then keep refining it by asking, or by hand.
