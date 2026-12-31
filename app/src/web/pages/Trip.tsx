@@ -7,7 +7,7 @@ import { FeedbackList } from '../components/Feedback.tsx';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
 import { PresentButton } from '../components/Present.tsx';
-import { Requests } from '../components/Requests.tsx';
+import { Removed } from '../components/Removed.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, IconButton, Message, Tabs } from '../components/ui.tsx';
 import { day, duration, MODE_NAMES, money, nights, plural } from '../format.ts';
@@ -19,7 +19,14 @@ export function TripPage({ id }: { id: string }) {
   const [problem, setProblem] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [tab, setTab] = useState<string | null>(null);
-  if (error) return <div className="page"><Message kind="danger">{error}</Message></div>;
+  if (error) {
+    return (
+      <div className="page">
+        <Message kind="danger">{error}</Message>
+        <Removed title="Deleted by the assistant" open show={(e) => e.trip === id && e.action === 'trip.delete'} onPutBack={() => void reload()} />
+      </div>
+    );
+  }
   if (!trip) return <div className="page"><p>Loading…</p></div>;
 
   const send = async (action: string, input: object) => {
@@ -195,10 +202,7 @@ export function TripPage({ id }: { id: string }) {
       {trip.conversations.length > 0 && trip.options.every((o) => !o.versions.length && !o.plan.stops.length) && (
         <Message>Your conversation is saved with this trip. Next, ask in the Claude desktop app: "Make a plan for the trip {trip.name} from its conversation." The stops appear here as Claude adds them.</Message>
       )}
-      <Requests trip={trip} onAnswered={(decision, action) => {
-        if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
-        else void reload();
-      }} />
+      <Removed title="Removed or replaced by the assistant" show={(e) => e.trip === id} onPutBack={() => void reload()} />
       {picked.length > 0 && (
         <div className="compare-bar row">
           <span className="grow">{picked.length === 1 ? 'Tick one more to compare.' : `${picked.length} versions ticked.`}</span>
