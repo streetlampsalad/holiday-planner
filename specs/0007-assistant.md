@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: AI-10, AI-11, AI-12, AI-13
-
 ## Goal
 
 Move much of the admin, research and planning into a conversation: ask an assistant to research or to
