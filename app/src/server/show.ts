@@ -26,26 +26,48 @@ export interface ShowState {
   rev: number;
   /** After this long without a press the TV page goes black (SHOW-20). */
   rest: number;
+  /** The 4K video of the step that is up, once it is made (SHOW-20). Without it the TV draws the page. */
+  video?: string;
+  /** The video of the step after, to be fetched ahead. */
+  next?: string;
+  /** Videos are made, and the one for this step is not ready or will not play. */
+  live?: boolean;
 }
+export type Picture = Pick<ShowState, 'video' | 'next' | 'live'>;
 
 /** A still picture left long can burn into an OLED screen. */
 export const REST_MS = 300_000;
 
-export function createShows(rest = REST_MS, cleared: () => void = () => {}) {
+export function createShows(rest = REST_MS, cleared: () => void = () => {}, picture: (show: Show) => Picture = () => ({})) {
   const state: ShowState = { show: null, rev: 0, rest };
   const watching = new Set<ServerResponse>();
   const tell = () => watching.forEach((res) => res.write(`data: ${JSON.stringify(state)}\n\n`));
+  const look = () => {
+    const { video, next, live } = state.show ? picture(state.show) : {};
+    state.video = video;
+    state.next = next;
+    state.live = live;
+  };
   return {
     state,
     set(show: Show | null) {
       state.show = show;
+      look();
       tell();
       // Stop on the remote also ends a cast (SHOW-12).
       if (!show) cleared();
     },
     touch() {
       state.rev += 1;
+      look();
       tell();
+    },
+    /** A video became ready, or turned out not to play. */
+    refresh() {
+      if (!state.show) return;
+      const before = `${state.video} ${state.next} ${state.live}`;
+      look();
+      if (`${state.video} ${state.next} ${state.live}` !== before) tell();
     },
     watch(req: IncomingMessage, res: ServerResponse) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });

@@ -17,12 +17,15 @@ export const isShowing = (state: ShowState, choice: Choice) =>
 async function tell(show: object | null) {
   const res = await fetch('/api/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ show }) });
   if (!res.ok) throw new Error(((await res.json()) as { error: string }).error);
+  return (await res.json()) as ShowState;
 }
 
 export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback: Feedback[]; onLeave(): void }) {
   const [story, setStory] = useState<Story | null>(null);
   const [at, setAt] = useState<At | null>(null);
   const [error, setError] = useState('');
+  /** The TV is drawing the page, for want of a 4K video of this step (SHOW-20). */
+  const [live, setLive] = useState(false);
   const [traveller, setTraveller] = useState('');
   const [history, setHistory] = useState(feedback);
   const timer = useRef<number | undefined>(undefined);
@@ -40,7 +43,10 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
     here.current = to;
     toldAt.current = Date.now();
     setAt(to);
-    tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then(() => setError(''), (e: Error) => setError(e.message));
+    tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then((state) => {
+      setError('');
+      setLive(Boolean(state.live));
+    }, (e: Error) => setError(e.message));
   };
 
   useEffect(() => {
@@ -57,7 +63,9 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
         events = new EventSource('/api/show/events');
         events.onmessage = (event) => {
           const next = JSON.parse(event.data as string) as ShowState;
-          if (isShowing(next, choice)) setAt({ screen: next.show!.screen, step: next.show!.step });
+          if (!isShowing(next, choice)) return;
+          setAt({ screen: next.show!.screen, step: next.show!.step });
+          setLive(Boolean(next.live));
         };
       })
       .catch((e: Error) => setError(e.message));
@@ -124,6 +132,7 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
         <>
           <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
           <p className="hp-muted">Screen {at.screen + 1} of {story.screens.length}</p>
+          {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.</p>}
           {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={play}>Play the route</button></div>}
           <div className="remote__buttons">
             <button type="button" className="hp-button" disabled={!moved(story, at, -1)} onClick={() => press(-1)}>Back</button>

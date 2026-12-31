@@ -5,7 +5,8 @@ import { CAST_PORT, findCastDevices, INFO_PORT, nameOf } from '../cast/find.ts';
 import { ActionError } from './errors.ts';
 import type { Store } from './store.ts';
 
-const LAST = 'cast_screen';
+/** The setting that holds the screen cast to last. */
+export const LAST = 'cast_screen';
 
 /** How screens are found and asked. Tests point these at stand-in devices. */
 export interface Screens {

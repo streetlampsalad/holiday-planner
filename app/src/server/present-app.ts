@@ -6,7 +6,9 @@ import { createServer } from 'node:http';
 import { runAction } from './actions/index.ts';
 import { ActionError } from './errors.ts';
 import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { sendVideo } from '../cast/video.ts';
 import type { Caster } from './caster.ts';
+import type { Videos } from './videos.ts';
 import { cast, setShow, type Shows } from './show.ts';
 import type { Store } from './store.ts';
 
@@ -47,9 +49,10 @@ export interface Hooks {
   shows: Shows;
   /** Absent where nothing can be cast, as in some tests. */
   caster?: Caster;
+  videos?: Videos | null;
 }
 
-export function createPresentingApp(store: Store, { announce, shows, caster }: Hooks) {
+export function createPresentingApp(store: Store, { announce, shows, caster, videos }: Hooks) {
   let wrong: number[] = [];
   return createServer((req, res) => {
     void (async () => {
@@ -76,6 +79,13 @@ export function createPresentingApp(store: Store, { announce, shows, caster }: H
         const full = linked || matches(cookieOf(req.headers.cookie, 'present'), code);
         if (!full && !matches(cookieOf(req.headers.cookie, 'tv'), tvCode(store))) throw new ActionError('Open the link or QR code shown in Holiday Planner', 403);
 
+        // The TV says when a video will not play, and draws the page instead (SHOW-20).
+        if (req.method === 'POST' && url.pathname === '/api/show/failed') {
+          const { video } = (await readBody(req)) as { video?: unknown };
+          videos?.cannotPlay(String(video).replace(/^\/api\/videos\/|\.mp4$/g, ''));
+          shows.refresh();
+          return send(res, 200, shows.state);
+        }
         if (url.pathname === '/api/cast' && caster && full && (req.method === 'GET' || req.method === 'POST')) return await cast(req, res, caster);
         if (req.method === 'POST' && full) {
           if (url.pathname === '/api/show') return await setShow(req, res, store, shows);
@@ -88,8 +98,15 @@ export function createPresentingApp(store: Store, { announce, shows, caster }: H
         if (req.method !== 'GET') throw new ActionError(ONLY, req.method === 'POST' ? 403 : 405);
 
         if (url.pathname === '/' && full) return serveFile(res, 'present.html', linked ? keep('present', code) : {});
+        // The page the videos are made from (SHOW-20).
+        if (url.pathname === '/record' && full) return serveFile(res, 'record.html', linked ? keep('present', code) : {});
         if ((first === 'assets' || first === 'tv-assets') && second && !third) return serveFile(res, `${first}/${second}`);
         if (url.pathname === '/data/outline.geojson') return serveOutline(res);
+        if (first === 'api' && second === 'videos' && third && !fourth) {
+          const video = videos?.read(third.replace(/\.mp4$/, ''));
+          if (!video) throw new ActionError('There is no such video', 404);
+          return sendVideo(req, res, video);
+        }
         if (url.pathname === '/api/show') return send(res, 200, shows.state);
         if (url.pathname === '/api/show/events') return shows.watch(req, res);
         if (first === 'api' && second === 'versions' && third && fourth === 'story' && !rest.length) return serveStory(res, store, third, url);

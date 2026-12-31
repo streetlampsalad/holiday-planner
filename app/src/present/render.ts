@@ -10,6 +10,8 @@ import { legsOf, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
 export interface PresentationOptions {
   outline: Outline;
   reducedMotion: boolean;
+  /** A movement stays where it is put until told to end, as when it is being recorded (SHOW-20). */
+  held?: boolean;
   photoUrl(place: string, activity?: string): string;
   onChange?(position: Position): void;
 }
@@ -310,7 +312,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   function moving() {
     root.classList.add('is-moving');
-    settling = window.setTimeout(settle, MOVING_MS);
+    if (!options.held) settling = window.setTimeout(settle, MOVING_MS);
   }
 
   function draw(entering = false) {

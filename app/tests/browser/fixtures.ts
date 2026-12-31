@@ -50,7 +50,7 @@ function photoStandIn() {
   return Object.assign(state, { server });
 }
 
-export const test = base.extend<{ photoSource: ReturnType<typeof photoStandIn> | null; basemap: string; rates: 'first' | 'second' | null; presentBind: string; restMs: string; app: TestApp; outside: string[] }>({
+export const test = base.extend<{ photoSource: ReturnType<typeof photoStandIn> | null; basemap: string; rates: 'first' | 'second' | null; presentBind: string; restMs: string; recorder: string; app: TestApp; outside: string[] }>({
   // Off unless a test is about photos.
   photoSource: null,
   basemap: 'outline',
@@ -59,7 +59,9 @@ export const test = base.extend<{ photoSource: ReturnType<typeof photoStandIn> |
   presentBind: '',
   /** How long the TV page waits before going black, when a test is about that. */
   restMs: '',
-  app: async ({ basemap, rates, presentBind, restMs, photoSource }, use) => {
+  /** Where videos are made, when a test is about playing them. */
+  recorder: '',
+  app: async ({ basemap, rates, presentBind, restMs, recorder, photoSource }, use) => {
     const answer = rates && fixture('three-countries.rates.json')[rates];
     const source = createServer((_req, res) => {
       res.statusCode = answer ? 200 : 503;
@@ -75,7 +77,7 @@ export const test = base.extend<{ photoSource: ReturnType<typeof photoStandIn> |
       ? { PHOTO_STAND_IN: `http://127.0.0.1:${(photoSource.server.address() as AddressInfo).port}`, PHOTO_CONTACT: 'test', PHOTO_RETRY_MS: '100' }
       : { PHOTO_LOOKUP: 'off' };
     const server: ChildProcess = spawn(process.execPath, ['src/server/main.ts'], {
-      env: { ...process.env, ...photos, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, RATES_URL: `http://127.0.0.1:${(source.address() as AddressInfo).port}/rates`, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind, TV_REST_MS: restMs },
+      env: { ...process.env, ...photos, PORT: String(port), HOST: '127.0.0.1', DATA_FILE: join(dir, 'test.db'), BASEMAP_STYLE_URL: basemap, RATES_URL: `http://127.0.0.1:${(source.address() as AddressInfo).port}/rates`, NODE_NO_WARNINGS: '1', PRESENT_LISTEN: String(presentPort), PRESENT_PORT: String(presentPort), PRESENT_BIND: presentBind, TV_REST_MS: restMs, RECORDER_URL: recorder, RECORDER_APP_URL: '' },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     await expect.poll(async () => fetch(`${url}/api/health`).then((r) => r.status, () => 0)).toBe(200);

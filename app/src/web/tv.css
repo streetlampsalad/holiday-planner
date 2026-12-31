@@ -4,3 +4,6 @@ html, body { margin: 0; height: 100%; }
 /* Black, without writing a colour here. */
 .tv--resting { filter: brightness(0); }
 .tv--resting > * { visibility: hidden; }
+/* A video stays unseen until it has a picture to show. */
+.tv__video { position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; }
+.tv__video.is-up { z-index: 2; opacity: 1; }

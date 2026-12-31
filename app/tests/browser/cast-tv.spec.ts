@@ -1,8 +1,21 @@
 // "Cast to TV" on the phone, and the TV going black when nothing is pressed (specs/0009, SHOW-12 and
 // SHOW-20). The casting itself is tested against stand-in devices in tests/api/casting.test.ts.
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { expect, test } from './fixtures.ts';
 
-test.use({ presentBind: '192.168.1.9', restMs: '2500' });
+const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
+/** Stands in for the recorder: every video it "makes" is the same small one, which this browser can play. */
+const recorder = createServer((_req, res) => res.end(clip));
+test.beforeAll(async () => {
+  await new Promise<void>((done) => recorder.listen(8199, '127.0.0.1', done));
+});
+test.afterAll(() => {
+  recorder.closeAllConnections();
+  recorder.close();
+});
+
+test.use({ presentBind: '192.168.1.9', restMs: '2500', recorder: `http://127.0.0.1:8199` });
 
 async function phoneOf(page: import('@playwright/test').Page, url: string, id: string) {
   await page.goto(`${url}/#/trip/${id}`);
@@ -55,4 +68,31 @@ test('SHOW-20: with nothing pressed the TV page goes black, and the next press b
   // And the press after it moves on.
   await next.click();
   await expect(up).toHaveText('The route');
+});
+
+test('SHOW-20: next on the remote plays the video of the next step on the TV', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  const { phone, link } = await phoneOf(page, app.url, id);
+  const tvAddress = (await page.getByTestId('tv-address').textContent())!.replace('192.168.1.9', '127.0.0.1');
+  const tv = await page.context().newPage();
+  await tv.goto(tvAddress);
+  await phone.goto(link);
+  await phone.getByRole('button', { name: 'Show on the TV' }).click();
+  const up = tv.locator('video.is-up');
+  const at = () => up.evaluate((v: HTMLVideoElement) => ({ src: v.getAttribute('src'), time: v.currentTime, ended: v.ended, width: v.videoWidth }));
+  const next = phone.getByRole('button', { name: 'Next' });
+  // The first screen went up before any video was made, so it is the page, and stays so.
+  await next.click();
+  await expect(up).toHaveCount(1);
+  await expect.poll(async () => (await at()).ended).toBe(true);
+  const first = await at();
+  expect(first.width).toBe(64);
+  await next.click();
+  await expect.poll(async () => (await at()).src).not.toBe(first.src);
+  await expect.poll(async () => (await at()).ended).toBe(true);
+  // Going back, the step before is shown as it ended.
+  await phone.getByRole('button', { name: 'Back' }).click();
+  await expect.poll(async () => (await at()).src).toBe(first.src);
+  expect((await at()).time).toBeGreaterThan(0.9);
+  await expect(phone.getByText('The 4K video of this step is not ready')).toHaveCount(0);
 });

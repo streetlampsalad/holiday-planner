@@ -1,5 +1,6 @@
 // The TV page in the TV's own engine, with a phone as its remote (specs/0009, SHOW-12 and SHOW-13).
 import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
 import { expect, test, type TestApp } from './fixtures.ts';
 import { openTv } from './tv-engine.ts';
@@ -173,4 +174,41 @@ test('SHOW-19: the TV moves a step at a time, and next during a movement ends it
   } finally {
     await tv.close();
   }
+});
+
+test.describe('with 4K videos', () => {
+  const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
+  /** Stands in for the recorder, with a small video that this old engine can play. */
+  const recorder = createServer((_req, res) => res.end(clip));
+  test.beforeAll(async () => {
+    await new Promise<void>((done) => recorder.listen(8198, '127.0.0.1', done));
+  });
+  test.afterAll(() => {
+    recorder.closeAllConnections();
+    recorder.close();
+  });
+  test.use({ recorder: 'http://127.0.0.1:8198' });
+
+  test('SHOW-20: the TV\'s old browser plays the video of each step too', async ({ page, app, context }) => {
+    const id = await app.load('europe-2026.json');
+    const { link, tv: address } = await addresses(page, app, id);
+    const tv = await openTv();
+    try {
+      await tv.open(address);
+      const phone = await context.newPage();
+      await phone.goto(link);
+      await phone.getByRole('button', { name: 'Show on the TV' }).click();
+      const ended = () => tv.evaluate<boolean>(`!!document.querySelector('video.is-up') && document.querySelector('video.is-up').ended`);
+      const src = () => tv.evaluate<string>(`(document.querySelector('video.is-up') || { getAttribute: function () { return ''; } }).getAttribute('src')`);
+      await phone.getByRole('button', { name: 'Next' }).click();
+      await expect.poll(ended).toBe(true);
+      const first = await src();
+      await phone.getByRole('button', { name: 'Next' }).click();
+      await expect.poll(src).not.toBe(first);
+      await expect.poll(ended).toBe(true);
+      expect(tv.errors).toEqual([]);
+    } finally {
+      await tv.close();
+    }
+  });
 });

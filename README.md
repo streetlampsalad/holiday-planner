@@ -132,7 +132,9 @@ With sharing on, scan the code with your phone, press **Cast to TV** and pick th
 one you used last is picked already. The TV shows the presentation and your phone is the remote: next,
 back, play the route and stop, with reactions too. Stop also ends the cast. After 5 minutes without a
 press the TV goes black, so that nothing still stays on the screen, and the next press brings it back.
-Casting draws at up to 1080p for now.
+The computer makes a 4K video of each step of the presentation, from the moment you first show it (and
+when you save a version, once you have cast to a TV). A long trip takes some minutes. Until a step's
+video is ready the TV shows that step drawn at up to 1080p, and the phone says so.
 
 ### Without casting: the TV's browser
 
