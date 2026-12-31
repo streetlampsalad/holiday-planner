@@ -1,6 +1,7 @@
 // The TV page in the TV's own engine, with a phone as its remote (specs/0009, SHOW-12 and SHOW-13).
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { MOVING_MS } from '../../src/present/steps.ts';
 import type { Page } from '@playwright/test';
 import { expect, test, type TestApp } from './fixtures.ts';
 import { openTv } from './tv-engine.ts';
@@ -200,10 +201,15 @@ test.describe('with 4K videos', () => {
       await phone.getByRole('button', { name: 'Show on the TV' }).click();
       const ended = () => tv.evaluate<boolean>(`!!document.querySelector('video.is-up') && document.querySelector('video.is-up').ended`);
       const src = () => tv.evaluate<string>(`(document.querySelector('video.is-up') || { getAttribute: function () { return ''; } }).getAttribute('src')`);
-      await phone.getByRole('button', { name: 'Next' }).click();
+      // A press during a movement only ends it (SHOW-19), so each one waits for the movement before.
+      const press = async () => {
+        await phone.getByRole('button', { name: 'Next' }).click();
+        await page.waitForTimeout(MOVING_MS);
+      };
+      await press();
       await expect.poll(ended).toBe(true);
       const first = await src();
-      await phone.getByRole('button', { name: 'Next' }).click();
+      await press();
       await expect.poll(src).not.toBe(first);
       await expect.poll(ended).toBe(true);
       expect(tv.errors).toEqual([]);

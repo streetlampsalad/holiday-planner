@@ -2,6 +2,7 @@
 // SHOW-20). The casting itself is tested against stand-in devices in tests/api/casting.test.ts.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { MOVING_MS } from '../../src/present/steps.ts';
 import { expect, test } from './fixtures.ts';
 
 const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
@@ -81,13 +82,18 @@ test('SHOW-20: next on the remote plays the video of the next step on the TV', a
   const up = tv.locator('video.is-up');
   const at = () => up.evaluate((v: HTMLVideoElement) => ({ src: v.getAttribute('src'), time: v.currentTime, ended: v.ended, width: v.videoWidth }));
   const next = phone.getByRole('button', { name: 'Next' });
+  // A press during a movement only ends it (SHOW-19), so each one here waits for the movement before.
+  const press = async () => {
+    await next.click();
+    await page.waitForTimeout(MOVING_MS);
+  };
   // The first screen went up before any video was made, so it is the page, and stays so.
-  await next.click();
+  await press();
   await expect(up).toHaveCount(1);
   await expect.poll(async () => (await at()).ended).toBe(true);
   const first = await at();
   expect(first.width).toBe(64);
-  await next.click();
+  await press();
   await expect.poll(async () => (await at()).src).not.toBe(first.src);
   await expect.poll(async () => (await at()).ended).toBe(true);
   // Going back, the step before is shown as it ended.
