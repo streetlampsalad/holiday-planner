@@ -31,7 +31,7 @@ The one reference for how the app looks and feels. Open `reference.html` in a br
 | `components.css` | The elements, as plain CSS classes. No framework needed |
 | `reference.html`, `reference.css`, `example/` | The visual reference. Its trip and prices are made up |
 
-Load order: `fonts.css`, `tokens.css`, `icons.css`, `components.css`.
+Load order: `fonts.css`, `tokens.css`, `icons.css`, `components.css`, then `story.css` for presentation screens.
 
 ## Transport modes
 
@@ -68,6 +68,7 @@ Widths and dash lengths are the `line.*` tokens, in pixels. Draw the white casin
 | activity-list | `hp-activities`, `hp-activity`; time needed uses `hp-stepper`, day uses `hp-select` |
 | map-pin, leg-label, map-legend | `hp-pin` (`--pass` for a connection passed through), `hp-map-label`, `hp-leg-label`, `hp-legend` |
 | route-line | `hp-line`, `hp-line-casing`, `hp-line--removed`, `hp-line--unchanged`, `hp-swatch` |
+| story-screen, story-progress, story-photo | `hp-story` (`__screen`, `__title`, `__split`, `__list`, `__stats`, `__table`, `__map`), `hp-progress`, `hp-photo`. In `story.css`, for TV screens |
 
 Icons: `<span class="hp-icon hp-icon--plane" aria-hidden="true"></span>`. They take the text colour.
 
