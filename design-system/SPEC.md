@@ -85,6 +85,13 @@ DM Sans, Manrope and Source Sans 3: of those with tabular figures it has the tal
 it reads best at 12 and 13 px, and it is the one with an optical size axis. DM Sans has no tabular
 figures. Fraunces and Newsreader were tried for headings and set aside as more decorative than asked.
 
+### On a TV
+
+Presentation screens are read from across a room, so their type follows the screen's height and not
+the styles above. The smallest text is 1/36 of the height (60 pixels on a 3840×2160 picture), body
+text about 1/27 and a screen's title at least 1/12. [SHOW-18](../specs/0009-presenting.md) is the
+requirement, tested in the app.
+
 ## Photos
 
 Photos say where a row is at a glance. Rules:
