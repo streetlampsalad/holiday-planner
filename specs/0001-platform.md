@@ -29,7 +29,8 @@ There are no logins.
 
 `docker compose run --rm verify` runs, in order: spec check, lint, type check, unit tests, API tests,
 browser tests, traceability and design check. It prints a pass or fail line for each and exits
-non-zero if any fails. It needs no network once the images are built.
+non-zero if any fails. It needs no network once the images are built. When the app exists, it becomes
+a check in CI, which means changing the [CI spec](../ci/SPEC.md) first.
 
 - **Accept:** it exits 0 on the main branch.
 - **Accept:** breaking any one calculation in 0002 makes it exit non-zero.

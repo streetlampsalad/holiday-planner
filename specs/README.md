@@ -12,6 +12,9 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0004-iterations-and-options.md](0004-iterations-and-options.md) | Iterations, A/B options, comparing | Draft |
 | [0005-map.md](0005-map.md) | The route map | Draft |
 
+Continuous integration has its own spec, [ci/SPEC.md](../ci/SPEC.md). Run `bash ci/run.sh` before
+pushing.
+
 Look and feel (colours, type, spacing, components, how each transport mode is drawn) lives in the
 [design system](../design-system/README.md), not in these specs.
 
