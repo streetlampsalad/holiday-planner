@@ -128,6 +128,7 @@ export function Plan({ id, label }: { id: string; label: string }) {
         <div className="plan__head">
           <div className="row">
             <h1 className="grow">{trip.name}</h1>
+            <a className="hp-button hp-button--compact hp-button--quiet" href={`#/when/${id}/${label}`}><Icon name="history" />When to go</a>
             {option.state !== 'open' && <Badge kind={option.state === 'chosen' ? 'success' : undefined}>{option.state === 'chosen' ? 'Chosen' : 'Not chosen'}</Badge>}
             {trip.options.length > 1 ? (
               <div className="hp-segmented" role="group" aria-label="Option">

@@ -150,6 +150,31 @@ export function importTrip(id: string, data: unknown, actor: Actor, name?: strin
     conversations: file.conversations ?? [],
     feedback: file.feedback ?? [],
     activity_photos: file.activity_photos ?? [],
+    ...whenFrom(file, places, actor, bad),
+  };
+}
+
+/** Conditions, dated entries, flight prices and what was looked up (specs/0011). */
+function whenFrom(file: Exported, places: Set<string>, actor: Actor, bad: (where: string, why: string) => never): Pick<Trip, 'conditions' | 'dates' | 'fares' | 'holidays_checked' | 'parks'> {
+  for (const key of ['conditions', 'dates', 'holidays_checked', 'parks'] as const) {
+    file[key]?.forEach((item, i) => {
+      if (!places.has(item.place)) bad(`${key}[${i}]`, `unknown place ${item.place}`);
+    });
+  }
+  file.dates?.forEach((entry, i) => {
+    if (entry.to < entry.from) bad(`dates[${i}]`, 'the last day is before the first');
+  });
+  if (actor === 'assistant') {
+    for (const c of file.conditions ?? []) c.provenance = unconfirmed(c.provenance, { avg_high_c: c.avg_high_c, avg_low_c: c.avg_low_c, wet_days: c.wet_days, crowds: c.crowds, cost: c.cost, weather_level: c.weather_level });
+    for (const f of file.fares ?? []) f.provenance = unconfirmed(f.provenance, { price_per_person: f.price_per_person });
+    for (const d of file.dates ?? []) d.provenance = { ...d.provenance, basis: d.provenance?.source && /^https?:\/\//.test(d.provenance.source) ? 'sourced' : 'estimate' };
+  }
+  return {
+    ...(file.conditions?.length ? { conditions: file.conditions } : {}),
+    ...(file.dates?.length ? { dates: file.dates } : {}),
+    ...(file.fares?.length ? { fares: file.fares } : {}),
+    ...(file.holidays_checked?.length ? { holidays_checked: file.holidays_checked } : {}),
+    ...(file.parks?.length ? { parks: file.parks } : {}),
   };
 }
 
@@ -208,6 +233,11 @@ export function exportTrip(trip: Trip, image: (id: string) => Buffer | undefined
     ...(trip.archived ? { archived: true } : {}),
     ...(trip.conversations.length ? { conversations: trip.conversations } : {}),
     ...(trip.feedback.length ? { feedback: trip.feedback } : {}),
+    ...(trip.conditions?.length ? { conditions: trip.conditions } : {}),
+    ...(trip.dates?.length ? { dates: trip.dates } : {}),
+    ...(trip.fares?.length ? { fares: trip.fares } : {}),
+    ...(trip.holidays_checked?.length ? { holidays_checked: trip.holidays_checked } : {}),
+    ...(trip.parks?.length ? { parks: trip.parks } : {}),
     ...(trip.activity_photos.length ? { activity_photos: trip.activity_photos.map((a) => ({ ...a, photo: a.photo && whole(a.photo) })) } : {}),
   }) as Exported;
 }

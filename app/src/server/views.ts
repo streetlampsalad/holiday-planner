@@ -10,6 +10,7 @@ import { convert, dailySpendPrice, fromSaved, isForeign, isOld, type Rates } fro
 import type { Option, Photo, Plan, Priced, SavedRates, Stop, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest } from './actions/draft.ts';
+import { periodsView } from './when-views.ts';
 
 /** What a screen needs to show a photo. Null when there is none. */
 function shown(photo: Photo | null | undefined) {
@@ -241,11 +242,14 @@ export function planByKey(trip: PricedTrip, key: string): { plan: Plan; title: s
 
 export function comparison(trip: PricedTrip, keys: string[]) {
   if (keys.length < 2 || keys.length > 4) throw new ActionError('Compare two to four versions');
-  return compare(trip, keys.map((key) => ({ key, ...planByKey(trip, key) })));
+  const plans = keys.map((key) => ({ key, ...planByKey(trip, key) }));
+  const compared = compare(trip, plans);
+  // Each column's own departure date, with what is for and against it (VER-7, WHEN-14).
+  return { ...compared, when: plans.map(({ plan }) => periodsView(trip, plan, []).periods[0] ?? null) };
 }
 
 export function versionMap(trip: PricedTrip, key: string, other?: string) {
   const { plan } = planByKey(trip, key);
   return other ? compareMapData(trip, plan, planByKey(trip, other).plan) : mapData(trip, plan);
 }
-export type { Comparison } from '../core/compare.ts';
+export type Comparison = ReturnType<typeof comparison>;

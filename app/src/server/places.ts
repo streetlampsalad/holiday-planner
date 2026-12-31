@@ -46,6 +46,18 @@ function load() {
   return index;
 }
 
+/** The country of the nearest town within about a degree, for a place with none set (WHEN-6). */
+export function nearestCountry(lat: number, lon: number): string | undefined {
+  let best: { country: string; distance: number } | undefined;
+  for (const { row, rank } of load()) {
+    // Regions cover too much ground to say which side of a border a point is.
+    if (rank === Number.MAX_SAFE_INTEGER) continue;
+    const distance = (row[2] - lat) ** 2 + ((row[3] - lon) * Math.cos((lat * Math.PI) / 180)) ** 2;
+    if (distance < 1 && (!best || distance < best.distance)) best = { country: row[1], distance };
+  }
+  return best?.country;
+}
+
 export function searchPlaces(query: string, limit = 8): FoundPlace[] {
   const q = fold(query);
   if (q.length < 2) return [];

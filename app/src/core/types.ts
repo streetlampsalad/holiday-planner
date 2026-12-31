@@ -47,6 +47,11 @@ export interface Place {
   lon: number;
   /** Null when the user removed it, so that none is found again (PIC-4). */
   photo?: Photo | null;
+  /** For holidays: a two letter country code and, for school holidays, a region such as AU-VIC (WHEN-6). */
+  country?: string;
+  school_region?: string;
+  /** A Eurostat region code such as EL42, for crowd figures (WHEN-4). */
+  statistical_region?: string;
 }
 /** One picture with its credit (specs/0014). */
 export interface Photo {
@@ -67,6 +72,82 @@ export interface ActivityPhoto {
   place: string;
   activity: string;
   photo: Photo | null;
+}
+
+// When to go (specs/0011). Conditions, dated entries and fares belong to the trip, like places.
+export type WeatherLevel = 'ideal' | 'fair' | 'poor';
+export type CrowdLevel = 'quiet' | 'moderate' | 'busy';
+export type CostLevel = 'low' | 'mid' | 'high';
+export const DATE_KINDS = ['public_holiday', 'school_holiday', 'event', 'busy', 'quiet', 'closed'] as const;
+export type DateKind = (typeof DATE_KINDS)[number];
+
+/** A place in one month. A field with no provenance was typed. */
+export interface MonthConditions {
+  /** The place and the month, such as "rhodes:5". */
+  id: string;
+  place: string;
+  month: number;
+  avg_high_c?: number;
+  avg_low_c?: number;
+  wet_days?: number;
+  crowds?: CrowdLevel;
+  cost?: CostLevel;
+  /** Set only by hand or by an assistant; otherwise it follows from the numbers. */
+  weather_level?: WeatherLevel;
+  provenance?: Figures;
+  /** The first and last year the weather figures were averaged over (WHEN-3). */
+  weather_years?: [number, number];
+  /** The region and year a crowd level was read for (WHEN-4). */
+  crowds_from?: { region: string; year: number };
+}
+export interface ThemePark {
+  id: string;
+  name: string;
+}
+export interface DatedEntry {
+  id: string;
+  place: string;
+  kind: DateKind;
+  name: string;
+  from: string;
+  to: string;
+  /** What it is about, such as "Disneyland" (WHEN-12). */
+  about?: string;
+  wanted?: boolean;
+  park?: ThemePark;
+  provenance?: Provenance;
+}
+/** A price per person for the main flights in a departure month (WHEN-13). */
+export interface Fare {
+  id: string;
+  month: number;
+  price_per_person: number;
+  provenance?: Figures;
+}
+/** That holidays were looked up for a place and year, and whether school holidays have a source. */
+export interface HolidayCheck {
+  /** The place and the year, such as "rhodes:2027". */
+  id: string;
+  place: string;
+  year: number;
+  school: 'found' | 'no_source' | 'no_region' | 'failed';
+}
+export interface ParkDay {
+  date: string;
+  opens?: string;
+  closes?: string;
+  closed?: boolean;
+  /** A ticketed event that day, in words. */
+  event?: string;
+}
+/** A theme park's hours as last read (WHEN-7). */
+export interface ParkHours {
+  /** The place and the park. */
+  id: string;
+  place: string;
+  park: ThemePark;
+  checked_on: string;
+  days: ParkDay[];
 }
 export interface Note {
   text: string;
@@ -134,6 +215,8 @@ export interface CostItem extends Payable {
   provenance?: Figures;
 }
 export interface Plan extends DailySpend {
+  /** This plan's own departure date, which replaces the trip's (WHEN-14). */
+  start_date?: string;
   daily_spend_per_person: number | null;
   daily_spend_provenance?: Provenance;
   /** Local times at home, such as 11:00 (TIME-2). */
@@ -222,6 +305,11 @@ export interface Trip {
   chosen: string | null;
   conversations: Conversation[];
   feedback: Feedback[];
+  conditions?: MonthConditions[];
+  dates?: DatedEntry[];
+  fares?: Fare[];
+  holidays_checked?: HolidayCheck[];
+  parks?: ParkHours[];
   activity_photos: ActivityPhoto[];
 }
 

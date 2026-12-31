@@ -14,6 +14,7 @@ export function undone(trip: Trip, label: unknown) {
   return changes.slice(from);
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const quote = (text: string) => `“${text.length > 80 ? `${text.slice(0, 80)}…` : text}”`;
 const shown = (value: unknown): string => {
   if (value === null || value === undefined || value === '') return 'nothing';
@@ -60,7 +61,8 @@ export function describe(trip: Trip, action: string, input: Input): string {
     case 'place.add': return `Added the place ${shown(input.name)}`;
     case 'place.update': {
       const place = trip.places.find((p) => p.id === input.place);
-      const fields = given(['name', 'lat', 'lon']).map((k): [string, string, string] => [k === 'name' ? 'name' : k === 'lat' ? 'latitude' : 'longitude', shown(place?.[k as 'name']), shown(input[k])]);
+      const words: Record<string, string> = { name: 'name', lat: 'latitude', lon: 'longitude', country: 'country', school_region: 'school holiday region', statistical_region: 'statistical region' };
+      const fields = given(Object.keys(words)).map((k): [string, string, string] => [words[k], shown(place?.[k as 'name']), shown(input[k])]);
       return `Changed ${placeName(input.place)}: ${changes(fields)}`;
     }
     case 'place.remove': return `Removed the place ${placeName(input.place)}`;
@@ -88,6 +90,25 @@ export function describe(trip: Trip, action: string, input: Input): string {
     case 'note.add': return `Added the trip note ${quote(String(input.text))}`;
     case 'note.update': return `Changed the trip note ${quote(note())} to ${quote(String(input.text))}`;
     case 'note.remove': return `Removed the trip note ${quote(note())}`;
+    case 'conditions.set_month': case 'conditions.clear_month': {
+      const month = MONTHS[(input.month as number) - 1];
+      const at = placeName(input.place === 'home' ? trip.home : input.place);
+      return action === 'conditions.clear_month' ? `Cleared what was known about ${at} in ${month}` : `Changed what is known about ${at} in ${month}`;
+    }
+    case 'conditions.add_date': return `Added ${quote(String(input.name))}`;
+    case 'conditions.update_date': case 'conditions.remove_date': {
+      const entry = trip.dates?.find((d) => d.id === input.date);
+      return `${action === 'conditions.remove_date' ? 'Removed' : 'Changed'} ${quote(entry?.name ?? '')}${entry ? ` at ${placeName(entry.place)}, ${entry.from}` : ''}`;
+    }
+    case 'conditions.set_fare': case 'conditions.remove_fare': {
+      const fare = trip.fares?.find((f) => f.month === input.month);
+      const month = MONTHS[(input.month as number) - 1];
+      return action === 'conditions.remove_fare' ? `Removed the ${month} flight price (${price(fare?.price_per_person)})` : `Changed the ${month} flight price from ${price(fare?.price_per_person)} to ${price(input.price_per_person as number)}`;
+    }
+    case 'conditions.get_weather': return 'Looked up the weather';
+    case 'conditions.get_crowds': return 'Looked up crowd levels';
+    case 'conditions.get_holidays': return 'Looked up holidays';
+    case 'conditions.get_park_hours': return `Looked up the hours of ${shown(input.name)}`;
     case 'option.rename': return `Renamed option ${shown(input.option)} from ${quote(option?.name ?? '')} to ${quote(String(input.name))}`;
     case 'option.choose': return `Chose option ${shown(input.option)}, ${quote(option?.name ?? '')}`;
     case 'option.reopen': return 'Reopened the choice between options';

@@ -5,7 +5,8 @@ import type { LegInfo, PlaceCell } from '../../core/compare.ts';
 import type { Comparison, TripView } from '../../server/views.ts';
 import { useData } from '../api.ts';
 import { Badge, Icon, Message } from '../components/ui.tsx';
-import { duration, MODE_NAMES, fullDay, money, nights, plural, price, travelShare } from '../format.ts';
+import { Points } from '../components/When.tsx';
+import { day, duration, MODE_NAMES, fullDay, money, nights, plural, price, travelShare } from '../format.ts';
 import { RouteMap } from '../map/RouteMap.tsx';
 
 interface CompareMap { first: MapData; second: MapData; legs: { shared: number; only_first: number; only_second: number } }
@@ -63,6 +64,10 @@ export function Compare({ id, keys }: { id: string; keys: string[] }) {
             }, (i) => columns[i].summary.cost.total !== base.cost.total)}
             {row('Travel time', (i) => <>{duration(columns[i].summary.travel_minutes, columns[i].summary.estimated_durations > 0)}{travelShare(columns[i].summary.time) && ` · ${travelShare(columns[i].summary.time)} of waking time`}{columns[i].summary.time.flights_without_extra > 0 && <div className="hp-caption">{plural(columns[i].summary.time.flights_without_extra, 'flight')} may leave out airport time</div>}{columns[i].summary.missing_durations > 0 && <Badge kind="warning">Incomplete: {plural(columns[i].summary.missing_durations, 'time')} missing</Badge>}{i > 0 && <Delta by={columns[i].summary.travel_minutes - base.travel_minutes} text={(m) => duration(m)} />}</>, (i) => columns[i].summary.travel_minutes !== base.travel_minutes)}
             {row('Nights away', (i) => <>{nights(columns[i].summary.nights_away)}{i > 0 && <Delta by={columns[i].summary.nights_away - base.nights_away} text={nights} />}</>, (i) => columns[i].summary.nights_away !== base.nights_away)}
+            {data.when.some(Boolean) && row('Leaving', (i) => {
+              const period = data.when[i];
+              return period ? <><div>{day(period.departure)} {period.departure.slice(0, 4)}</div><Points period={period} /></> : <span className="hp-muted">No date yet</span>;
+            }, (i) => data.when[i]?.departure !== data.when[0]?.departure)}
             {row('Awake in places', (i) => {
               const [time, first] = [columns[i].summary.time, base.time];
               if (time.awake_minutes === null) return <span className="hp-muted">Not known yet</span>;

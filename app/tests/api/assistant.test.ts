@@ -143,9 +143,15 @@ test('AI-11: every action outside a draft that removes or replaces something can
   await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'trip' }, note: 'More time in Italy?' });
   await app.act('option.choose', { trip: id, option: 'A' });
   const [traveller, way] = [(await app.trip(id)).travellers, (await app.trip(id)).shortlist[0].id];
+  const rough = { actor: 'assistant' };
+  await app.act('conditions.set_month', { trip: id, place: 'krakow', month: 5, crowds: 'quiet' }, rough);
+  await app.act('conditions.add_date', { trip: id, place: 'krakow', kind: 'busy', name: 'A fair', from: '2027-05-16' }, rough);
+  await app.act('conditions.set_fare', { trip: id, month: 5, price_per_person: 2500 }, rough);
 
   /** The actions that only add, so there is nothing to keep. */
-  const adds = ['trip.create', 'place.add', 'transport.add', 'note.add', 'conversation.add', 'feedback.add'];
+  const adds = ['trip.create', 'place.add', 'transport.add', 'note.add', 'conversation.add', 'feedback.add', 'conditions.add_date'];
+  // These ask a source first; what they replace is covered with WHEN-15 in when.test.ts.
+  const lookups = ['conditions.get_weather', 'conditions.get_crowds', 'conditions.get_holidays', 'conditions.get_park_hours'];
   const changes: Record<string, object> = {
     'trip.update': { name: 'Europe again', travellers: [...traveller, 'Traveller C'], start_date: '2027-05-01' },
     'trip.archive': {},
@@ -167,10 +173,16 @@ test('AI-11: every action outside a draft that removes or replaces something can
     'feedback.resolve': { feedback: 'f1' },
     'feedback.remove': { feedback: 'f1' },
     'draft.save': { option: 'A', kind: 'iteration', name: 'Saved under a new name' },
+    'conditions.set_month': { place: 'krakow', month: 5, crowds: 'busy' },
+    'conditions.clear_month': { place: 'krakow', month: 5 },
+    'conditions.update_date': { date: 'd1', name: 'A bigger fair' },
+    'conditions.remove_date': { date: 'd1' },
+    'conditions.set_fare': { month: 5, price_per_person: 2600 },
+    'conditions.remove_fare': { month: 5 },
     'trip.delete': {},
   };
   const outside = ((await app.get('/api/actions')) as any[]).filter((a) => !a.draft || a.name === 'draft.save').map((a) => a.name);
-  expect(outside.filter((n) => !adds.includes(n)).sort()).toEqual(Object.keys(changes).sort());
+  expect(outside.filter((n) => !adds.includes(n) && !lookups.includes(n)).sort()).toEqual(Object.keys(changes).sort());
 
   for (const [action, input] of Object.entries(changes)) {
     if (action === 'trip.restore') await app.act('trip.archive', { trip: id });
@@ -287,7 +299,7 @@ test('AI-5: research shows on the stop and in the shortlist, and survives export
 test('AI-8: an MCP client lists a tool for every action and read, and none that puts something back', async () => {
   const { tools } = await claude.listTools();
   const actions = (await app.get('/api/actions')).map((a: any) => a.name.replace('.', '_'));
-  const reads = ['list_trips', 'get_trip', 'get_version', 'compare_versions', 'search_places', 'get_conversation'];
+  const reads = ['list_trips', 'get_trip', 'get_version', 'compare_versions', 'search_places', 'get_conversation', 'get_period', 'get_year', 'get_event_dates', 'search_parks', 'list_regions'];
   expect(tools.map((t) => t.name).filter((n) => /put_back|removed|kept|confirm/.test(n))).toEqual([]);
   expect(tools.map((t) => t.name).sort()).toEqual([...actions, ...reads].sort());
   for (const t of tools) {

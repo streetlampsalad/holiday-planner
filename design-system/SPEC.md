@@ -101,7 +101,7 @@ Photos say where a row is at a glance. Rules:
 
 `activity-list`, `app-header`, `app-layout`, `badge`, `button`, `card`, `checkbox`, `day-meter`, `dialog`,
 `empty-state`, `field`, `icon-button`, `leg-label`, `leg-row`, `map-legend`, `map-pin`, `message`,
-`menu`, `money-total`, `nights-stepper`, `photo-banner`, `photo-choices`, `photo-thumb`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
+`menu`, `money-total`, `nights-stepper`, `period-grid`, `photo-banner`, `photo-choices`, `photo-thumb`, `pros-cons`, `route`, `route-line`, `segmented-control`, `select`, `stop-row`,
 `story-photo`, `story-progress`, `story-screen`, `table`, `tabs`, `time-bar`, `version-list`
 
 ## Changing the design system

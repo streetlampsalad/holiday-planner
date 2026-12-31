@@ -216,7 +216,52 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await submit(page, 'Remove');
   await saved('conversation.remove');
 
+  // When to go. The lookups answer from here, so nothing leaves the app.
+  await page.route('**/api/actions/conditions.get_*', (route) => route.fulfill({ json: { trip: id, summary: 'Looked up' } }));
+  await page.route('**/api/parks?*', (route) => route.fulfill({ json: [{ id: 'park-1', name: 'Made-up Park', resort: 'Made-up Park' }] }));
+  await page.goto(`${app.url}/#/when/${id}/A`);
+  await page.getByLabel('Leaving on').fill('2027-10-04');
+  await page.getByRole('button', { name: /^(Compare|Show)$/ }).click();
+  await page.getByRole('button', { name: 'Use this date' }).last().click();
+  await saved('plan.set_start_date');
+
+  await tab('Holidays and events');
+  await press(page, 'Add a date');
+  await fill(page, 'Name', 'Autumn fair');
+  await fill(page, 'First day', '2027-10-09');
+  await submit(page, 'Add');
+  await press(page, 'Change Autumn fair');
+  await fill(page, 'Name', 'Harvest fair');
+  await submit(page, 'Change');
+  await press(page, 'Remove Harvest fair');
+  await saved('conditions.remove_date');
+  await press(page, 'Get holidays');
+  await saved('conditions.get_holidays');
+  await page.getByRole('textbox', { name: 'Park name' }).fill('Made-up');
+  await press(page, 'Find');
+  await press(page, 'Made-up Park');
+  await press(page, 'Get hours for Made-up Park');
+  await saved('conditions.get_park_hours');
+
+  await tab('Places and flights');
+  await press(page, 'Get weather');
+  await saved('conditions.get_weather');
+  await press(page, 'Get crowds');
+  await saved('conditions.get_crowds');
+  await press(page, 'Add a flight price');
+  await fill(page, 'Price each, AUD', '1800');
+  await submit(page, 'Save');
+  await press(page, 'Remove the January price');
+  await saved('conditions.remove_fare');
+  await page.locator('summary').filter({ hasText: 'Tokyo' }).click();
+  await press(page, 'Change Tokyo in October');
+  await fill(page, 'Average high, °C', '22');
+  await submit(page, 'Save');
+  await press(page, 'Clear Tokyo in October');
+  await saved('conditions.clear_month');
+
   // The trip itself.
+  await page.getByRole('link', { name: 'Japan' }).first().click();
   await page.getByRole('link', { name: 'Holiday Planner' }).click();
   const menu = () => press(page, 'More for Japan');
   await menu();

@@ -102,6 +102,14 @@ const costShape = {
 };
 
 export const draftActions: Record<string, DraftAction> = {
+  'plan.set_start_date': action({ start_date: s.isoDate.nullable().describe('This option\'s own departure date, or null to use the trip\'s') }, (_ctx, _trip, plan, input) => {
+    if (input.start_date === null) {
+      delete plan.start_date;
+      return 'Took the departure date off this option';
+    }
+    plan.start_date = input.start_date;
+    return `Set this option to leave on ${input.start_date}`;
+  }),
   'stop.add': action({ place: placeRef, at: s.position.optional(), nights: s.nights.default(1), nightly_rate: s.money.nullable().optional(), ...pricedShape, ...meta }, (ctx, trip, plan, input) => {
     const place = resolvePlace(trip, input.place);
     const index = input.at === undefined ? plan.stops.length : input.at - 1;

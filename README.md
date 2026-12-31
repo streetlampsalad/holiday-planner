@@ -80,6 +80,18 @@ If it does not connect:
   `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude` and edit that one.
 - Claude keeps its connection logs in `%APPDATA%\Claude\logs`.
 
+## When to go
+
+On a plan, choose **When to go**. It shows what leaving on a date would mean at each stop: weather,
+crowds, cost, holidays and events, with what is for and against. Compare up to four dates, or see all
+twelve months at once. It never picks for you or refuses a date.
+
+It starts empty. In **Places and flights**, **Get weather** fills in past weather and **Get crowds**
+does crowd levels for places in Europe (set the place's region first). In **Holidays and events**,
+**Get holidays** adds public and school holidays, and you can add events yourself. These lookups need
+the internet and send only a place's position, country or region. Or ask Claude: "When would May and
+September differ for this trip?" Its crowd and cost levels are rough, and are marked `~`.
+
 ## Bring in a Gemini chat or a report
 
 To start a new trip from a chat, choose **New trip from a conversation** on the home page. To add to

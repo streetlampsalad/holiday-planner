@@ -153,8 +153,9 @@ export function summarise(trip: Basics, plan: Plan): Summary {
   const date = oldest(Object.values(used).map((r) => r.date));
   if (date) summary.rates = { date, rates: Object.fromEntries(Object.entries(used).sort().map(([code, r]) => [code, r.rate])) };
 
-  if (trip.start_date) {
-    let day = trip.start_date;
+  const start = plan.start_date ?? trip.start_date;
+  if (start) {
+    let day = start;
     summary.stops = plan.stops.map((stop, i) => {
       const arrive = addDays(day, plan.legs[i].transit_nights);
       day = addDays(arrive, stop.nights);
