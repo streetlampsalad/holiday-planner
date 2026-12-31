@@ -3,7 +3,7 @@ import { expect, test } from './fixtures.ts';
 test('TIME-6: a plan and a comparison show travelling against awake time in places', async ({ page, app }) => {
   const id = await app.load('europe-2026.json');
   await page.goto(`${app.url}/#/plan/${id}/A`);
-  await expect(page.getByTestId('time-split')).toContainText('~14% of waking time travelling · ~441 h awake in places');
+  await expect(page.getByTestId('time-split')).toContainText('~14% travelling · ~441 h awake in places');
   await expect(page.getByText('7 flights may leave out airport time')).toBeVisible();
   await page.goto(`${app.url}/#/compare/${id}?v=A.1&v=A.2`);
   const row = (name: string) => page.locator('tbody tr').filter({ has: page.locator('th', { hasText: name }) }).locator('td');

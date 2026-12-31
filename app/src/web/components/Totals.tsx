@@ -8,11 +8,11 @@ function TimeBar({ time }: { time: PlanView['summary']['time'] }) {
   const parts = [['travel', time.travel_minutes], ['awake', time.awake_minutes], ['asleep', time.asleep_minutes]] as const;
   const about = time.approximate ? '~' : '';
   return (
-    <div className="hp-time" data-testid="time-split" title={`Of ${about}${hours(time.trip_minutes)} from leaving home to getting back: ${hours(time.travel_minutes)} travelling, ${about}${hours(time.awake_minutes)} awake in places, ${hours(time.asleep_minutes)} asleep`}>
+    <div className="hp-time" data-testid="time-split" title={`Of ${about}${hours(time.trip_minutes)} from leaving home to getting back: ${hours(time.travel_minutes)} travelling, ${about}${hours(time.awake_minutes)} awake in places, ${hours(time.asleep_minutes)} asleep. Travelling is ${travelShare(time)} of waking time.`}>
       <span className="hp-time__bar" aria-hidden="true">
         {parts.map(([part, minutes]) => <i key={part} className={`hp-time__part hp-time__part--${part}`} style={{ flexGrow: minutes }} />)}
       </span>
-      <span className="hp-time__text">{travelShare(time)} of waking time travelling · {about}{hours(time.awake_minutes)} awake in places</span>
+      <span className="hp-time__text">{travelShare(time)} travelling · {about}{hours(time.awake_minutes)} awake in places</span>
     </div>
   );
 }
