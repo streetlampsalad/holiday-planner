@@ -133,7 +133,7 @@ export function Plan({ id, label }: { id: string; label: string }) {
               </div>
             ) : <Badge kind="option">Option {option.label}</Badge>}
           </div>
-          <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} compact />
+          <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} compact onEstimate={() => run(() => edit('plan.fill_estimates', {}))} />
           {option.has_draft && (
             <section className="draft" aria-label="Unsaved changes">
               <div className="row row--between">

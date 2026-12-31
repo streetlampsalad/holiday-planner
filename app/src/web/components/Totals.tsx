@@ -3,7 +3,7 @@ import { duration, fullDay, money, nights, plural } from '../format.ts';
 import { Badge } from './ui.tsx';
 
 /** Nights, travel time, cost and each traveller's share, with anything incomplete said (PLAN-4). */
-export function Totals({ plan, currency, travellers, compact }: { plan: PlanView; currency: string; travellers: string[]; compact?: boolean }) {
+export function Totals({ plan, currency, travellers, compact, onEstimate }: { plan: PlanView; currency: string; travellers: string[]; compact?: boolean; onEstimate?(): void }) {
   const s = plan.summary;
   const estimate = s.estimates > 0;
   const activityEstimate = plan.stops.some((stop) => stop.days?.list.some((a) => a.provenance?.price?.basis === 'estimate'));
@@ -27,6 +27,7 @@ export function Totals({ plan, currency, travellers, compact }: { plan: PlanView
       <div className="row">
         {estimate && <Badge kind="estimate">~ {plural(s.estimates, 'estimate')}</Badge>}
         {plan.stops.length > 0 && s.missing_prices > 0 && <Badge kind="warning" icon="triangle-alert">Incomplete: {plural(s.missing_prices, 'price')} missing</Badge>}
+        {onEstimate && plan.estimable > 0 && <button type="button" className="hp-button hp-button--compact" onClick={onEstimate}>Estimate what's missing</button>}
         {s.unconverted > 0 && <Badge kind="warning" icon="triangle-alert">Incomplete: {plural(s.unconverted, 'price')} not converted</Badge>}
         {plan.rates?.old && <Badge kind="warning" icon="triangle-alert">Old exchange rates</Badge>}
         {plan.stops.length > 0 && s.missing_durations > 0 && <Badge kind="warning" icon="triangle-alert">{plural(s.missing_durations, 'travel time')} missing</Badge>}

@@ -3,8 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
+import { STYLE_NAMES } from '../../core/estimates.ts';
+import { STYLES } from '../../core/types.ts';
 import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural, price as priceText } from '../format.ts';
-import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, ticketForm, transportForm, type Edit } from '../forms.ts';
+import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, stopSpendForm, ticketForm, transportForm, type Edit } from '../forms.ts';
 import type { FormSpec } from './Form.tsx';
 import { Badge, Icon, IconButton, Message } from './ui.tsx';
 
@@ -24,7 +26,7 @@ interface Props {
   afterRoute?: ReactNode;
 }
 
-function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: string; checked_on?: string }; onConfirm?(): void }) {
+function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: string; checked_on?: string; made_by?: string }; onConfirm?(): void }) {
   if (!figure) return null;
   const link = figure.source && /^https?:\/\//.test(figure.source);
   return (
@@ -32,13 +34,15 @@ function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: str
       {figure.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
       {figure.basis === 'sourced' && <Badge kind="info" icon="info">Found by the assistant</Badge>}
       <span className="hp-caption">
-        {figure.source && (link ? <a href={figure.source} target="_blank" rel="noreferrer">Source</a> : `From ${figure.source}`)}
+        {figure.source && (link ? <a href={figure.source} target="_blank" rel="noreferrer">Source</a> : figure.made_by ? figure.source : `From ${figure.source}`)}
         {figure.checked_on && ` · checked ${dayText(figure.checked_on)}`}
       </span>
       {onConfirm && figure.basis && figure.basis !== 'typed' && <button type="button" className="hp-button hp-button--compact" onClick={onConfirm}>Confirm</button>}
     </span>
   );
 }
+
+const isEstimate = (figure?: { basis?: string } | null) => figure?.basis === 'estimate';
 
 const paid = (total: number, currency: string) => `paid ${money(total, currency)}`;
 
@@ -104,7 +108,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
                 <legend>Ways to get there</legend>
                 {!leg.shortlist.length && <span className="hp-muted">None saved for {name} yet.</span>}
                 {leg.shortlist.map((o) => {
-                  const label = `${o.segments.map((s) => MODE_NAMES[s.mode]).join(' then ')}, ${duration(o.duration_minutes)}, ${o.price_per_person === null ? 'no price' : `${priceText(o.price_per_person, o, trip.currency)} each`}`;
+                  const label = `${o.segments.map((s) => MODE_NAMES[s.mode]).join(' then ')}, ${duration(o.duration_minutes)}, ${o.price_per_person === null ? 'no price' : `${priceText(o.price_per_person, o, trip.currency, isEstimate(o.provenance?.price_per_person))} each`}`;
                   return (
                     <div key={o.id} className="stack stack--tight">
                       <div className="row">
@@ -223,6 +227,36 @@ function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: S
 const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const activityAt = (plan: PlanView, at: { stop: number; activity: number }) => plan.stops[at.stop - 1].days!.list.find((a) => a.position === at.activity)!;
 
+const STEP = 10;
+
+/** What a day costs here, and how they will live, each changed with one press (EST-1, EST-2). */
+function DailySpend({ stop, trip, edit, openForm, run }: Props & { stop: Stop }) {
+  const { daily_spend: spend } = stop;
+  const words = spend.amount === null ? 'No daily spend' : `${priceText(spend.amount, spend, trip.currency, isEstimate(spend.provenance))} a day each`;
+  if (!edit || !run || !openForm) {
+    return <div className="daily"><span className="hp-caption">{words}{stop.daily_style && ` · ${STYLE_NAMES[stop.daily_style]}`}</span></div>;
+  }
+  const step = (by: number) => run(() => edit('stop.set_daily_spend', (p) => {
+    const now = p.stops[stop.position - 1].daily_spend;
+    return {
+      stop: stop.position, amount: Math.max(0, (now.amount ?? 0) + by), currency: now.currency ?? trip.currency,
+      ...(now.rate_to_trip_currency ? { rate_to_trip_currency: now.rate_to_trip_currency } : {}),
+    };
+  }));
+  return (
+    <div className="daily" role="group" aria-label={`Daily spend in ${stop.name}`}>
+      <button type="button" className="row-button daily__amount" title="Type an amount" onClick={() => openForm(stopSpendForm(trip, stop, edit))}>{words}</button>
+      <span className="hp-stepper">
+        <IconButton icon="minus" label={`Spend less a day in ${stop.name}`} disabled={!spend.amount} onClick={() => step(-STEP)} />
+        <IconButton icon="plus" label={`Spend more a day in ${stop.name}`} onClick={() => step(STEP)} />
+      </span>
+      <span className="hp-segmented" role="group" aria-label={`How you'll live in ${stop.name}`}>
+        {STYLES.map((style) => <button key={style} type="button" aria-pressed={stop.daily_style === style} onClick={() => run(() => edit('stop.set_daily_spend', { stop: stop.position, style }))}>{STYLE_NAMES[style]}</button>)}
+      </span>
+    </div>
+  );
+}
+
 function StopRow(props: Props & { stop: Stop; number: number | null }) {
   const { stop, number, trip, plan, selected, onSelect, edit, openForm, run } = props;
   const open = selected?.kind === 'stop' && selected.n === stop.position;
@@ -246,14 +280,21 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
           </span>
         ) : <span>{nights(stop.nights)}</span>}
       </div>
+      {stop.nights > 0 && <DailySpend {...props} />}
       <StopFeedback trip={trip} place={stop.place} />
       {open && (
         <div className="details">
           <div className="row">
-            <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${priceText(stop.nightly_rate, stop, trip.currency)} a night`}</span>
+            <span>{stop.nightly_rate === null ? (stop.nights ? 'Nightly rate missing' : '') : `Stay ${priceText(stop.nightly_rate, stop, trip.currency, isEstimate(stop.provenance?.nightly_rate))} a night`}</span>
             <Settled item={stop} currency={trip.currency} />
             <Origin figure={stop.provenance?.nightly_rate} onConfirm={edit && (() => run!(() => edit('stop.update', { stop: stop.position, nightly_rate: stop.nightly_rate })))} />
           </div>
+          {stop.daily_spend.own && stop.nights > 0 && (
+            <div className="row">
+              <span>Daily spend</span>
+              <Origin figure={stop.daily_spend.provenance ?? undefined} onConfirm={edit && (() => run!(() => edit('stop.set_daily_spend', { stop: stop.position, amount: stop.daily_spend.amount })))} />
+            </div>
+          )}
           {edit && openForm && run && (
             <div className="row">
               <button type="button" className="hp-button hp-button--compact" onClick={() => openForm(stopForm(trip, stop, edit))}><Icon name="pencil" />Place and rate</button>
@@ -313,7 +354,7 @@ export function PlanGrid(props: Props) {
         {plan.tickets.map((t) => (
           <div key={t.id} className="stack stack--tight">
             <div className="row">
-              <span className="grow">{t.name}, {t.price_per_person === null ? 'price missing' : `${priceText(t.price_per_person, t, trip.currency)} each`}</span>
+              <span className="grow">{t.name}, {t.price_per_person === null ? 'price missing' : `${priceText(t.price_per_person, t, trip.currency, isEstimate(t.provenance?.price_per_person))} each`}</span>
               <Settled item={t} currency={trip.currency} />
               {edit && openForm && run && (
                 <>
@@ -340,7 +381,7 @@ export function PlanGrid(props: Props) {
           </div>
         ))}
         <div className="row">
-          <span className="grow">Daily spend: {plan.daily_spend_per_person === null ? 'not set' : `${priceText(plan.daily_spend_per_person, plan.daily_spend, trip.currency)} per person per night`}</span>
+          <span className="grow">Daily spend: {plan.daily_spend_per_person === null ? (plan.stops.some((s) => s.daily_spend.own) ? 'set at each stop' : 'not set') : `${priceText(plan.daily_spend_per_person, plan.daily_spend, trip.currency, isEstimate(plan.daily_spend_provenance))} per person per night`}</span>
           <Settled item={plan.daily_spend} currency={trip.currency} />
           <Origin figure={plan.daily_spend_provenance ?? undefined} onConfirm={edit && (() => run!(() => edit('plan.set_daily_spend', { amount: plan.daily_spend_per_person })))} />
           {edit && openForm && <IconButton icon="pencil" label="Change daily spend" onClick={() => openForm(dailySpendForm(trip, plan, edit))} />}

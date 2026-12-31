@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { STYLES, dailySpend, fare, kilometres, nightlyRate, type Area } from '../../src/core/estimates.ts';
+import { dailySpend, fare, kilometres, nightlyRate, type Area } from '../../src/core/estimates.ts';
+import { STYLES } from '../../src/core/types.ts';
 import { areaAt } from '../../src/server/estimates.ts';
 import { fixture } from '../fixtures.ts';
 

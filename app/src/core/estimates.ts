@@ -1,9 +1,7 @@
 // The app's own rough figures for blank prices (specs/0012, EST-6). Plain rules: finding out where a
 // place is belongs to the server.
-import type { Mode } from './types.ts';
+import type { Mode, Style } from './types.ts';
 
-export const STYLES = ['one_meal', 'eat_out', 'splurge', 'all_inclusive'] as const;
-export type Style = (typeof STYLES)[number];
 export const STYLE_NAMES: Record<Style, string> = { one_meal: 'One meal out', eat_out: 'Eating out', splurge: 'Splurge', all_inclusive: 'All inclusive' };
 
 /** A cost group in the Australian Taxation Office's TD 2026/4, or Australia itself. */
