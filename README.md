@@ -79,6 +79,23 @@ itself and ask it to import it.
 Reading a link uses a second small container with its own browser. It cannot read your trips. The
 first build downloads a browser, so it takes longer.
 
+## Present from your phone
+
+The app is only reachable from the computer it runs on. To open a presentation on your phone or
+another device at home, and give feedback from it, turn on home network sharing once. In PowerShell,
+find this computer's home network address with `ipconfig` (the "IPv4 Address" line). Put it in a file
+named `.env` in this folder:
+
+```
+PRESENT_BIND=192.168.x.x
+```
+
+Then run `docker compose up -d`. In the app, press **Present**, open "Open on a phone or another
+device at home" and scan the code. If Windows asks whether Docker may accept connections, allow it on
+private networks. Only presenting and feedback are offered to other devices, and only with that link.
+If the computer's address changes, update `.env`; the app does not start with an address the computer
+does not have.
+
 ## Test casting to the TV
 
 This puts a test page with a clock on your TV, to prove that casting works before presenting is built

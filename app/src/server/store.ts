@@ -11,6 +11,7 @@ export class Store {
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
     this.db.exec('CREATE TABLE IF NOT EXISTS trips (id TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT');
+    this.db.exec('CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT');
   }
 
   all(): Trip[] {
@@ -28,6 +29,15 @@ export class Store {
 
   delete(id: string): void {
     this.db.prepare('DELETE FROM trips WHERE id = ?').run(id);
+  }
+
+  /** Something the app keeps for itself, which is no part of a trip and is not exported. */
+  setting(name: string): string | undefined {
+    return this.db.prepare('SELECT value FROM settings WHERE name = ?').get(name)?.value as string | undefined;
+  }
+
+  setSetting(name: string, value: string): void {
+    this.db.prepare('INSERT INTO settings (name, value) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value').run(name, value);
   }
 
   transaction<T>(work: () => T): T {
