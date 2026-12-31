@@ -1,7 +1,7 @@
 // Photos from Wikipedia and Wikimedia Commons (specs/0014). The only requests are to these four
 // hosts, and all they carry is the words being looked up.
 import type { Photo } from '../../core/types.ts';
-import { saysMore, several, short, stems, things, words } from '../../core/photo-words.ts';
+import { saysMore, several, short, stems, things, wider, words } from '../../core/photo-words.ts';
 import { ActionError } from '../errors.ts';
 import { candidates, choose, chooseNamed, choosePicture, isPhoto, leads, meaning, plain, plainest, query, stands, type Article, type Picture, type Subject } from './match.ts';
 
@@ -304,10 +304,18 @@ export function wikimedia({ fetch: send = fetch, contact = '', patience = PATIEN
         const photo = same ? await namedFor(name, '', `${name} nearcoord:15km,${lat.toFixed(3)},${lon.toFixed(3)}`) : await searchFor({ ...subject, name });
         if (photo) return photo;
       }
+      // It may be elsewhere in the city, where nothing names this part of it (PIC-13).
+      const city = wider(subject.place.name);
+      const elsewhere = city !== subject.place.name && !same;
+      for (const name of elsewhere ? list : []) {
+        const photo = await searchFor({ ...subject, name, place: { ...subject.place, name: city } });
+        if (photo) return photo;
+      }
       // "Poutine quest" in Montréal: a picture named for its one telling word and the place. With two such
       // words, leaving one off could show something else entirely.
       const [first, ...more] = [...new Set(meaning(list[0] ?? ''))];
-      const last = first && !more.length && saysMore(first, subject.place.name) ? await namedFor(`${first} ${short(subject.place.name)}`, subject.name) : null;
+      const alone = first && !more.length && saysMore(first, subject.place.name);
+      const last = alone ? await namedFor(`${first} ${short(subject.place.name)}`, subject.name) ?? (elsewhere ? await namedFor(`${first} ${city}`, subject.name) : null) : null;
       return last ?? (same ? pictureOf(same, subject.name, subject.place.name, use) : null);
     },
     async named(text, use) {
@@ -329,9 +337,11 @@ export function wikimedia({ fetch: send = fetch, contact = '', patience = PATIEN
         return [];
       };
       const fromArticle = async () => {
-        // "Poutine Montréal" has no article, and "Poutine" does.
-        const list = text.split(/\s+/);
-        const titles = [text, ...things(text), ...list.slice(1).map((_, i) => list.slice(0, -1 - i).join(' '))];
+        // "Poutine Montréal" has no article, and "Poutine" does. The first thing is what is meant, so it is
+        // shortened before the next is tried, but one word alone comes last.
+        const shorter = (thing: string) => thing.split(/\s+/).map((_, i, list) => list.slice(0, list.length - i).join(' '));
+        const all = [text, ...things(text).flatMap(shorter), ...shorter(text)];
+        const titles = [text, ...all.filter((title) => title.includes(' ')), ...things(text), ...all];
         const got = await byTitle(titles, true);
         const article = titles.map((title) => got.get(title)).find(Boolean);
         if (!article) return [];
