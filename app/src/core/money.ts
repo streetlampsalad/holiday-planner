@@ -1,6 +1,6 @@
 // Prices in their own currency, and what they come to in the trip's (specs/0013).
 import { Decimal } from 'decimal.js';
-import type { Plan, Priced, SavedRates } from './types.ts';
+import type { DailySpend, Priced, SavedRates } from './types.ts';
 
 /** The newest exchange rates the app has: what 1 of the base currency buys. */
 export interface RateTable {
@@ -43,7 +43,7 @@ export function convert(trip: Money, amount: Decimal, item: Priced): Decimal | n
 }
 
 /** The daily spend's currency, in the shape the other prices have. */
-export const dailySpendPrice = (plan: Plan): Priced => ({ currency: plan.daily_spend_currency, rate_to_trip_currency: plan.daily_spend_rate_to_trip_currency });
+export const dailySpendPrice = (of: DailySpend): Priced => ({ currency: of.daily_spend_currency, rate_to_trip_currency: of.daily_spend_rate_to_trip_currency });
 
 /** The date of the oldest rate used, or null when no current rate was. */
 export function oldest(dates: string[]): string | null {

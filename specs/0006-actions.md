@@ -18,6 +18,7 @@ the person ([AI-10](0007-assistant.md)).
 | Trip | `trip.create`, `trip.update`, `trip.archive`, `trip.restore`, `trip.delete` | No |
 | Place | `place.add`, `place.update`, `place.remove` | No |
 | Place photo | `place.set_photo`, `place.remove_photo` | No |
+| Activity photo ([PIC-5](0014-photos.md)) | `activity.set_photo`, `activity.remove_photo` | No |
 | Shortlisted transport | `transport.add`, `transport.update`, `transport.remove` | No |
 | Trip note | `note.add`, `note.update`, `note.remove` | No |
 | Stop | `stop.add`, `stop.move`, `stop.update`, `stop.remove` | Yes |
@@ -38,8 +39,7 @@ is no default.
 
 Actions not built yet, which join the table once they are: `stop.set_daily_spend` and
 `plan.fill_estimates` ([0012](0012-estimates.md)) and `plan.set_start_date`, all in a draft, and the
-`conditions.` actions of [WHEN-15](0011-when-to-go.md) and `activity.set_photo` and
-`activity.remove_photo` ([PIC-5](0014-photos.md)), which are not.
+`conditions.` actions of [WHEN-15](0011-when-to-go.md), which are not.
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.

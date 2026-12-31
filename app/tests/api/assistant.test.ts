@@ -322,6 +322,9 @@ test('AI-12: reading a draft names every missing figure', async () => {
   const { trip: id } = await tool('trip_create', { name: 'Japan', ask: 'new' });
   await tool('trip_update', { trip: id, home: { name: 'Home town', lat: -33.9, lon: 151.2 }, ask: 'new' });
   await change(id, 'stop_add', { place: { name: 'Kyoto', lat: 35.01, lon: 135.77 }, nights: 3 });
+  // The app filled these two in with its own estimates (EST-3).
+  await app.edit(id, 'stop.update', { stop: 1, nightly_rate: null });
+  await app.edit(id, 'stop.set_daily_spend', { stop: 1, amount: null });
   expect((await optionOf(id)).plan.missing_figures).toEqual([
     'Nightly rate at Kyoto (stop 1)',
     'A way of getting from Home town to Kyoto (leg 1)', 'Price from Home town to Kyoto (leg 1)', 'Duration from Home town to Kyoto (leg 1)',
@@ -445,6 +448,25 @@ test('AI-13: a scripted connection builds a trip from a rough idea, with no figu
   expect([plan.missing_figures, plan.summary.missing_prices, plan.summary.missing_durations]).toEqual([[], 0, 0]);
   const map = await app.get(`/api/versions/${id}.A.draft/map`);
   expect(map.features.filter((f: any) => f.properties.kind === 'stop')).toHaveLength(7);
+});
+
+test('EST-7: a scripted connection reads the app\'s estimate as such and replaces it with its own', async () => {
+  const { trip: id } = await tool('trip_create', { name: 'New', ask: 'x' });
+  await change(id, 'stop_add', { place: { name: 'Krakow', lat: 50.06, lon: 19.94 } });
+  const read = (await tool('get_trip', { trip: id })).options[0].plan;
+  expect(read.stops[0].provenance.nightly_rate).toMatchObject({ basis: 'estimate', made_by: 'app' });
+  expect(read.missing_figures.filter((f: string) => /Krakow \(stop|Daily spend/.test(f))).toEqual([]);
+  await change(id, 'stop_update', { stop: 1, nightly_rate: 280, source: 'https://example.com/hotels' });
+  await change(id, 'stop_set_daily_spend', { stop: 1, amount: 120 });
+  const { provenance } = (await optionOf(id)).plan.stops[0];
+  expect(provenance).toEqual({ nightly_rate: { basis: 'sourced', source: 'https://example.com/hotels' }, daily_spend_per_person: { basis: 'estimate' } });
+});
+
+test('EST-7: the connection says what to do with the app\'s estimates', () => {
+  const instructions = claude.getInstructions()!;
+  for (const words of ['Treat them as placeholders', 'stays and long flights first', 'how they will live somewhere', 'stop_set_daily_spend']) {
+    expect(instructions).toContain(words);
+  }
 });
 
 test('SHOW-10: a scripted assistant reads the feedback for a trip, with who gave it', async () => {

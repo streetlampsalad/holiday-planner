@@ -11,12 +11,33 @@ type Row = [string, string, number, number, number?];
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/gi, 'l').replace(/ø/gi, 'o').toLowerCase().trim();
 let index: { key: string; row: Row; rank: number }[] | undefined;
+let cityRows: Row[] | undefined;
+
+function loadCities() {
+  const file = new URL('../../dist/data/places.json', import.meta.url);
+  if (!existsSync(file)) throw new Error('The place list is missing: run "npm run build"');
+  return (cityRows ??= JSON.parse(readFileSync(file, 'utf8')) as Row[]);
+}
+
+/** The country of the nearest town, or null in the middle of nowhere. */
+export function countryAt(lat: number, lon: number): string | null {
+  let best = 25; // 5 degrees, squared
+  let country: string | null = null;
+  const narrow = Math.cos((lat * Math.PI) / 180);
+  for (const row of loadCities()) {
+    const across = Math.abs(row[3] - lon) % 360;
+    const away = (row[2] - lat) ** 2 + (Math.min(across, 360 - across) * narrow) ** 2;
+    if (away < best) {
+      best = away;
+      country = row[1];
+    }
+  }
+  return country;
+}
 
 function load() {
   if (index) return index;
-  const file = new URL('../../dist/data/places.json', import.meta.url);
-  if (!existsSync(file)) throw new Error('The place list is missing: run "npm run build"');
-  const cities = JSON.parse(readFileSync(file, 'utf8')) as Row[];
+  const cities = loadCities();
   const regions = JSON.parse(readFileSync(new URL('./regions.json', import.meta.url), 'utf8')) as Row[];
   index = [
     ...regions.map((row) => ({ key: fold(row[0]), row, rank: Number.MAX_SAFE_INTEGER })),

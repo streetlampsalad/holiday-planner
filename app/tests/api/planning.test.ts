@@ -96,7 +96,8 @@ test('PLAN-7: a leg chooses from a shortlist that is kept by pair and direction'
 test('PLAN-7: a leg with no options can be saved and counts as missing', async () => {
   const id = await app.load(europeV1());
   await app.edit(id, 'stop.add', { place: { name: 'Vienna', lat: 48.21, lon: 16.37 }, at: 3 });
-  expect((await app.option(id)).plan.summary).toMatchObject({ missing_prices: 3, missing_durations: 2 });
+  // The stop's own rate is estimated (EST-3). The two legs have no way of travelling to estimate from.
+  expect((await app.option(id)).plan.summary).toMatchObject({ missing_prices: 2, missing_durations: 2 });
   await app.edit(id, 'draft.save', { kind: 'iteration' });
 });
 

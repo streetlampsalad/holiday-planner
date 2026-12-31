@@ -4,12 +4,14 @@ import { dayInStay } from '../../core/activities.ts';
 import { splitProblem, summarise } from '../../core/calc.ts';
 import { keepPhoto } from '../../core/photos.ts';
 import { brokenTickets, chain, relink } from '../../core/chain.ts';
+import { STYLE_NAMES } from '../../core/estimates.ts';
 import { ratesTo } from '../../core/money.ts';
 import { clone, emptyLeg, emptyPlan, type Activity, type CostItem, type Draft, type Leg, type Option, type Plan, type Stop, type Ticket, type Trip, type Version } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport, transportValues } from '../exchange.ts';
 import * as s from '../schemas.ts';
-import { at, changeFigure, getOption, getPlace, keepTyped, placeRef, priceKey, resolvePlace, paidShape, pricedShape, setDailySpend, setPaid, setPrice, type Ctx } from './context.ts';
+import { at, changeFigure, getOption, getPlace, keepTyped, placeRef, priceKey, resolvePlace, paidShape, pricedShape, setDailySpend, setPaid, setPrice, setStopDailySpend, type Ctx } from './context.ts';
+import { clearDailySpend, estimateAgain, estimateDailySpend, estimateStop, estimateTicket, fillEstimates, isApps } from './estimate.ts';
 
 export interface DraftAction {
   input: z.ZodObject;
@@ -107,6 +109,7 @@ export const draftActions: Record<string, DraftAction> = {
     const before = chain(trip.home, plan);
     const stop: Stop = { place, nights: input.nights, nightly_rate: null };
     setPrice(ctx, trip, stop, 'nightly_rate', input.nightly_rate, input);
+    estimateStop(trip, plan, stop);
     plan.stops.splice(index, 0, stop);
     relink(plan, before, trip.home);
     return `Added ${nameOf(trip, place)}`;
@@ -127,7 +130,9 @@ export const draftActions: Record<string, DraftAction> = {
     const what: string[] = [];
     if (input.place !== undefined) {
       const before = chain(trip.home, plan);
+      const was = stop.place;
       stop.place = resolvePlace(trip, input.place);
+      if (stop.place !== was) estimateAgain(trip, stop);
       relink(plan, before, trip.home);
       what.push('place');
     }
@@ -193,6 +198,7 @@ export const draftActions: Record<string, DraftAction> = {
     setPaid(ctx, ticket, input.paid_total, input);
     plan.tickets.push(ticket);
     cover(trip, plan, ticket.id, input.legs);
+    if (ticket.price_per_person === null) estimateTicket(trip, plan, ticket);
     return `Added the ticket ${input.name}`;
   }),
   'ticket.update': action({
@@ -203,7 +209,10 @@ export const draftActions: Record<string, DraftAction> = {
     setPrice(ctx, trip, ticket, 'price_per_person', input.price_per_person, input);
     setPaid(ctx, ticket, input.paid_total, input);
     setSplit(trip, ticket, input.split_percent);
-    if (input.legs) cover(trip, plan, ticket.id, input.legs);
+    if (input.legs) {
+      cover(trip, plan, ticket.id, input.legs);
+      if (input.price_per_person === undefined && isApps(ticket, 'price_per_person')) estimateTicket(trip, plan, ticket);
+    }
     return `Changed the ticket ${ticket.name}`;
   }),
   'ticket.remove': action({ ticket: s.name }, (_ctx, _trip, plan, input) => {
@@ -242,7 +251,33 @@ export const draftActions: Record<string, DraftAction> = {
   }),
   'plan.set_daily_spend': action({ amount: s.money.nullable(), ...pricedShape, ...meta }, (ctx, trip, plan, input) => {
     setDailySpend(ctx, trip, plan, input.amount, input);
+    // The app's own guesses give way to it, except where a way of living was chosen (EST-4).
+    if (input.amount !== null) for (const stop of plan.stops) if (!stop.daily_style && isApps(stop, 'daily_spend_per_person')) clearDailySpend(stop);
     return 'Changed the daily spend';
+  }),
+  'stop.set_daily_spend': action({
+    stop: s.position,
+    amount: s.money.nullable().optional().describe('Per person per night. null takes it off, so the version\'s daily spend applies'),
+    style: s.style.optional().describe('How they will live there. Without an amount, the app sets its estimate for it'),
+    ...pricedShape, ...meta,
+  }, (ctx, trip, plan, input) => {
+    const stop = at(plan.stops, input.stop, 'stop');
+    if (input.amount === undefined && !input.style) fail('Give an amount or a style');
+    if (input.amount === null && input.style) fail('Give an amount or a style, not a style with no amount');
+    if (input.amount === undefined) {
+      const { daily_spend_per_person: previous, provenance } = stop;
+      keepTyped(ctx, provenance?.daily_spend_per_person, previous, true, 'the daily spend here');
+      stop.daily_style = input.style;
+      if (!estimateDailySpend(trip, stop)) fail(`The app has no figures for ${nameOf(trip, stop.place)}, so give an amount`);
+      return `Set ${nameOf(trip, stop.place)} to ${STYLE_NAMES[input.style!].toLowerCase()}`;
+    }
+    setStopDailySpend(ctx, trip, stop, input.amount, input);
+    if (input.style) stop.daily_style = input.style;
+    return `Changed the daily spend at ${nameOf(trip, stop.place)}`;
+  }),
+  'plan.fill_estimates': action({}, (_ctx, trip, plan) => {
+    const count = fillEstimates(trip, plan);
+    return `Estimated ${count} missing ${count === 1 ? 'price' : 'prices'}`;
   }),
   'plan.set_times': action({
     leave_home_at: s.clock.nullable().optional().describe('Local time of leaving home, such as 11:00, or null to clear it'),
