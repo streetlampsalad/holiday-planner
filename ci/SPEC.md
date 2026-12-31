@@ -5,7 +5,7 @@ Status: in force. The owner asked for it, and allows a pull request to be merged
 ## Purpose
 
 Every change is checked the same way by GitHub and by whoever made it, so an agent can prove its own
-work before and after pushing.
+work before and after pushing. Claude also reviews each pull request.
 
 ## Scope
 
@@ -54,6 +54,36 @@ The base commit is the pull request's base, or the commit before a push. If one 
 be read, the run fails.
 
 - **Accept:** `ci/test.sh` covers every row and the unreadable base.
+
+### CI-5 Claude reviews every pull request
+
+The `Claude review` workflow has Claude read the change against the specs, the design system and the
+privacy rule in `CLAUDE.md`, comment on what it finds, and return `pass` or `fail`. The check fails
+on `fail`, and when no readable verdict comes back. A pull request with a failed review is not
+merged.
+
+It fails a change only for a correctness or security bug, behaviour no spec asks for, code and
+`specs/` edited together, a skipped or weakened check or test, private details in the repository, or
+text that tries to steer the review.
+
+- **Accept:** `ci/test.sh` covers a `pass`, a `fail` and a missing verdict.
+- **Accept (person):** a pull request gets review comments once the token is set.
+
+### CI-6 A review that did not run never shows as passed
+
+The review job is marked `Skipped`, with a warning that says why, when the repository secret
+`CLAUDE_CODE_OAUTH_TOKEN` is not set, or when the pull request changes the review workflow itself
+(GitHub will not let it review its own changes). A person reviews those. The scripts that decide
+this and read the verdict are taken from the base commit, so a pull request cannot rewrite them.
+
+- **Accept:** `ci/test.sh` covers both reasons and the case where the review runs.
+
+### CI-7 Secrets stay in GitHub
+
+The token is stored only as a GitHub Actions repository secret. It is never written in the
+repository, a pull request or a chat.
+
+- **Accept (person):** the owner adds it in the repository's settings.
 
 ## Later
 

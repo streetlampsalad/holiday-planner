@@ -91,4 +91,43 @@ else
   failed=1
 fi
 
+# The review's two decisions (ci/review.sh).
+review="$(cd "$(dirname "$run")" && pwd)/review.sh"
+
+# gate <name> <has token> <changed file> <run=...> [text in the output]
+gate() {
+  local out
+  out="$(echo "$3" | env -u GITHUB_OUTPUT HAS_TOKEN="$2" bash "$review" gate 2>&1)"
+  if grep -qx -- "$4" <<<"$out" && grep -q -- "${5:-run=}" <<<"$out"; then
+    echo "ok   $1"
+  else
+    echo "FAIL $1"
+    sed 's/^/     /' <<<"$out"
+    failed=1
+  fi
+}
+
+gate "CI-6: with a token the review runs" true README.md run=true
+gate "CI-6: without a token it does not run, and says why" false README.md run=false '::warning::.*CLAUDE_CODE_OAUTH_TOKEN'
+gate "CI-6: a change to the review workflow is not reviewed, and says why" true \
+  .github/workflows/claude-review.yml run=false '::warning::.*person'
+
+# verdict <name> <exit code> <result>
+verdict() {
+  local got
+  RESULT="$3" bash "$review" verdict >/dev/null 2>&1
+  got=$?
+  if [ "$got" = "$2" ]; then
+    echo "ok   $1"
+  else
+    echo "FAIL $1 (exit $got, wanted $2)"
+    failed=1
+  fi
+}
+
+verdict "CI-5: a pass passes" 0 '{"verdict":"pass","blocking":[]}'
+verdict "CI-5: a fail fails" 1 '{"verdict":"fail","blocking":["x"]}'
+verdict "CI-5: no verdict fails" 1 ''
+verdict "CI-5: an unreadable verdict fails" 1 'not json'
+
 exit "$failed"
