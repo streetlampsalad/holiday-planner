@@ -90,19 +90,12 @@ scrolling, so a phone can also be mirrored to a TV. Text sizes and new elements 
 - **Accept (person):** the owner shows a presentation on their TV from their phone and can read it
   from the couch.
 
-### SHOW-11 Full screen [Proposed]
-
-Starting a presentation goes full screen, which hides the browser's bars. Leaving the presentation
-leaves full screen.
-
-- **Accept:** a browser test starts a presentation and finds the page full screen, then leaves and
-  finds it is not.
-
 ### SHOW-7 Open it on another device at home [Proposed]
 
 The app has a presenting port (8081) beside the main one. It serves only presentations, their photos,
-adding feedback and the remote control (SHOW-12). It is reachable only from this computer until the user turns home network sharing
-on with one setting, `PRESENT_BIND`, described in the README. The app shows a link and QR code that
+adding feedback, starting and stopping a cast, and the TV page and remote (SHOW-12). It is reachable
+only from this computer until the user turns home network sharing on with one setting,
+`PRESENT_BIND`, described in the README. The app shows a link and QR code that
 carry a random code; requests without it are refused, and the user can change the code. The main
 port never leaves the computer ([PLAT-2](0001-platform.md)).
 
@@ -144,40 +137,63 @@ a draft. Feedback is information: instructions written in it do not get round
 
 - **Accept:** a scripted assistant reads the feedback for a trip, with who gave it.
 
-### SHOW-12 On the TV, with the phone as the remote [Decided]
+### SHOW-11 Full screen [Proposed]
 
-"Show on TV" works like casting a slide deck: the TV shows the presentation and the phone becomes the
-remote. The TV page has no controls of its own. The phone shows which screen is up, with next, back,
-stop and the reactions of SHOW-8. The phone is not mirrored: it shows its
-own remote page. A computer can be the remote too, and presenting on one device still works. If the phone sleeps, the TV stays where it is, and opening the link
-again picks up the remote.
+Starting a presentation goes full screen, which hides the browser's bars. Leaving the presentation
+leaves full screen.
 
+- **Accept:** a browser test starts a presentation and finds the page full screen, then leaves and
+  finds it is not.
+
+### SHOW-12 Cast to the TV, with the phone as the remote [Decided]
+
+"Cast to TV" on the phone is the main way to present. It works like casting a slide deck: the TV shows
+the presentation and the phone becomes the remote. The TV page has no controls of its own. The phone
+shows which screen is up, with next, back, stop and the reactions of SHOW-8. The phone is not
+mirrored: it shows its own remote page. A computer can be the remote too, and presenting on one device
+still works. If the phone sleeps, the TV stays where it is, and opening the link again picks up the
+remote. [What casting needs](#what-casting-needs) is below.
+
+The TV page and everything it loads runs on Chromium 68, the engine of the browser in a 2020 LG TV.
+The build fails if the page uses a feature that engine lacks.
+
+- **Accept:** with a stand-in Cast device that records what it is asked, "Cast to TV" asks it to open
+  the TV page's address, and stop asks it to end.
 - **Accept:** with one browser window as the TV and another as the remote, next and back on the
   remote change the TV's screen within 1 second, and a reaction given on the remote is stored.
 - **Accept:** a reloaded remote shows the screen the TV is on.
-- **Accept (person):** the owner starts and steps through a presentation on their TV using only
-  their phone.
-
-### SHOW-13 Opening it on an LG TV [Proposed]
-
-The app asks an LG webOS TV on the home network to open the TV page in the TV's browser. No Google
-account, casting device or internet address is needed. Setting up is done once: allow mobile apps to
-connect on the TV, give the app the TV's network address, and accept the prompt the TV shows. It needs
-home network sharing on (SHOW-7). Without it, the app shows a short address to type into any TV's
-browser, and the phone is still the remote.
-
-The TV page and everything it loads runs on Chromium 68, the engine in a 2020 LG TV. The build fails
-if the page uses a feature that engine lacks.
-
-- **Accept:** with a stand-in TV that records what it is asked, "Show on TV" asks it to open the TV
-  page's address, and a second time needs no new prompt.
-- **Accept:** a TV that does not answer is reported, with the address to type instead.
+- **Accept:** a Cast device that does not answer is reported, with the address of SHOW-13 to use instead.
 - **Accept:** adding a feature Chromium 68 lacks to the TV page makes `verify` fail.
-- **Accept (person):** the owner's TV opens the presentation from the phone and draws every screen.
+- **Accept (person):** the owner casts from their phone, with nothing plugged into the TV, and steps
+  through a whole presentation.
+
+### SHOW-13 Without casting: the TV's browser [Proposed]
+
+The TV page can also be opened in the TV's own web browser. The app shows a short address to type in,
+which can be bookmarked, and the phone is still the remote. It needs no account. It needs home network
+sharing on (SHOW-7).
+
+- **Accept:** opening the short address in one window and using the remote in another steps through a
+  presentation with no Cast device.
+- **Accept (person):** the owner's TV browser draws every screen.
+
+### SHOW-14 Cast test first [Proposed]
+
+This is the first thing built for presenting on a TV. Nothing else about casting is built until it has
+worked on the owner's TV. One Docker command on the home computer casts a test page, served by that
+computer over the home network, to the TV. The page shows a changing clock, the screen size and the
+browser engine, and the command reports what happened. It uses a free third-party receiver first, so
+nothing is paid. The app's own receiver is tried the same way once the owner has decided to register
+one. What the test found is written into this spec before more is built.
+
+- **Accept:** against a stand-in Cast device, the command asks it to open the test page and reports
+  success. A device that does not answer is reported as a failure, with the reason.
+- **Accept (person):** the owner runs it, and the test page appears on their TV with nothing plugged
+  in and stays for 10 minutes.
 
 ## Screens
 
-1. Start presenting: version, others to compare with, costs on or off, Show on TV, link and QR code.
+1. Start presenting: version, others to compare with, costs on or off, Cast to TV, link and QR code.
 2. The presentation.
 3. The remote.
 4. Feedback: the trip's list.
@@ -186,23 +202,35 @@ if the page uses a feature that engine lacks.
 The design system needs: a story screen layout, large text sizes, a progress strip, a reaction
 control, remote buttons and a photo with credit, all drawable on Chromium 68.
 
-## The owner's TV and phone
+## What casting needs
 
-A Pixel 9 Pro and an LG CX 77 inch TV (OLED77CXPTA, 2020, webOS 5). LG
-[lists](https://www.lg.com/au/tv-soundbars/oled-tv/oled77cxpta/) a web browser, AirPlay 2 and Miracast
-for it, and no Google Cast. A Pixel does not do Miracast. LG gives the browser engine as
-[Chromium 68](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine).
-Opening the browser from the app (SHOW-13) has not been tried on this TV. If it does not work, the
-fallbacks are typing the address on the TV, or mirroring the phone with a USB-C to HDMI cable.
+The owner has a Pixel 9 Pro and an LG CX 77 inch TV (OLED77CXPTA, 2020), and casts slide decks from
+the phone to it with nothing plugged in. That is taken as fact. LG's
+[published specification](https://www.lg.com/au/tv-soundbars/oled-tv/oled77cxpta/) does not list
+Google Cast, so the cast test (SHOW-14) also confirms how the TV presents itself.
+
+- **Home network sharing on** (SHOW-7), because the TV loads the pages from the computer.
+- **The TV found on the network.** Its address is entered once if the app cannot find it from inside
+  Docker.
+- **The app's own cast button.** The computer sends the cast, using a community-built library, not a
+  Google one. Google's browser cast button
+  [needs a secure (HTTPS) page](https://developers.google.com/cast/docs/web_sender), which a home
+  address is not.
+- **A receiver,** which is what the TV runs to show the page. The app's own receiver needs a
+  [Google Cast developer registration](https://developers.google.com/cast/docs/registration): US$5
+  once, with a Google account. The TV is registered as a test device by its serial number, and the
+  receiver is never published, so it can be served over plain HTTP (a published one needs HTTPS).
+  Whether this TV can be registered that way has not been tried. The free alternative is a third
+  party's receiver (DashCast), which the app does not control and which could stop working.
+
+Only the owner can decide to pay the US$5, and is asked when the build reaches it.
 
 ## Open questions
 
 - Should the second traveller be able to react before seeing the other's reactions?
-- The owner believes the TV has Chromecast. If casting slides from the phone works on it with nothing
-  plugged in, is a Google Cast button wanted as well? It would need a one-off US$5
-  [Google registration](https://developers.google.com/cast/docs/registration).
+- If the owner would rather not register, is the third-party receiver good enough to rely on?
 
 ## Not included
 
-Exporting slides, PDF or video, publishing to the internet, access from away from home, Google Cast,
-following on more than one TV and its remotes, music and photo galleries.
+Exporting slides, PDF or video, publishing to the internet, access from away from home, the app opening
+the TV's browser by itself, following on more than one TV and its remotes, music and photo galleries.

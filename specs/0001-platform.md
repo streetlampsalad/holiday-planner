@@ -11,8 +11,8 @@ The app runs on a home computer with Docker, and any agent can prove its own wor
 ### PLAT-1 Starts with one command [Decided]
 
 `docker compose up` builds and starts the whole app. Nothing but Docker is installed on the computer,
-and nothing done by hand needs an account or API key. An AI assistant is optional
-([0007](0007-assistant.md)).
+and nothing done by hand needs an account or API key. An AI assistant
+([0007](0007-assistant.md)) and casting to a TV ([SHOW-12](0009-presenting.md)) are optional.
 
 - **Accept:** from a fresh clone, `docker compose up -d --wait` exits 0 and
   `GET http://localhost:8080/api/health` returns 200.
