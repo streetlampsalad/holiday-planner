@@ -19,11 +19,12 @@ and nothing done by hand needs an account or API key. An AI assistant is optiona
 
 ### PLAT-2 Data survives restarts and stays on the computer [Proposed]
 
-All trip data is stored in one Docker volume. The app is reachable only from the computer it runs on.
-There are no logins. Trip data leaves the computer only through an assistant the user connects.
+All trip data is stored in one Docker volume. The app is reachable only from the computer it runs on,
+except the presenting port, and only when the user turns that on
+([SHOW-7](0009-presenting.md)). There are no logins. Trip data leaves the computer only through an assistant the user connects.
 
 - **Accept:** create a trip, run `docker compose down` then `up -d --wait`: the trip is still there.
-- **Accept:** the published port is bound to `127.0.0.1`.
+- **Accept:** with default settings every published port is bound to `127.0.0.1`.
 - **Accept:** `.gitignore` excludes the data directory and exported trip files.
 
 ### PLAT-3 One verify command [Proposed]
@@ -63,8 +64,8 @@ design system lacks something, it is added there first.
 
 ## Open question
 
-PLAT-2 assumes the app is only opened on the computer running it. Does the second traveller need it
-from another computer on the home network?
+Other devices at home can only present and give feedback ([SHOW-7](0009-presenting.md)). Does the
+second traveller also need to plan from another computer?
 
 ## Proposed technology [Proposed]
 

@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -231,6 +231,43 @@ def check_examples(europe):
           "MAP-2 example")
 
 
+def story(trip, version):
+    """The screens of a presentation of one version (SHOW-2), with costs on."""
+    result = calculate(trip, version)
+    names = {p["id"]: p["name"] for p in trip["places"]}
+    dates = {(i, s["place"]): s for i, s in enumerate(result.get("stops", []))}
+    stops, segments, minutes = [], [], 0
+    for index, (leg, stop) in enumerate(zip(version["legs"], version["stops"])):
+        segments += [{"mode": s["mode"], "from": names[s["from"]], "to": names[s["to"]]} for s in leg["segments"]]
+        minutes = None if minutes is None or leg["duration_minutes"] is None else minutes + leg["duration_minutes"]
+        if not stop["nights"]:
+            continue
+        when = dates.get((index, stop["place"]), {})
+        stops.append({"screen": "stop", "number": len(stops) + 1, "place": names[stop["place"]],
+                      "nights": stop["nights"], "arrive": when.get("arrive"), "depart": when.get("depart"),
+                      "travel_minutes": minutes, "segments": segments})
+        segments, minutes = [], 0
+    cover = {"screen": "cover", "name": trip["name"], "start": trip["start_date"],
+             "home_arrive": result.get("home_arrive"), "nights_away": result["nights_away"], "places": len(stops)}
+    route = {"screen": "route", "legs": [[s["mode"] for s in leg["segments"]] for leg in version["legs"]]}
+    numbers = {"screen": "numbers", **{k: result[k] for k in ("nights_away", "travel_minutes", "shares",
+                                                              "missing_prices", "missing_durations")},
+               "total": result["cost"]["total"]}
+    return [cover, route, *stops, numbers, {"screen": "wrap_up"}]
+
+
+def check_story(europe):
+    expected = json.loads((FIXTURES / "europe-2026.story.expected.json").read_text(encoding="utf-8"))
+    actual = story(europe, europe["options"][0]["versions"][1])
+    check(len(actual) == len(expected), f"story: {len(actual)} screens, expected {len(expected)}")
+    for number, (got, want) in enumerate(zip(actual, expected), 1):
+        check(got == want, f"story screen {number}: got {json.dumps(got)}")
+    salzburg = next(s for s in expected if s.get("place") == "Salzburg")
+    check((salzburg["nights"], salzburg["arrive"], salzburg["depart"], salzburg["travel_minutes"],
+           [(s["mode"], s["from"]) for s in salzburg["segments"]])
+          == (6, "2026-05-18", "2026-05-24", 510, [("train", "Krakow")]), "SHOW-4 example")
+
+
 def activity_summary(plan):
     stops, over = {}, 0
     for position, stop in enumerate(plan, 1):
@@ -346,6 +383,7 @@ check_examples(europe)
 check_actions(europe)
 check_share_page()
 check_activities(trips["us-canada"], europe)
+check_story(europe)
 if failures:
     print("\n".join(failures))
     sys.exit(1)

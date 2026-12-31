@@ -16,6 +16,7 @@ Everything else belongs to the trip and takes effect at once.
 | --- | --- | --- |
 | Trip | `trip.create`, `trip.update`, `trip.archive`, `trip.restore`, `trip.delete` | No |
 | Place | `place.add`, `place.update`, `place.remove` | No |
+| Place photo | `place.set_photo`, `place.remove_photo` | No |
 | Shortlisted transport | `transport.add`, `transport.update`, `transport.remove` | No |
 | Trip note | `note.add`, `note.update`, `note.remove` | No |
 | Stop | `stop.add`, `stop.move`, `stop.update`, `stop.remove` | Yes |
@@ -28,6 +29,7 @@ Everything else belongs to the trip and takes effect at once.
 | Draft | `draft.start`, `draft.undo`, `draft.discard`, `draft.save` | |
 | Option | `option.rename`, `option.choose`, `option.reopen` | No |
 | Conversation | `conversation.add`, `conversation.remove` | No |
+| Feedback | `feedback.add`, `feedback.resolve`, `feedback.remove` | No |
 
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.

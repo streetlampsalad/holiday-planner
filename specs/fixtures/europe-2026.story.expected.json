@@ -1,0 +1,20 @@
+[
+  {"screen": "cover", "name": "Europe 2026", "start": "2026-05-14", "home_arrive": "2026-06-14", "nights_away": 31, "places": 7},
+  {"screen": "route", "legs": [["flight"], ["flight"], ["train"], ["flight"], ["train"], ["train", "flight"], ["flight"], ["flight"], ["flight"]]},
+  {"screen": "stop", "number": 1, "place": "Krakow", "nights": 3, "arrive": "2026-05-15", "depart": "2026-05-18", "travel_minutes": 1310,
+   "segments": [{"mode": "flight", "from": "Melbourne", "to": "Amsterdam"}, {"mode": "flight", "from": "Amsterdam", "to": "Krakow"}]},
+  {"screen": "stop", "number": 2, "place": "Salzburg", "nights": 6, "arrive": "2026-05-18", "depart": "2026-05-24", "travel_minutes": 510,
+   "segments": [{"mode": "train", "from": "Krakow", "to": "Salzburg"}]},
+  {"screen": "stop", "number": 3, "place": "Cinque Terre", "nights": 3, "arrive": "2026-05-24", "depart": "2026-05-27", "travel_minutes": 360,
+   "segments": [{"mode": "flight", "from": "Salzburg", "to": "Cinque Terre"}]},
+  {"screen": "stop", "number": 4, "place": "Florence", "nights": 6, "arrive": "2026-05-27", "depart": "2026-06-02", "travel_minutes": 210,
+   "segments": [{"mode": "train", "from": "Cinque Terre", "to": "Florence"}]},
+  {"screen": "stop", "number": 5, "place": "Athens", "nights": 2, "arrive": "2026-06-02", "depart": "2026-06-04", "travel_minutes": 240,
+   "segments": [{"mode": "train", "from": "Florence", "to": "Pisa Airport"}, {"mode": "flight", "from": "Pisa Airport", "to": "Athens"}]},
+  {"screen": "stop", "number": 6, "place": "Rhodes", "nights": 5, "arrive": "2026-06-04", "depart": "2026-06-09", "travel_minutes": 165,
+   "segments": [{"mode": "flight", "from": "Athens", "to": "Rhodes"}]},
+  {"screen": "stop", "number": 7, "place": "Amsterdam", "nights": 4, "arrive": "2026-06-09", "depart": "2026-06-13", "travel_minutes": 270,
+   "segments": [{"mode": "flight", "from": "Rhodes", "to": "Amsterdam"}]},
+  {"screen": "numbers", "nights_away": 31, "travel_minutes": 4265, "total": "34533.31", "shares": ["17266.66", "17266.65"], "missing_prices": 0, "missing_durations": 0},
+  {"screen": "wrap_up"}
+]
