@@ -70,7 +70,7 @@ export async function explain(error: unknown, log: (line: string) => void, silen
 }
 
 export async function runCastTest(test: CastTest): Promise<boolean> {
-  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 120_000, connectMs = 10_000, loadMs = 60_000, reportEveryMs = 10_000 } = test;
+  const { ownAddress, log, stop, port = 8082, castPort = CAST_PORT, stayMs = 600_000, connectMs = 10_000, loadMs = 60_000, reportEveryMs = 10_000 } = test;
   const code = randomBytes(6).toString('hex');
   let first: PageReport | undefined;
   let lastReport = 0;

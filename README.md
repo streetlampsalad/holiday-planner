@@ -139,7 +139,7 @@ $env:PRESENT_BIND = "192.168.x.x"
 docker compose run --rm --build --service-ports cast
 ```
 
-The page should appear on the TV and stay for 2 minutes. The command says what happened, so copy
+The page should appear on the TV and stay for 10 minutes. The command says what happened, so copy
 what it prints if you report a problem. Press Ctrl+C to stop sooner. If Windows asks whether Docker
 may accept connections, allow it on private networks. If more than one Cast device answers, the
 command lists each by address and name and casts to none. Run the command it prints, with the address
