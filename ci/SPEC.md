@@ -9,8 +9,8 @@ work before and after pushing. Claude also reviews each pull request.
 
 ## Scope
 
-In scope: running the checks the repository already has. Not in scope: app lint, type checks, tests,
-traceability and the Docker build of the app. They join CI when the app exists (see "Later").
+In scope: running the checks the repository has, including the app's own. Not in scope: publishing
+or deploying anything.
 
 ## Requirements
 
@@ -36,8 +36,12 @@ the result. It needs git, bash, Python 3 and Docker.
 | `workflows` | `.github/workflows/` | `.github/workflows/ci.yml` | [actionlint](https://github.com/rhysd/actionlint) |
 | `specs` | `specs/` | `specs/check.py` | `python3 specs/check.py` |
 | `design-system` | `design-system/` | `design-system/Dockerfile` | build the image, then run it |
+| `app` | `app/` | `app/package.json` | `bash ci/app.sh`: run `docker compose run --rm verify` ([PLAT-3](../specs/0001-platform.md)), then start the app, check it answers, and check a trip is still there after a restart |
 
 - **Accept:** each row has a result line in the CI log.
+
+The `app` check uses its own Compose project and port, so it never touches the data of an app running
+on the same computer ([PLAT-4](../specs/0001-platform.md)).
 
 ### CI-4 Nothing is skipped silently
 
@@ -84,8 +88,3 @@ The token is stored only as a GitHub Actions repository secret. It is never writ
 repository, a pull request or a chat.
 
 - **Accept (person):** the owner adds it in the repository's settings.
-
-## Later
-
-When the app exists, `docker compose run --rm verify` (platform spec, PLAT-3) becomes a check here.
-Change this spec first.

@@ -1,6 +1,6 @@
 # 0003 Trips and planning
 
-Status: Draft
+Status: Approved
 
 ## Goal
 

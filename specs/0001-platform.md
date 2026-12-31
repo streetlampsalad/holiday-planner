@@ -1,6 +1,6 @@
 # 0001 Platform and verification
 
-Status: Draft
+Status: Approved
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # 0006 Actions: one way to change anything
 
-Status: Draft
+Status: Approved
 
 ## Goal
 
@@ -53,7 +53,10 @@ use them. Each action publishes the shape of its input.
 
 Every action can be performed from a screen, with no assistant set up.
 
-- **Accept:** a browser test performs each action in the table.
+An action that serves a later build step (place photos, conversations, feedback) gets its screen with
+that step. Until then the app serves and stores it without one.
+
+- **Accept:** a browser test performs each action in the table that has its screen.
 
 ### ACT-3 Same rules for both [Decided]
 
