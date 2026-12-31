@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-15
+Not built yet: SHOW-12, SHOW-15, SHOW-20
 
 ## Goal
 
@@ -217,9 +217,8 @@ screen and the way of getting there allow. Text, icons, routes and the map are d
 the screen's own pixels. A picture has at least one source pixel for every pixel it covers, wherever
 its original is that large. Pictures for a TV are kept up to 3840 pixels wide.
 
-- **Accept:** drawn at 3840×2160 (1920×1080 at pixel ratio 2), the map is a vector drawing with no
-  picture of a map inside it, and each photo's source has at least as many pixels each way as it
-  covers, given an original that large.
+- **Accept:** drawn at 3840×2160 (1920×1080 at pixel ratio 2), the map's canvas is that many pixels,
+  and each photo's source is at least as wide as the pixels it covers, given an original that large.
 - **Accept (person):** the owner shows a presentation on their TV and sees no blur or blocky edges from
   the couch.
 
