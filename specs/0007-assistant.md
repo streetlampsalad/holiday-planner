@@ -18,8 +18,11 @@ first, that it should put an estimate against every price, and that a price type
 to AI-13 record this. They replace the earlier requirement to confirm in the app. AI-10 and AI-11 are
 built together.
 
-The owner then found no way in the Claude desktop app to edit its settings file, and asked to add the
-connection the way that app adds things. AI-14 records this.
+The owner then found no way in the Claude desktop app to edit its settings file, and no place to add
+a connection other than uploading a plugin. A plugin's local program does not run in ordinary chat
+([Anthropic's plugin page](https://claude.com/docs/plugins/platform-support)), and installing an
+extension file has failed in some versions of the Windows app. AI-14 therefore adds the connection
+to the settings file itself.
 
 ## Requirements
 
@@ -133,27 +136,31 @@ The user talks in the Claude desktop app, which connects to it, and reviews in t
 holds no AI key. A chat panel inside the app may be added later on the same actions, in its own spec.
 
 The connection starts a small program inside the running app's container with `docker exec`, so no
-port is opened and no key is needed. The user adds it to the Claude desktop app with one file
-(AI-14). Each action is a tool named for it, with `_` in place of the dot. Each action tool also takes a short label of what the person asked, and changes
+port is opened and no key is needed. The user adds it to the Claude desktop app by double-clicking
+one file (AI-14). Each action is a tool named for it, with `_` in place of the dot. Each action tool
+also takes a short label of what the person asked, and changes
 with the same label undo as one step ([ACT-4](0006-actions.md)).
 
 - **Accept:** an MCP client connected to the app lists a tool for every action and read, and none
   that puts something back (AI-11).
+- **Accept:** with the app running in Docker, the connection's command answers an MCP client.
 - **Accept (person):** the owner connects the Claude desktop app and makes one change.
 
-### AI-14 Connect by installing one file [Decided]
-
-The repository holds a desktop extension file, `holiday-planner.mcpb`, so it is on the computer
-once the code is. The user installs it from the Claude desktop app, which shows what it is before
-adding it. No settings file is edited and nothing else is installed. It runs the program of AI-8,
-finding Docker where Docker Desktop puts it. When it cannot reach the app, it says in plain words to
-start Docker and the planner. The README gives the steps for Windows.
-
-- **Accept:** the file is exactly what packing the extension's source gives, so it cannot fall behind.
-- **Accept:** an MCP client that starts the file's program, with the app running in Docker, lists the
-  trips and tools.
-- **Accept:** with no app to reach, the client is told to start Docker and the planner.
-- **Accept (person):** the owner installs the file on Windows and asks Claude about a trip.
+### AI-14 Connect by double-clicking one file [Decided]
+The user connects the Claude desktop app by double-clicking `connect-claude.cmd` in the repository's
+folder. It needs no menu in that app and nothing installed beyond Docker. It adds the connection of
+AI-8 to the app's settings file, wherever the Windows app keeps it, and keeps everything else in the
+file, with a copy of the file as it was. The app can write over that file while it is open, so with
+the app open it asks the user to quit it and changes nothing. It says what it did and what to do
+next. If it cannot find Docker, or cannot read a settings file, it changes nothing and says why. The
+README gives the steps for Windows.
+- **Accept:** with no settings file, one is made that holds the connection.
+- **Accept:** other settings and connections stay as they were and a copy of the old file is kept.
+  Running it again changes nothing.
+- **Accept:** where the app keeps a second, private settings file (the Microsoft Store kind), both
+  files get the connection and neither loses anything.
+- **Accept:** with a file it cannot read, with no Docker, or with the app open, nothing is changed.
+- **Accept (person):** the owner runs it on Windows and asks Claude about a trip in an ordinary chat.
 
 ### AI-12 Every figure has at least an estimate [Decided]
 
