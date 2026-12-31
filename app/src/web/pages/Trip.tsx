@@ -4,6 +4,7 @@ import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
+import { PresentButton } from '../components/Present.tsx';
 import { Requests } from '../components/Requests.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, IconButton, Message } from '../components/ui.tsx';
@@ -120,6 +121,7 @@ export function TripPage({ id }: { id: string }) {
       <div className="row row--between">
         <h1>{trip.name}</h1>
         <div className="row">
+          <PresentButton trip={trip} />
           <a className="hp-button" href={`/api/trips/${id}/export`} download>Export</a>
           <button type="button" className="hp-button" onClick={() => setForm(settings)}>Trip settings</button>
         </div>

@@ -87,6 +87,12 @@ export function createApp(store: Store, settings: Settings) {
       req.on('close', () => listeners.delete(res));
       return;
     }
+    if (first === 'photos' && second && third) {
+      const photo = getTrip(second).places.find((p) => p.id === third)?.photo;
+      if (!photo) throw new ActionError('There is no photo for that place', 404);
+      res.writeHead(200, { 'content-type': photo.mime, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+      return res.end(Buffer.from(photo.data_base64, 'base64'));
+    }
     if (first === 'trips' && !second) return send(res, 200, store.all().map(tripSummary));
     if (first === 'trips' && second) {
       const trip = getTrip(second);
