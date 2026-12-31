@@ -25,17 +25,22 @@ const only = (changed: Set<string>, entries: [string, string, () => unknown][]) 
 export function transportForm(trip: TripView, ends: { from: string; to: string; from_name: string; to_name: string }, option: Option | null, done: (id: string) => Promise<unknown>): FormSpec {
   const first = option?.segments[0];
   const second = option && option.segments.length > 1 ? option.segments[1] : undefined;
-  const minutes = option?.duration_minutes;
+  const extraWas = option?.extra_minutes;
+  const minutes = option?.duration_minutes == null ? null : option.duration_minutes - (extraWas ?? 0);
+  // Two hours of airport time to start from, for a new way that includes a flight (TIME-4).
+  const airport = (v: Values) => (v.mode === 'flight' || (v.via && v.mode2 === 'flight') ? '2' : '');
   return {
     title: `${option ? 'Change' : 'Add'} a way from ${ends.from_name} to ${ends.to_name}`,
+    message: 'Give hours really spent, not the difference between local clock times.',
     submit: option ? 'Save' : 'Add',
     places: trip.places,
     fields: [
       { key: 'mode', label: 'Travel by', type: 'select', options: modeOptions, value: first?.mode ?? 'train' },
       { key: 'via', label: 'Changing at (only if it takes two)', type: 'place', value: second ? first!.to : null },
       { key: 'mode2', label: 'Then travel by', type: 'select', options: modeOptions, value: second?.mode ?? 'flight', when: (v) => Boolean(v.via) },
-      { key: 'hours', label: 'Door to door, hours', type: 'number', value: minutes == null ? '' : String(Math.floor(minutes / 60)) },
+      { key: 'hours', label: 'On board, hours', type: 'number', value: minutes == null ? '' : String(Math.floor(minutes / 60)) },
       { key: 'minutes', label: 'and minutes', type: 'number', value: minutes == null ? '' : String(minutes % 60) },
+      { key: 'extra', label: 'Getting there, checking in and waiting, hours', type: 'number', value: extraWas === undefined ? '' : String(Math.round(extraWas / 0.6) / 100), ...(option ? {} : { suggest: airport }) },
       { key: 'price', label: `Price per person (${trip.currency})`, type: 'number', value: option?.price_per_person?.toString() ?? '' },
       { key: 'transit', label: 'Nights spent on the way', type: 'number', value: String(option?.transit_nights ?? 0) },
       { key: 'source', label: 'Where the figures came from (link or words)', value: option?.provenance?.price_per_person?.source ?? '' },
@@ -47,24 +52,40 @@ export function transportForm(trip: TripView, ends: { from: string; to: string; 
       const segments = via
         ? [{ mode: v.mode, from: ends.from, to: via }, { mode: v.mode2, from: via, to: ends.to }]
         : [{ mode: v.mode, from: ends.from, to: ends.to }];
-      const duration = () => {
-        const [h, m] = [numberOf(v.hours, 'Hours'), numberOf(v.minutes, 'Minutes')];
-        return h === null && m === null ? null : Math.round((h ?? 0) * 60 + (m ?? 0));
+      // The two add up to the door-to-door time. Extra time alone says nothing about the journey.
+      const times = () => {
+        const [h, m, e] = [numberOf(v.hours, 'Hours'), numberOf(v.minutes, 'Minutes'), numberOf(v.extra, 'Extra time')];
+        if (h === null && m === null) return { duration_minutes: null, extra_minutes: null };
+        // An extra time left alone keeps its exact minutes.
+        const extra = changed.has('extra') || !option ? (e === null ? null : Math.round(e * 60)) : extraWas ?? null;
+        return { duration_minutes: Math.round((h ?? 0) * 60 + (m ?? 0)) + (extra ?? 0), extra_minutes: extra };
       };
       const meta = { ...(v.source ? { source: v.source } : {}), ...(v.checked ? { checked_on: v.checked } : {}) };
       const price = () => numberOf(v.price, 'Price');
       const transit = () => numberOf(v.transit, 'Nights on the way') ?? 0;
       if (!option) {
-        const { transport } = await act<{ transport: string }>('transport.add', { trip: trip.id, segments, duration_minutes: duration(), price_per_person: price(), transit_nights: transit(), ...meta });
+        const { transport } = await act<{ transport: string }>('transport.add', { trip: trip.id, segments, ...times(), price_per_person: price(), transit_nights: transit(), ...meta });
         return done(transport);
       }
       const input = {
         ...(['mode', 'via', 'mode2'].some((k) => changed.has(k)) ? { segments } : {}),
-        ...(changed.has('hours') || changed.has('minutes') ? { duration_minutes: duration() } : {}),
+        ...(['hours', 'minutes', 'extra'].some((k) => changed.has(k)) ? times() : {}),
         ...only(changed, [['price', 'price_per_person', price], ['transit', 'transit_nights', transit], ['source', 'source', () => v.source], ['checked', 'checked_on', () => v.checked || undefined]]),
       };
       await act('transport.update', { trip: trip.id, transport: option.id, ...input });
     },
+  };
+}
+
+export function timesForm(plan: PlanView, edit: Edit): FormSpec {
+  return {
+    title: 'Leaving and getting home', submit: 'Save',
+    message: 'Local time at home, for both. With both, the whole trip is timed exactly.',
+    fields: [
+      { key: 'leave', label: 'Leave home at', type: 'time', value: plan.leave_home_at ?? '' },
+      { key: 'back', label: 'Get home at', type: 'time', value: plan.get_home_at ?? '' },
+    ],
+    run: (v) => edit('plan.set_times', { leave_home_at: v.leave || null, get_home_at: v.back || null }),
   };
 }
 

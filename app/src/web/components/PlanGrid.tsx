@@ -4,7 +4,7 @@ import { StopFeedback } from './Feedback.tsx';
 import type { PlanView, TripView } from '../../server/views.ts';
 import { act } from '../api.ts';
 import { duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../format.ts';
-import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, ticketForm, transportForm, type Edit } from '../forms.ts';
+import { activityForm, costForm, dailySpendForm, legForm, noteForm, stopForm, ticketForm, timesForm, transportForm, type Edit } from '../forms.ts';
 import type { FormSpec } from './Form.tsx';
 import { Badge, Icon, IconButton, Message } from './ui.tsx';
 
@@ -64,6 +64,17 @@ function ModeChips({ leg }: { leg: Leg }) {
   );
 }
 
+/** What a way of travelling's time is made of, and how it compares with the chosen one (TIME-4, TIME-6). */
+function wayTime(way: { duration_minutes: number | null; extra_minutes?: number; segments: { mode: string }[] }, chosen: number | null) {
+  const { duration_minutes: total, extra_minutes: extra } = way;
+  const by = total === null || chosen === null ? 0 : total - chosen;
+  return [
+    extra ? `${duration(extra)} of it getting there, checking in and waiting` : '',
+    extra === undefined && way.segments.some((s) => s.mode === 'flight') ? 'may leave out airport time' : '',
+    by ? `${duration(by)} ${by > 0 ? 'longer' : 'shorter'} than the chosen way` : '',
+  ].filter(Boolean).join(' · ');
+}
+
 function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Props & { leg: Leg }) {
   const open = selected?.kind === 'leg' && selected.n === leg.number;
   const ticket = plan.tickets.find((t) => t.id === leg.ticket);
@@ -88,6 +99,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
             </ol>
           )}
           {leg.transit_nights > 0 && <span>{nights(leg.transit_nights)} on the way</span>}
+          {!edit && wayTime(leg, null) && <span className="hp-caption">{wayTime(leg, null)}</span>}
           <Origin figure={leg.provenance?.price_per_person} />
           {edit && openForm && run && (
             <>
@@ -106,6 +118,7 @@ function LegRow({ leg, trip, plan, selected, onSelect, edit, openForm, run }: Pr
                         <IconButton icon="pencil" label={`Change ${label}`} onClick={() => openForm(transportForm(trip, leg, o, async () => {}))} />
                         <IconButton icon="trash-2" label={`Remove ${label}`} onClick={() => run(() => act('transport.remove', { trip: trip.id, transport: o.id }))} />
                       </div>
+                      {wayTime(o, leg.duration_minutes) && <span className="hp-caption">{wayTime(o, leg.duration_minutes)}</span>}
                       <Origin figure={o.provenance?.price_per_person}
                         onConfirm={() => run(() => act('transport.update', { trip: trip.id, transport: o.id, price_per_person: o.price_per_person, duration_minutes: o.duration_minutes }))} />
                     </div>
@@ -278,20 +291,29 @@ export function PlanGrid(props: Props) {
     numbers[i] = stop.nights ? n + 1 : null;
     return stop.nights ? n + 1 : n;
   }, 0);
-  const homeRow = (
-    <li><div className="hp-stop hp-stop--home"><span className="hp-stop__marker"><Icon name="map-pin" small={false} /></span><span className="hp-stop__name">{home ?? 'Home not set'}<span>Home</span></span></div></li>
-  );
+  const homeRow = (end: 'leave' | 'back') => {
+    const [clock, words] = end === 'leave' ? [plan.leave_home_at, 'leave at'] : [plan.get_home_at, 'back at'];
+    return (
+      <li><div className="hp-stop hp-stop--home">
+        <span className="hp-stop__marker"><Icon name="map-pin" small={false} /></span>
+        <span className="hp-stop__name">{home ?? 'Home not set'}<span>{['Home', clock && `${words} ${clock}`].filter(Boolean).join(' · ')}</span></span>
+        {edit && openForm && plan.stops.length > 0 && <IconButton icon="pencil" label={end === 'leave' ? 'Set when you leave home' : 'Set when you get home'} onClick={() => openForm(timesForm(plan, edit))} />}
+      </div></li>
+    );
+  };
+  const unsaid = plan.summary.time.flights_without_extra;
   return (
     <>
       <ol className="hp-route" aria-label="Route">
-        {homeRow}
+        {homeRow('leave')}
         {plan.stops.map((stop, i) => [
           <LegRow key={`l${i}`} {...props} leg={plan.legs[i]} />,
           <StopRow key={`s${i}`} {...props} stop={stop} number={numbers[i]} />,
         ])}
         {plan.stops.length > 0 && <LegRow {...props} leg={plan.legs[plan.legs.length - 1]} />}
-        {plan.stops.length > 0 && homeRow}
+        {plan.stops.length > 0 && homeRow('back')}
       </ol>
+      {unsaid > 0 && <p className="hp-caption">{plural(unsaid, 'flight')} may leave out airport time. Open one to add it.</p>}
       {props.afterRoute}
       <section className="section" aria-label="Other costs">
         <h2>Tickets and other costs</h2>

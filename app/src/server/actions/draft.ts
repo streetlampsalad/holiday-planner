@@ -203,6 +203,17 @@ export const draftActions: Record<string, DraftAction> = {
     setDailySpend(ctx, plan, input.amount, input);
     return 'Changed the daily spend';
   }),
+  'plan.set_times': action({
+    leave_home_at: s.clock.nullable().optional().describe('Local time of leaving home, such as 11:00, or null to clear it'),
+    get_home_at: s.clock.nullable().optional().describe('Local time of getting home, such as 18:00, or null to clear it'),
+  }, (_ctx, _trip, plan, input) => {
+    for (const key of ['leave_home_at', 'get_home_at'] as const) {
+      const value = input[key];
+      if (value === null) delete plan[key];
+      else if (value !== undefined) plan[key] = value;
+    }
+    return 'Changed the times of leaving and getting home';
+  }),
 
   'stop.note_add': action({ stop: s.position, text: s.text }, (ctx, trip, plan, input) => {
     const stop = at(plan.stops, input.stop, 'stop');
@@ -274,8 +285,8 @@ export const revision = z.number().int().min(0).describe('The state of the draft
 export const latest = (option: Option): Version | undefined => option.versions.at(-1);
 
 export function planOf(version: Version): Plan {
-  const { daily_spend_per_person, daily_spend_provenance, tickets, cost_items, stops, legs } = clone(version);
-  return { daily_spend_per_person, ...(daily_spend_provenance ? { daily_spend_provenance } : {}), tickets, cost_items, stops, legs };
+  const { daily_spend_per_person, daily_spend_provenance, leave_home_at, get_home_at, tickets, cost_items, stops, legs } = clone(version);
+  return { daily_spend_per_person, ...(daily_spend_provenance ? { daily_spend_provenance } : {}), ...(leave_home_at ? { leave_home_at } : {}), ...(get_home_at ? { get_home_at } : {}), tickets, cost_items, stops, legs };
 }
 
 /** A new draft of a saved version. A leg stays linked to its option only while they still match. */

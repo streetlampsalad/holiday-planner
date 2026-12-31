@@ -1,3 +1,5 @@
+import type { TimeSplit } from '../core/time.ts';
+
 export function money(amount: string | number, currency: string, estimate = false): string {
   const text = new Intl.NumberFormat('en-AU', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(amount));
   return `${estimate ? '~' : ''}${text}`;
@@ -7,6 +9,10 @@ export function duration(minutes: number | null, estimate = false): string {
   const [h, m] = [Math.floor(Math.abs(minutes) / 60), Math.abs(minutes) % 60];
   return `${estimate ? '~' : ''}${[h ? `${h} h` : '', m || !h ? `${m} min` : ''].filter(Boolean).join(' ')}`;
 }
+/** For figures too big for minutes to matter. */
+export const hours = (minutes: number) => `${Math.round(minutes / 60)} h`;
+/** The share of waking time spent travelling, or nothing while it is unknown (TIME-5). */
+export const travelShare = ({ travel_share_percent: share, approximate }: TimeSplit) => (share === null ? '' : `${approximate ? '~' : ''}${share}%`);
 export function day(date: string): string {
   return new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }

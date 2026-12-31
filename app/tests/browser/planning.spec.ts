@@ -88,7 +88,7 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   const leg = page.getByRole('listitem', { name: 'Leg 2, Kyoto to Tokyo' });
   await leg.getByRole('button', { name: /^Kyoto to Tokyo/ }).click();
   await press(page, 'Add a way to get there');
-  await fill(page, 'Door to door, hours', '3');
+  await fill(page, 'On board, hours', '3');
   await fill(page, 'Price per person (AUD)', '120');
   await submit(page, 'Add');
   await expect(leg.getByRole('radio', { name: /Train, 3 h, \$120 each/ })).toBeChecked();
@@ -102,6 +102,12 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await saved('leg.update');
   await press(page, 'Remove Train, 3 h, $130 each');
   await saved('transport.remove');
+
+  await press(page, 'Set when you leave home');
+  await fill(page, 'Leave home at', '11:00');
+  await fill(page, 'Get home at', '18:00');
+  await submit(page, 'Save');
+  await expect(page.getByText('Home · leave at 11:00')).toBeVisible();
 
   // Tickets, costs and daily spend.
   await press(page, 'Add a ticket');

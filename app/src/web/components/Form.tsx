@@ -8,12 +8,14 @@ export type Values = Record<string, Value>;
 export interface Field {
   key: string;
   label: string;
-  type?: 'text' | 'number' | 'date' | 'textarea' | 'select' | 'checkbox' | 'checks' | 'place';
+  type?: 'text' | 'number' | 'date' | 'time' | 'textarea' | 'select' | 'checkbox' | 'checks' | 'place';
   options?: { value: string; label: string }[];
   value?: Value;
   required?: boolean;
   /** Only shown when this returns true. */
   when?(values: Values): boolean;
+  /** A starting value that follows the other fields until the person types their own. */
+  suggest?(values: Values): string;
 }
 export interface FormSpec {
   title: string;
@@ -33,7 +35,11 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose(): void 
   const [busy, setBusy] = useState(false);
   const set = (key: string, value: Value) => {
     changed.add(key);
-    setValues((v) => ({ ...v, [key]: value }));
+    setValues((v) => {
+      const next = { ...v, [key]: value };
+      for (const f of fields) if (f.suggest && !changed.has(f.key)) next[f.key] = f.suggest(next);
+      return next;
+    });
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -90,7 +96,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose(): void 
                 ) : field.type === 'textarea' ? (
                   <textarea className="hp-input" aria-label={field.label} rows={3} value={value as string} onChange={(e) => set(field.key, e.target.value)} />
                 ) : (
-                  <input className="hp-input" aria-label={field.label} type={field.type === 'date' ? 'date' : 'text'} inputMode={field.type === 'number' ? 'decimal' : undefined}
+                  <input className="hp-input" aria-label={field.label} type={field.type === 'date' || field.type === 'time' ? field.type : 'text'} inputMode={field.type === 'number' ? 'decimal' : undefined}
                     value={value as string} onChange={(e) => set(field.key, e.target.value)} />
                 )}
               </label>
