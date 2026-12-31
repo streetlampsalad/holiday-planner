@@ -15,6 +15,7 @@
   },
   "graphics": {
     "border.strong": ["surface.page", "surface.raised", "surface.selected"],
+    "status.warning": ["surface.raised", "surface.page"],
     "focus": ["surface.page", "surface.raised", "surface.subtle", "surface.selected", "map.land", "map.water"],
     "text.primary": ["map.land", "map.water", "map.casing"],
     "mode.flight": ["map.land", "map.water", "map.casing", "surface.page", "surface.raised"],

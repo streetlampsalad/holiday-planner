@@ -24,6 +24,7 @@ Everything else belongs to the trip and takes effect at once.
 | Cost item | `cost.add`, `cost.update`, `cost.remove` | Yes |
 | Daily spend | `plan.set_daily_spend` | Yes |
 | Stop note | `stop.note_add`, `stop.note_update`, `stop.note_remove` | Yes |
+| Activity | `activity.add`, `activity.update`, `activity.move`, `activity.remove` | Yes |
 | Draft | `draft.start`, `draft.undo`, `draft.discard`, `draft.save` | |
 | Option | `option.rename`, `option.choose`, `option.reopen` | No |
 | Conversation | `conversation.add`, `conversation.remove` | No |
@@ -31,7 +32,8 @@ Everything else belongs to the trip and takes effect at once.
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
-In a draft, a stop is addressed by its position and a leg by its number, counting from 1.
+In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
+its position in that stop's list in the order added, counting from 1.
 [fixtures/europe-2026.actions.json](fixtures/europe-2026.actions.json) is a worked script.
 
 ## Requirements

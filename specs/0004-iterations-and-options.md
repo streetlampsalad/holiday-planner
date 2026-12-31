@@ -62,7 +62,7 @@ reopened. A decision can be undone.
 Any two to four versions of a trip can be shown side by side, including history. The table shows, with
 the difference from the first column:
 
-1. Nights in each place, one row per place.
+1. Nights in each place, one row per place, with its activities ([LIST-6](0008-activities.md)).
 2. For each place, how you get there and leave: mode, duration, price.
 3. Travel time.
 4. Total cost and each traveller's share, marked incomplete if so.
