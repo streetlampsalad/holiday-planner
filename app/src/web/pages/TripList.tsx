@@ -32,7 +32,7 @@ export function TripList() {
     try {
       data = JSON.parse(await chosen.text());
     } catch {
-      return setProblem('That file is not a backup saved with Export');
+      return setProblem('That file is not a trip export');
     }
     await run('trip.create', { data });
   };
@@ -75,14 +75,14 @@ export function TripList() {
       <div className="row row--between">
         <h1>Trips</h1>
         <div className="row">
-          <button type="button" className="hp-button" onClick={() => file.current!.click()}>Import a backup</button>
-          <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file"
+          <button type="button" className="hp-button" onClick={() => file.current!.click()}>Import a file</button>
+          <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Trip file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
           <button type="button" className="hp-button hp-button--primary" onClick={create}><Icon name="plus" />New trip</button>
         </div>
       </div>
       {(error || problem) && <Message kind="danger">{error || problem}</Message>}
-      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Choose New trip to start one. Import a backup is only for a trip you saved earlier with Export.</p></div>}
+      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Start one, or import a trip file.</p></div>}
       <div className="cards">{open.map(card)}</div>
       {archived.length > 0 && (
         <section className="section" aria-label="Archived trips">
