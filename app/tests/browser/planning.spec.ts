@@ -219,7 +219,6 @@ test('VER-1: a draft survives a reload and shows changes the assistant makes', a
   const { options } = await app.get(`/api/trips/${id}`);
   await app.post('stop.update', { trip: id, option: 'A', revision: options[0].revision, stop: 3, nights: 8 }, 'assistant');
   await expect(page.getByLabel('Nights in Salzburg')).toHaveText('8 nights');
-  await page.getByText('2 changes').click();
   await expect(page.getByRole('list', { name: 'Changes' })).toContainText('by the assistant');
 });
 

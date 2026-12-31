@@ -21,6 +21,18 @@ curl -fsS -X POST "$url/api/actions/trip.create" -H 'content-type: application/j
   -d '{"input":{"name":"Kept across a restart"}}'
 echo
 
+echo "AI-8: the assistant connection in the running app answers, started as the README gives it"
+answers="$({
+  printf '%s\n' \
+    '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+    '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+    '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_trips","arguments":{}}}' \
+    '{"jsonrpc":"2.0","id":3,"method":"tools/list"}'
+  sleep 3
+} | timeout 60 docker exec -i holiday-planner-ci-app-1 node src/mcp/main.ts)"
+grep -q 'Kept across a restart' <<<"$answers"
+grep -q '"draft_save"' <<<"$answers"
+
 echo "PLAT-2: published on this computer only, and the trip is still there after a restart"
 compose port app 8080 | grep -q '^127\.0\.0\.1:'
 compose down

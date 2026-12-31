@@ -26,6 +26,46 @@ page brings it back.
 The map uses the free OpenFreeMap basemap over the internet. Without a connection it shows a plain
 outline map, and everything else works.
 
+## Plan by chatting with Claude
+
+The Claude desktop app can read your trips and change them for you. It needs no API key. The planner
+must be running.
+
+1. In the Claude desktop app, open **Settings**, then **Developer**, then **Edit Config**. On Windows
+   you can open Settings from the menu at the top left of the Claude window.
+2. Add this to the file. If it already has other settings, keep them and add only the `mcpServers`
+   part inside the outer braces.
+
+   ```json
+   {
+     "mcpServers": {
+       "holiday-planner": {
+         "command": "docker",
+         "args": ["exec", "-i", "holiday-planner-app-1", "node", "src/mcp/main.ts"]
+       }
+     }
+   }
+   ```
+
+3. Save the file. Quit Claude completely (right click its icon by the clock, then **Quit**) and open
+   it again.
+4. Ask it something, such as "What trips do I have in the holiday planner?" and allow the tool when
+   it asks.
+
+Claude changes drafts and adds things straight away, and you see them in the planner. Saving,
+discarding, deleting and changing anything outside a draft waits until you press **Confirm** in the
+planner. What Claude reads, including your trips, is sent to the service it runs on.
+
+If it does not connect:
+
+- Check Docker Desktop and the planner are running, then quit and reopen Claude.
+- If Claude cannot find `docker`, use its full path as `command`:
+  `"C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe"`.
+- If nothing changes on Windows, your Claude app may read a different file from the one **Edit
+  Config** opens. Look for `claude_desktop_config.json` under
+  `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude` and edit that one.
+- Claude keeps its connection logs in `%APPDATA%\Claude\logs`.
+
 ## Test casting to the TV
 
 This puts a test page with a clock on your TV, to prove that casting works before presenting is built

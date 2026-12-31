@@ -14,6 +14,12 @@ export async function act<T = { trip: string; revision?: number; summary?: strin
   return body as T;
 }
 
+/** The person's answer to something the assistant asked for (AI-3). */
+export async function answer(trip: string, request: string, decision: 'confirm' | 'decline'): Promise<void> {
+  const res = await fetch(`/api/trips/${trip}/requests/${request}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision }) });
+  if (!res.ok) throw new Error((await res.json()).error);
+}
+
 // One connection for the whole tab, dropped while the tab is hidden: a browser allows only a few to
 // one address, and several open tabs would otherwise use them all up.
 const listeners = new Set<(trip: string | null) => void>();
