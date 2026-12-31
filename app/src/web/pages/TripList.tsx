@@ -27,12 +27,33 @@ export function TripList() {
       location.hash = `#/plan/${trip}/A`;
     },
   });
+  // Straight from a chat or report to a trip, with nothing left behind if it cannot be read (AI-6).
+  const fromConversation = () => setForm({
+    title: 'New trip from a conversation', submit: 'Create the trip',
+    message: 'In Gemini, share the chat and copy the public link. Reading a link can take up to a minute. You can also paste the text instead.',
+    fields: [
+      { key: 'name', label: 'Trip name', required: true },
+      { key: 'from', label: 'Bring in', type: 'select', options: [{ value: 'link', label: 'A Gemini share link' }, { value: 'text', label: 'Pasted text' }] },
+      { key: 'link', label: 'Gemini share link', required: true, when: (v) => v.from === 'link' },
+      { key: 'text', label: 'Conversation or report', type: 'textarea', required: true, when: (v) => v.from === 'text' },
+    ],
+    run: async (v) => {
+      const { trip } = await act('trip.create', { name: v.name });
+      try {
+        await act('conversation.add', { trip, ...(v.from === 'link' ? { share_link: (v.link as string).trim() } : { text: v.text }) });
+      } catch (error) {
+        await act('trip.delete', { trip });
+        throw error;
+      }
+      location.hash = `#/trip/${trip}`;
+    },
+  });
   const load = async (chosen: File) => {
     let data: unknown;
     try {
       data = JSON.parse(await chosen.text());
     } catch {
-      return setProblem('That file is not a trip export');
+      return setProblem('That file is not a trip export. To bring in a chat or a report, use New trip from a conversation.');
     }
     await run('trip.create', { data });
   };
@@ -78,11 +99,12 @@ export function TripList() {
           <button type="button" className="hp-button" onClick={() => file.current!.click()}>Import a file</button>
           <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Trip file"
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} />
+          <button type="button" className="hp-button" onClick={fromConversation}><Icon name="plus" />New trip from a conversation</button>
           <button type="button" className="hp-button hp-button--primary" onClick={create}><Icon name="plus" />New trip</button>
         </div>
       </div>
       {(error || problem) && <Message kind="danger">{error || problem}</Message>}
-      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Start one, or import a trip file.</p></div>}
+      {trips && !trips.length && <div className="hp-empty"><p>No trips yet. Start one, bring in a Gemini chat with New trip from a conversation, or import a trip file.</p></div>}
       <div className="cards">{open.map(card)}</div>
       {archived.length > 0 && (
         <section className="section" aria-label="Archived trips">
