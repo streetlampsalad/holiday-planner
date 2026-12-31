@@ -6,6 +6,7 @@ import { act, get, useData } from '../api.ts';
 import { FormDialog, type FormSpec } from '../components/Form.tsx';
 import { PlaceSearch, type PlaceValue } from '../components/PlaceSearch.tsx';
 import { PlanGrid, type Selection } from '../components/PlanGrid.tsx';
+import { Requests } from '../components/Requests.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, Message } from '../components/ui.tsx';
 import type { Edit } from '../forms.ts';
@@ -120,6 +121,10 @@ export function Plan({ id, label }: { id: string; label: string }) {
           )}
         </div>
         <Totals plan={plan} currency={trip.currency} travellers={trip.travellers} />
+        <Requests trip={trip} onAnswered={(decision, action) => {
+          if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
+          else void refresh();
+        }} />
         {option.has_draft && (
           <section className="hp-card" aria-label="Unsaved changes">
             <div className="row row--between">
@@ -137,10 +142,10 @@ export function Plan({ id, label }: { id: string; label: string }) {
               {!isNew && <button type="button" className="hp-button hp-button--quiet" onClick={() => run(() => edit('draft.discard', {}))}>Discard</button>}
             </div>
             {option.changes.length > 0 && (
-              <details>
+              <details open={option.changes.some((c) => c.actor === 'assistant') || undefined}>
                 <summary>{option.changes.length === 1 ? '1 change' : `${option.changes.length} changes`}</summary>
                 <ol className="plain stack stack--tight" aria-label="Changes">
-                  {option.changes.map((c, i) => <li key={i}>{c.summary} <span className="hp-caption">by {c.actor === 'assistant' ? 'the assistant' : 'you'}</span></li>)}
+                  {option.changes.map((c, i) => <li key={i}>{c.summary} <span className="hp-caption">by {c.actor === 'assistant' ? 'the assistant' : 'you'}{c.from !== null && `, from “${c.from}”`}</span></li>)}
                 </ol>
               </details>
             )}

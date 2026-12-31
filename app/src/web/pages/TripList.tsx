@@ -45,6 +45,7 @@ export function TripList() {
   const card = (trip: TripSummary) => (
     <article key={trip.id} className="hp-card" aria-label={trip.name}>
       <h2><a href={`#/trip/${trip.id}`}>{trip.name}</a></h2>
+      {trip.waiting > 0 && <div className="row"><Badge kind="info">{trip.waiting} waiting for you</Badge></div>}
       <ul className="plain stack">
         {trip.options.map((o) => (
           <li key={o.label} className="stack stack--tight">

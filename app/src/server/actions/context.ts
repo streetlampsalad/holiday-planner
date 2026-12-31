@@ -6,6 +6,7 @@ import { lat, lon, name } from '../schemas.ts';
 export interface Ctx {
   actor: Actor;
   request_id?: string;
+  conversation?: string;
   now: Date;
 }
 

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describeActions, runAction } from './actions/index.ts';
+import { answerRequest, describeActions, runAction, type Result } from './actions/index.ts';
 import { ActionError } from './errors.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
@@ -51,17 +51,27 @@ export function createApp(store: Store, settings: Settings) {
     return trip;
   };
 
+  const changed = (res: ServerResponse, result: Result) => {
+    for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip: result.trip })}\n\n`);
+    send(res, 200, result);
+  };
+
   async function api(req: IncomingMessage, res: ServerResponse, url: URL) {
     const path = url.pathname.slice('/api/'.length).split('/').map(decodeURIComponent);
-    const [first, second, third] = path;
+    const [first, second, third, fourth] = path;
 
     if (req.method === 'POST' && first === 'actions' && second) {
-      const body = (await readBody(req)) as { input?: unknown; actor?: unknown; request_id?: unknown };
+      const body = (await readBody(req)) as { input?: unknown; actor?: unknown; request_id?: unknown; conversation?: unknown };
       const actor = body.actor === 'assistant' ? 'assistant' : 'user';
       const request_id = typeof body.request_id === 'string' ? body.request_id : undefined;
-      const result = runAction(store, second, body.input ?? {}, { actor, request_id });
-      for (const listener of listeners) listener.write(`data: ${JSON.stringify({ trip: result.trip })}\n\n`);
-      return send(res, 200, result);
+      const conversation = typeof body.conversation === 'string' ? body.conversation : undefined;
+      return changed(res, runAction(store, second, body.input ?? {}, { actor, request_id, conversation }));
+    }
+    // The person confirming or declining what an assistant asked for (AI-3).
+    if (req.method === 'POST' && first === 'trips' && third === 'requests' && fourth) {
+      const { decision } = (await readBody(req)) as { decision?: unknown };
+      if (decision !== 'confirm' && decision !== 'decline') throw new ActionError('Say "confirm" or "decline"');
+      return changed(res, answerRequest(store, second, fourth, decision));
     }
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
 
@@ -81,6 +91,11 @@ export function createApp(store: Store, settings: Settings) {
       const trip = getTrip(second);
       if (!third) return send(res, 200, tripView(trip));
       if (third === 'compare') return send(res, 200, comparison(trip, url.searchParams.getAll('v')));
+      if (third === 'conversations' && fourth) {
+        const conversation = trip.conversations.find((c) => c.id === fourth);
+        if (!conversation) throw new ActionError('There is no such conversation', 404);
+        return send(res, 200, conversation);
+      }
       if (third === 'export') {
         const file = `${trip.name.replace(/[^\w -]+/g, '').trim() || 'trip'}.trip.json`;
         return send(res, 200, exportTrip(trip), { 'content-disposition': `attachment; filename="${file}"` });

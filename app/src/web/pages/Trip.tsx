@@ -4,6 +4,7 @@ import type { OptionView, TripView } from '../../server/views.ts';
 import { act, useData } from '../api.ts';
 import { FormDialog, numberOf, type FormSpec } from '../components/Form.tsx';
 import { linked } from '../components/PlanGrid.tsx';
+import { Requests } from '../components/Requests.tsx';
 import { Totals } from '../components/Totals.tsx';
 import { Badge, Icon, IconButton, Message } from '../components/ui.tsx';
 import { day, duration, MODE_NAMES, money, nights, plural } from '../format.ts';
@@ -127,6 +128,10 @@ export function TripPage({ id }: { id: string }) {
         {[trip.home ? `Leaving from ${placeName(trip.home)}` : 'Home not set', trip.start_date ? `from ${day(trip.start_date)}` : 'no start date', trip.length_limit_nights !== null && `up to ${nights(trip.length_limit_nights)}`, trip.travellers.join(' and ')].filter(Boolean).join(' · ')}
       </p>
       {problem && <Message kind="danger">{problem}</Message>}
+      <Requests trip={trip} onAnswered={(decision, action) => {
+        if (decision === 'confirm' && action === 'trip.delete') location.hash = '#/';
+        else void reload();
+      }} />
       <div className="row">
         <button type="button" className="hp-button" disabled={picked.length < 2} onClick={() => { location.hash = `#/compare/${id}?${picked.map((k) => `v=${k}`).join('&')}`; }}>
           <Icon name="columns-2" />Compare selected ({picked.length})

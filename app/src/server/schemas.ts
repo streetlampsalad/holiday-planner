@@ -90,7 +90,10 @@ export const exported = z.strictObject({
   notes: z.array(note).optional(),
   chosen: z.string().optional(),
   archived: z.boolean().optional(),
-  conversations: z.array(z.strictObject({ id: name, title: name, source_link: z.string().optional(), added_at: z.string(), text: z.string() })).optional(),
+  conversations: z.array(z.strictObject({
+    id: name, title: name, source_link: z.string().optional(), added_at: z.string(), text: z.string(),
+    changes: z.array(z.strictObject({ at: z.string(), summary: z.string() })).optional(),
+  })).optional(),
   feedback: z.array(z.strictObject({
     id: name, traveller: name, on: subject, reaction: reaction.optional(), note: z.string().optional(),
     version: z.string().optional(), at: z.string(), done: z.boolean().optional(),

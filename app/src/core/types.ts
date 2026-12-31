@@ -105,6 +105,8 @@ export interface Change {
   request_id?: string;
   summary: string;
   before: Plan;
+  /** The conversation the assistant was working from (AI-7). */
+  conversation?: string;
 }
 export interface Draft {
   /** The saved version the draft started from, or null for a new trip. */
@@ -125,6 +127,18 @@ export interface Conversation {
   source_link?: string;
   added_at: string;
   text: string;
+  /** What has been changed from it, which outlasts saving (AI-7). */
+  changes?: { at: string; summary: string }[];
+}
+/** Something the assistant asked for that waits for the person (AI-3). */
+export interface Held {
+  id: string;
+  at: string;
+  action: string;
+  input: Record<string, unknown>;
+  says: string;
+  request_id?: string;
+  conversation?: string;
 }
 export interface Feedback {
   id: string;
@@ -153,6 +167,8 @@ export interface Trip {
   chosen: string | null;
   conversations: Conversation[];
   feedback: Feedback[];
+  /** Internal: not exported. */
+  requests?: Held[];
 }
 
 export const clone = <T>(value: T): T => structuredClone(value);

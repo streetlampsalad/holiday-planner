@@ -7,6 +7,7 @@ import { compareMapData, mapData } from '../core/mapdata.ts';
 import type { Option, Plan, Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
 import { latest, planOf } from './actions/draft.ts';
+import { stale } from './actions/held.ts';
 
 export const versionId = (trip: Trip, label: string, version: number | 'draft') => `${trip.id}.${label}.${version}`;
 
@@ -81,7 +82,10 @@ export function optionView(trip: Trip, option: Option) {
     plan: view,
     plan_id: versionId(trip, option.label, draft ? 'draft' : current!.number),
     base: draft?.base ?? null,
-    changes: (draft?.changes ?? []).map(({ actor, at, summary }) => ({ actor, at, summary })),
+    changes: (draft?.changes ?? []).map(({ actor, at, summary, conversation }) => ({
+      actor, at, summary,
+      from: trip.conversations.find((c) => c.id === conversation)?.title ?? null,
+    })),
     difference: before
       ? {
           total: difference(view.summary.cost.total, before.cost.total),
@@ -95,9 +99,15 @@ export function optionView(trip: Trip, option: Option) {
 export type OptionView = ReturnType<typeof optionView>;
 
 export function tripView(trip: Trip) {
-  const { options, ...rest } = trip;
+  const { options, requests, ...rest } = trip;
   return {
     ...rest,
+    requests: (requests ?? []).map((held) => ({
+      id: held.id, at: held.at, action: held.action, says: held.says,
+      option: typeof held.input.option === 'string' ? held.input.option : null,
+      reason: typeof held.input.reason === 'string' ? held.input.reason : null,
+      stale: stale(trip, held),
+    })),
     places: trip.places.map(({ photo, ...place }) => ({ ...place, has_photo: Boolean(photo) })),
     conversations: trip.conversations.map(({ text, ...c }) => ({ ...c, length: text.length })),
     options: options.map((o) => optionView(trip, o)),
@@ -111,6 +121,7 @@ export function tripSummary(trip: Trip) {
     name: trip.name,
     archived: trip.archived,
     currency: trip.currency,
+    waiting: trip.requests?.length ?? 0,
     options: trip.options.map((option) => {
       const current = latest(option);
       const summary = summarise(trip, current ?? option.draft!.plan);

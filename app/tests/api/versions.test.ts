@@ -147,7 +147,13 @@ for (const actor of ['user', 'assistant'] as const) {
   test(`ACT-3: the worked script gives version 2 when sent as the ${actor}`, async () => {
     const id = await app.load(europeV1());
     await runScript(id, actor);
-    await app.edit(id, 'draft.save', { kind: 'iteration' }, { actor });
+    const save = await app.edit(id, 'draft.save', { kind: 'iteration' }, { actor });
+    // The assistant's save takes effect once the person confirms it (AI-3).
+    if (actor === 'assistant') {
+      expect((await app.option(id)).versions).toHaveLength(1);
+      await fetch(`${app.url}/api/trips/${id}/requests/${save.held}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: 'confirm' }) });
+    }
+    expect((await app.option(id)).versions).toHaveLength(2);
     const expected = fixture('europe-2026.expected.json').A2;
     const { plan } = await app.option(id);
     expect(plan.summary).toMatchObject({ cost: expected.cost, travel_minutes: expected.travel_minutes, shares: expected.shares });

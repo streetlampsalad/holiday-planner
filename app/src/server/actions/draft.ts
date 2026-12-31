@@ -187,10 +187,10 @@ export const draftActions: Record<string, DraftAction> = {
     if (input.rate_to_trip_currency) item.rate_to_trip_currency = input.rate_to_trip_currency;
     if (item.currency === trip.currency) delete item.rate_to_trip_currency;
     else if (!item.rate_to_trip_currency) fail(`Give the exchange rate from ${item.currency} to ${trip.currency}`);
-    if (input.amount !== undefined) {
-      item.amount = input.amount;
-      setFigure(ctx, item, 'amount', item.amount, input);
-    }
+    if (input.amount !== undefined) item.amount = input.amount;
+    // What the figure comes to also depends on these, so an assistant changing one unconfirms it (AI-4).
+    const reworked = ctx.actor === 'assistant' && (input.per_person !== undefined || input.currency !== undefined || input.rate_to_trip_currency !== undefined);
+    if (input.amount !== undefined || reworked) setFigure(ctx, item, 'amount', item.amount, input);
     setSplit(trip, item, input.split_percent);
     return `Changed the cost ${item.name}`;
   }),
