@@ -178,7 +178,8 @@ export function noteForm(title: string, text: string, run: (text: string) => Pro
   return { title, submit: 'Save', fields: [{ key: 'text', label: 'Note', type: 'textarea', value: text, required: true }], run: (v) => run(v.text as string) };
 }
 
-export function activityForm(plan: PlanView, stop: Stop, activity: Activity, edit: Edit): FormSpec {
+export function activityForm(trip: TripView, plan: PlanView, stop: Stop, activity: Activity, edit: Edit): FormSpec {
+  const priced = (v: Values) => String(v.price).trim() !== '';
   const elsewhere = plan.stops.filter((s) => s.position !== stop.position);
   return {
     title: `Change ${activity.name}`, submit: 'Save',
@@ -186,6 +187,11 @@ export function activityForm(plan: PlanView, stop: Stop, activity: Activity, edi
       { key: 'name', label: 'Activity', value: activity.name, required: true },
       { key: 'note', label: 'Note', type: 'textarea', value: activity.note ?? '' },
       { key: 'link', label: 'Link', value: activity.link ?? '' },
+      { key: 'price', label: 'Price (empty if it is not counted)', type: 'number', value: activity.price?.toString() ?? '' },
+      { key: 'per', label: 'This price is for each person', type: 'checkbox', value: activity.per_person ?? true, when: priced },
+      { key: 'currency', label: 'Currency', value: activity.currency ?? trip.currency, when: priced },
+      { key: 'rate', label: `Exchange rate to ${trip.currency}`, type: 'number', value: activity.rate_to_trip_currency?.toString() ?? '', when: (v) => priced(v) && String(v.currency).toUpperCase() !== trip.currency },
+      { ...splitField(trip, activity.split_percent), when: priced },
       {
         key: 'move', label: 'Move to another stop', type: 'select', value: '',
         options: [{ value: '', label: `Keep it at ${stop.name}` }, ...elsewhere.map((s) => ({ value: String(s.position), label: `${s.position}. ${s.name}, ${nights(s.nights)}` }))],
@@ -193,9 +199,17 @@ export function activityForm(plan: PlanView, stop: Stop, activity: Activity, edi
     ],
     run: async (v, changed) => {
       const at = { stop: stop.position, activity: activity.position };
-      if (['name', 'note', 'link'].some((k) => changed.has(k))) {
-        await edit('activity.update', { ...at, ...only(changed, [['name', 'name', () => v.name], ['note', 'note', () => v.note], ['link', 'link', () => v.link]]) });
-      }
+      const price = priced(v) ? numberOf(v.price, 'Price') : null;
+      const currency = String(v.currency).toUpperCase();
+      const rate = price !== null && currency !== trip.currency ? numberOf(v.rate, 'The exchange rate') : null;
+      const money = price === null
+        ? (changed.has('price') && activity.price !== undefined ? { price: null } : {})
+        : {
+            ...only(changed, [['price', 'price', () => price], ['per', 'per_person', () => v.per], ['currency', 'currency', () => currency], ['split', 'split_percent', () => splitOf(v.split)]]),
+            ...(rate !== null && (changed.has('rate') || changed.has('currency')) ? { rate_to_trip_currency: rate } : {}),
+          };
+      const update = { ...only(changed, [['name', 'name', () => v.name], ['note', 'note', () => v.note], ['link', 'link', () => v.link]]), ...money };
+      if (Object.keys(update).length) await edit('activity.update', { ...at, ...update });
       if (v.move) await edit('activity.move', { ...at, to_stop: Number(v.move) });
     },
   };

@@ -1,14 +1,15 @@
 // Totals, dates and missing values (specs/0002). Plain functions: no database, no screen.
 import { Decimal } from 'decimal.js';
 import { timeSplit, type TimeSplit } from './time.ts';
-import type { Plan, Provenance, Trip } from './types.ts';
+import type { Activity, Plan, Provenance, Trip } from './types.ts';
 
 export type Money = string;
 export interface Summary {
   nights_in_places: number;
   nights_away: number;
   travel_minutes: number;
-  cost: { transport: Money; tickets: Money; stays: Money; daily_spend: Money; cost_items: Money; total: Money };
+  /** activities is left out when no activity has a price (LIST-9). */
+  cost: { transport: Money; tickets: Money; stays: Money; daily_spend: Money; cost_items: Money; activities?: Money; total: Money };
   shares: Money[];
   missing_prices: number;
   missing_durations: number;
@@ -40,6 +41,14 @@ export function splitProblem(split: number[], travellers: number): string | null
 }
 
 type Part = keyof Omit<Summary['cost'], 'total'>;
+
+/** What a priced activity comes to in the trip's currency, or null when it has no price (LIST-9). */
+export function activityCost(trip: Basics, item: Activity): Decimal | null {
+  if (item.price === undefined) return null;
+  let amount = new Decimal(item.price).times(item.per_person === false ? 1 : trip.travellers.length);
+  if (item.currency && item.currency !== trip.currency) amount = amount.times(item.rate_to_trip_currency ?? 1);
+  return cents(amount);
+}
 
 export function summarise(trip: Basics, plan: Plan): Summary {
   const travellers = trip.travellers.length;
@@ -85,10 +94,15 @@ export function summarise(trip: Basics, plan: Plan): Summary {
     if (item.currency !== trip.currency) amount = amount.times(item.rate_to_trip_currency ?? 1);
     add('cost_items', amount, item.split_percent, item.provenance?.amount);
   }
+  for (const item of plan.stops.flatMap((s) => s.activities ?? [])) {
+    const amount = activityCost(trip, item);
+    if (amount) add('activities', amount, item.split_percent, item.provenance?.price);
+  }
 
   const part = (name: Part) => sum(lines.filter((l) => l.part === name).map((l) => l.amount));
   const parts = { transport: part('transport'), tickets: part('tickets'), stays: part('stays'), daily_spend: part('daily_spend'), cost_items: part('cost_items') };
-  const total = sum(Object.values(parts));
+  const activities = lines.some((l) => l.part === 'activities') ? part('activities') : null;
+  const total = sum([...Object.values(parts), ...(activities ? [activities] : [])]);
   const shares = trip.travellers.slice(0, -1).map((_, i) => cents(sum(lines.map((l) => l.amount.times(l.split[i]).dividedBy(100)))));
   shares.push(total.minus(sum(shares)));
 
@@ -102,6 +116,7 @@ export function summarise(trip: Basics, plan: Plan): Summary {
       stays: parts.stays.toFixed(2),
       daily_spend: parts.daily_spend.toFixed(2),
       cost_items: parts.cost_items.toFixed(2),
+      ...(activities ? { activities: activities.toFixed(2) } : {}),
       total: total.toFixed(2),
     },
     shares: shares.map((s) => s.toFixed(2)),

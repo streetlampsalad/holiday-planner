@@ -157,7 +157,7 @@ function DayMeter({ stop }: { stop: Stop }) {
   );
 }
 
-function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
+function Activities({ trip, stop, plan, edit, openForm, run }: Props & { stop: Stop }) {
   const [name, setName] = useState('');
   const list = stop.days?.list ?? [];
   const full = new Set(stop.days?.full_days);
@@ -175,6 +175,10 @@ function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop })
             <li key={a.position} className="hp-activity">
               <span className="hp-activity__name">
                 {a.name}
+                {a.price !== undefined && (
+                  <span className="hp-caption">{ownPrice(a.price, a.currency!, trip.currency)}{a.per_person === false ? '' : ' each'}</span>
+                )}
+                {a.price !== undefined && <Origin figure={a.provenance?.price} onConfirm={edit && run && (() => run(() => edit('activity.update', { ...at, price: a.price })))} />}
                 {tooFull ? <Badge kind="warning">Day {tooFull} is too full</Badge> : null}
                 {!a.fits && <Badge kind="warning" icon="triangle-alert">No longer fits</Badge>}
                 {a.provenance?.days?.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
@@ -184,7 +188,7 @@ function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop })
               {edit && openForm && run ? (
                 <>
                   <span className="hp-activity__actions">
-                    <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(plan, stop, a, edit))} />
+                    <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
                     <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
                   </span>
                   <span className="hp-activity__controls">
@@ -219,6 +223,11 @@ function Activities({ stop, plan, edit, openForm, run }: Props & { stop: Stop })
   );
 }
 
+/** A price as typed. A dollar that is not the trip's says which dollar it is. */
+const ownPrice = (price: number, currency: string, trip: string) => {
+  const text = money(price, currency);
+  return currency !== trip && text.includes('$') ? `${text} ${currency}` : text;
+};
 const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const activityAt = (plan: PlanView, at: { stop: number; activity: number }) => plan.stops[at.stop - 1].days!.list.find((a) => a.position === at.activity)!;
 
