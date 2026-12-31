@@ -103,6 +103,18 @@ const page = read('reference.html') + read('example/reference.js');
 check('DS-8', 'every element is on the reference page', inventory.filter((name) => !page.includes(`data-element="${name}"`)).map((n) => `missing ${n}`),
   `${inventory.length} elements`);
 
+// DS-18
+const styles = [...tokens].filter(([, t]) => t.type === 'typography').map(([name, t]) => [name, resolve(tokens, t.value)]);
+const family = resolve(tokens, tokens.get('font.family.sans').value)[0];
+const type = styles.flatMap(([name, v]) => [
+  ...(v.fontFamily[0] === family ? [] : [`${name} is not set in ${family}`]),
+  ...(v.fontSize.value >= 12 ? [] : [`${name} is smaller than 12px`]),
+  ...(name !== 'text.body' || v.fontSize.value >= 15 ? [] : [`${name} is smaller than 15px`]),
+]);
+const faces = [...read('fonts.css').matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
+type.push(...faces.filter((f) => !f.includes('-opsz-') || !existsSync(root + f)).map((f) => `${f} is not a bundled optical size font`));
+check('DS-18', 'one type family, readable sizes', faces.length ? type : ['fonts.css names no font'], `${styles.length} styles`);
+
 // DS-17
 check('DS-17', 'presentation screens run on Chromium 68', newerThanChromium68(read('story.css')).map((v) => `story.css: ${v}`));
 

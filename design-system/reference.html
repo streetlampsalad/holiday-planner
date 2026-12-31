@@ -29,6 +29,11 @@
 
 <section aria-labelledby="h-example">
   <h2 id="h-example">How a trip could look</h2>
+  <header class="hp-header" data-element="app-header">
+    <a class="hp-header__brand" href="#h-example"><span class="hp-header__mark"><span class="hp-icon hp-icon--small hp-icon--route" aria-hidden="true"></span></span>Holiday Planner</a>
+    <span class="hp-header__separator" aria-hidden="true">/</span>
+    <a class="hp-header__crumb" href="#h-example">Example trip</a>
+  </header>
   <div class="hp-app" data-element="app-layout">
     <div class="hp-app__panel">
       <div class="ref-row">
@@ -124,33 +129,45 @@
       <ul class="hp-activities" data-element="activity-list">
         <li class="hp-activity">
           <span class="hp-activity__name">Theme park <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
+          <span class="hp-activity__actions">
+            <button type="button" class="hp-icon-button" aria-label="Remove Theme park"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
+          <span class="hp-activity__controls">
           <select class="hp-select" aria-label="Day for Theme park"><option>No day</option><option>Day 1</option><option selected>Day 2</option><option>Day 3</option><option>Day 4</option></select>
           <span class="hp-stepper">
             <button type="button" class="hp-icon-button" aria-label="Half a day less for Theme park"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
             <output aria-label="Time needed for Theme park">1 day</output>
             <button type="button" class="hp-icon-button" aria-label="Half a day more for Theme park"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
           </span>
-          <button type="button" class="hp-icon-button" aria-label="Remove Theme park"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
         </li>
         <li class="hp-activity">
           <span class="hp-activity__name">Ball game <span class="hp-badge hp-badge--warning">Day 2 is too full</span></span>
+          <span class="hp-activity__actions">
+            <button type="button" class="hp-icon-button" aria-label="Remove Ball game"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
+          <span class="hp-activity__controls">
           <select class="hp-select" aria-label="Day for Ball game"><option>No day</option><option>Day 1</option><option selected>Day 2</option><option>Day 3</option><option>Day 4</option></select>
           <span class="hp-stepper">
             <button type="button" class="hp-icon-button" aria-label="Half a day less for Ball game"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
             <output aria-label="Time needed for Ball game">0.5 days</output>
             <button type="button" class="hp-icon-button" aria-label="Half a day more for Ball game"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
           </span>
-          <button type="button" class="hp-icon-button" aria-label="Remove Ball game"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
         </li>
         <li class="hp-activity">
           <span class="hp-activity__name">Old town walk</span>
+          <span class="hp-activity__actions">
+            <button type="button" class="hp-icon-button" aria-label="Remove Old town walk"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
+          <span class="hp-activity__controls">
           <select class="hp-select" aria-label="Day for Old town walk"><option selected>No day</option><option>Day 1</option><option>Day 2</option><option>Day 3</option><option>Day 4</option></select>
           <span class="hp-stepper">
             <button type="button" class="hp-icon-button" aria-label="Half a day less for Old town walk"><span class="hp-icon hp-icon--small hp-icon--minus" aria-hidden="true"></span></button>
             <output aria-label="Time needed for Old town walk">1 day</output>
             <button type="button" class="hp-icon-button" aria-label="Half a day more for Old town walk"><span class="hp-icon hp-icon--small hp-icon--plus" aria-hidden="true"></span></button>
           </span>
-          <button type="button" class="hp-icon-button" aria-label="Remove Old town walk"><span class="hp-icon hp-icon--small hp-icon--trash-2" aria-hidden="true"></span></button>
+          </span>
         </li>
       </ul>
       <div class="hp-activity-add"><input class="hp-input" aria-label="New activity" placeholder="Add something to do"><button type="button" class="hp-button">Add</button></div>
@@ -181,7 +198,18 @@
   <h2 id="h-more">Versions, messages and dialogs</h2>
   <div class="ref-two">
     <div class="hp-card" data-element="card">
-      <h3>History</h3>
+      <div class="ref-row">
+        <h3>History</h3>
+        <div class="hp-menu" data-element="menu">
+          <button type="button" class="hp-icon-button" aria-label="More about this trip" aria-expanded="false"><span class="hp-icon hp-icon--ellipsis" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="ref-row">
+        <div class="hp-menu__list ref-menu">
+          <button type="button" class="hp-button hp-button--quiet">Archive</button>
+          <button type="button" class="hp-button hp-button--quiet hp-button--danger">Delete</button>
+        </div>
+      </div>
       <ul class="hp-versions" data-element="version-list">
         <li aria-current="true"><span class="hp-versions__title">Iteration 3 <span class="hp-badge hp-badge--option">Option A</span></span><span class="hp-muted">Swapped Florence and Cinque Terre to save travel time.</span></li>
         <li><span class="hp-versions__title">Iteration 3 <span class="hp-badge hp-badge--option">Option B</span></span><span class="hp-muted">One more night in Athens.</span></li>

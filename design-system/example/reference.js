@@ -35,25 +35,29 @@
   const swatch = (mode) => `<svg class="hp-swatch hp-mode--${mode}" viewBox="0 0 32 16" aria-hidden="true"><path class="hp-line" d="M2 8H30"/></svg>`;
   const $ = (id) => document.getElementById(id);
 
-  // Panel: stops and the legs between them.
-  $('view').innerHTML = LEGS.map((leg) => {
+  // Panel: stops and the legs between them, on one line.
+  const rail = (mode) => `<span class="hp-leg__rail hp-mode--${mode}" aria-hidden="true"><svg><line class="hp-line" x1="50%" y1="0" x2="50%" y2="100%"/></svg></span>`;
+  $('view').innerHTML = `<ol class="hp-route" data-element="route">${LEGS.map((leg) => {
     const i = STOPS.findIndex((s) => s.id === leg.to);
     const stop = STOPS[i];
     return `
-      <div class="hp-leg hp-mode--${leg.mode}" data-element="leg-row">
-        <span class="hp-leg__mode">${swatch(leg.mode)}${icon(MODES[leg.mode].icon)}${MODES[leg.mode].name}</span>
-        <span class="hp-leg__meta">${leg.time} · ${leg.price}</span>
-      </div>
-      <div class="hp-stop" data-element="stop-row"${i === 1 ? ' aria-current="true"' : ''}>
-        <span class="hp-pin">${i + 1}</span>
-        <span class="hp-stop__name">${stop.name}</span>
-        <span class="hp-stepper" data-element="nights-stepper">
-          <button type="button" class="hp-icon-button" data-step="-1" aria-label="One night less in ${stop.name}">${icon('minus', true)}</button>
-          <output aria-label="Nights in ${stop.name}">${nightsText(stop.nights)}</output>
-          <button type="button" class="hp-icon-button" data-step="1" aria-label="One night more in ${stop.name}">${icon('plus', true)}</button>
-        </span>
-      </div>`;
-  }).join('');
+      <li>
+        <div class="hp-leg" data-element="leg-row">
+          ${rail(leg.mode)}
+          <span class="hp-leg__mode hp-mode--${leg.mode}">${icon(MODES[leg.mode].icon, true)}${MODES[leg.mode].name}</span>
+          <span class="hp-leg__meta">${leg.time} · ${leg.price}</span>
+        </div>
+        <div class="hp-stop" data-element="stop-row"${i === 1 ? ' aria-current="true"' : ''}>
+          <span class="hp-stop__marker"><span class="hp-pin">${i + 1}</span></span>
+          <span class="hp-stop__name">${stop.name}</span>
+          <span class="hp-stepper" data-element="nights-stepper">
+            <button type="button" class="hp-icon-button" data-step="-1" aria-label="One night less in ${stop.name}">${icon('minus', true)}</button>
+            <output aria-label="Nights in ${stop.name}">${nightsText(stop.nights)}</output>
+            <button type="button" class="hp-icon-button" data-step="1" aria-label="One night more in ${stop.name}">${icon('plus', true)}</button>
+          </span>
+        </div>
+      </li>`;
+  }).join('')}</ol>`;
 
   $('view').addEventListener('click', (event) => {
     const button = event.target.closest('[data-step]');
