@@ -2,7 +2,7 @@
 
 Status: Approved
 
-Not built yet: SHOW-12, SHOW-14, SHOW-15, SHOW-16
+Not built yet: SHOW-12, SHOW-14, SHOW-15, SHOW-17, SHOW-18
 
 ## Goal
 
@@ -191,7 +191,8 @@ sharing on (SHOW-7).
 ### SHOW-14 Cast test first [Proposed]
 
 This is the first thing built for presenting on a TV. Nothing else about casting is built until it has
-worked on the owner's TV, through the Nvidia Shield plugged into it, apart from the 4K test (SHOW-16). One Docker command on the home computer casts a test page, served by that
+worked on the owner's TV, through the Nvidia Shield plugged into it. It has now: the 4K test (SHOW-16)
+played on the Shield, so the rest of casting can be built. One Docker command on the home computer casts a test page, served by that
 computer over the home network, to the TV. The page shows a changing clock, the screen size and the
 browser engine, and the command reports what happened. It uses a free third-party receiver first, so
 nothing is paid. The app's own receiver is tried the same way once the owner has decided to register
@@ -236,6 +237,44 @@ presentation is cast as a page, at up to 1080p.
 - **Accept:** against a stand-in device that refuses the 4K video, it plays the 1920×1080 copy and says
   so.
 - **Accept (person):** the owner runs it against the Shield, walks up to the TV and sees the stripes.
+
+**Found** (31 December 2026): on the Shield both sets of stripes showed and the grey box was flat, so
+video reaches the TV at full 4K. From the couch, text 40 pixels high on the 4K picture could just be
+read, and smaller text could not.
+
+### SHOW-17 Test moving between 4K screens [Proposed]
+
+Before the 4K presentation is built, one Docker command casts a few still 4K screens, and the owner
+moves between them from the phone, two ways: with the built-in media receiver, and in a page of the
+app's own on the free receiver, playing the same videos. The command prints the phone's link with a
+QR code, and how long each move took. The screens show text of 60 pixels and more, so the owner can
+check SHOW-18 from the couch. The 4K presentation is built on a way that keeps the stripes, moves
+without a wait that the owner minds, and leaves no player's controls on screen. What the test found is
+written into this spec first.
+
+- **Accept:** against a stand-in device, "Next" on the phone's page brings up the second screen in
+  both ways, and the command says how long each took.
+- **Accept (person):** the owner moves between the screens both ways from their phone, and says
+  which looks and feels right.
+
+### SHOW-18 Read from the couch [Decided]
+
+No text on a presentation screen, map labels and photo credits included, is smaller than 1/36 of the
+screen's height: 60 pixels on a 3840×2160 picture, 30 on 1920×1080, 20 on 1280×720. Body text and
+headings are larger. A screen holds fewer words rather than smaller ones: a list too long for it
+shows what fits and says how many more there are.
+
+- **Accept:** at 1920×1080 and 1280×720, every text on every screen of both fixture trips is at least
+  that high, and SHOW-6 still holds.
+- **Accept (person):** the owner reads every screen from the couch.
+
+## The 4K presentation (plan)
+
+This is the plan for after SHOW-17, not yet a requirement. The computer draws each screen of the saved
+version at 3840×2160 when presenting starts and makes it a short still video. The TV shows them in
+whichever way the test picks, and the phone stays the remote, with the same reactions. The route shows
+as a step for each leg. "Cast to TV" lists the screens by name (SHOW-12). Casting the TV page at up to
+1080p remains if a 4K video will not play.
 
 ## Screens
 
