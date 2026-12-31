@@ -124,6 +124,18 @@ test('WHEN-4: the sample answer gives its crowd levels, with the region and the 
   expect(months[0].crowds_from).toEqual({ region: 'Notio Aigaio', year: 2025 });
 });
 
+test('WHEN-4: two places in one region are both filled in, and the region is asked for once', async () => {
+  const id = await europe();
+  for (const place of ['rhodes', 'athens']) await app.act('place.update', { trip: id, place, statistical_region: 'EL42' });
+  for (const place of ['rhodes', 'athens']) await app.act('conditions.clear_month', { trip: id, place, month: 6 });
+  answer = () => ok(fixture('eurostat-sample.json'));
+  asked = [];
+  await app.act('conditions.get_crowds', { trip: id, places: ['rhodes', 'athens'] });
+  expect(asked).toHaveLength(1);
+  const { conditions } = await app.trip(id);
+  for (const place of ['rhodes', 'athens']) expect(conditions.find((c: any) => c.id === `${place}:6`).crowds, place).toBe(fixture('eurostat-sample.expected.json')[5]);
+});
+
 test('WHEN-5: an entry starting the day a stop is left counts for it, and entries survive export and import', async () => {
   const id = await europe();
   await app.act('conditions.add_date', { trip: id, place: 'krakow', kind: 'busy', name: 'Leaving day fair', from: '2027-05-18' });

@@ -97,17 +97,21 @@ const crowdLookup = lookup(
     const got: { place: string; region: string; year: number; levels: CrowdLevel[] }[] = [];
     const left: string[] = [];
     let problem = '';
+    // Places in one region share its answer, so it is asked for once.
+    const regions = new Map<string, Awaited<ReturnType<typeof regionNights>>>();
     for (const place of wanted.filter((p) => p.statistical_region)) {
       const code = place.statistical_region!;
       try {
         if (problem) throw new Error(problem);
-        got.push({ place: place.id, region: regionName(code), ...(got.find((g) => g.region === regionName(code)) ?? await regionNights(net, code)) });
+        const found = regions.get(code) ?? await regionNights(net, code);
+        regions.set(code, found);
+        got.push({ place: place.id, region: regionName(code), ...found });
       } catch (error) {
         problem = (error as Error).message;
         left.push(place.name);
       }
     }
-    return { got: got.map(({ place, region, year, levels }) => ({ place, region, year, levels })), left, problem, no_region: wanted.filter((p) => !p.statistical_region).map((p) => p.name) };
+    return { got, left, problem, no_region: wanted.filter((p) => !p.statistical_region).map((p) => p.name) };
   },
   (ctx, trip, _input, { got, left, problem, no_region }) => {
     const done: string[] = [];
