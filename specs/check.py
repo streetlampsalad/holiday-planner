@@ -41,7 +41,7 @@ def check_documents():
                 seen[rid] = path.name
                 check("**Accept" in block, f"{rid} has no Accept line")
     for path, text in texts.items():
-        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN)-\d+\b", text):
+        for rid in re.findall(r"\b(?:PLAT|DATA|PLAN|VER|MAP|ACT|AI|LIST|SHOW|UX|WHEN|TIME)-\d+\b", text):
             check(rid in seen, f"{path.name}: refers to unknown requirement {rid}")
         check(not re.search(r"#[0-9a-fA-F]{6}\b|\b(?:rgb|hsl)a?\(", text),
               f"{path.name}: colour values belong in the design system")
@@ -169,6 +169,32 @@ def check_fixtures():
                           f"{name} {key}: {field} is {actual.get(field)}, expected {value}")
         check(sorted(keys) == sorted(expected), f"{name}: expected file does not match versions")
     return trips
+
+
+def time_split(version, leave=None, home=None):
+    """Travelling, awake in places and asleep (0015)."""
+    travel = sum(leg["duration_minutes"] or 0 for leg in version["legs"])
+    nights = sum(s["nights"] for s in version["stops"])
+    away = nights + sum(leg["transit_nights"] for leg in version["legs"])
+    whole = away * 1440
+    if leave and home:
+        minutes = [int(t[:2]) * 60 + int(t[3:]) for t in (leave, home)]
+        whole += minutes[1] - minutes[0]
+    asleep = nights * 480
+    awake = whole - travel - asleep
+    share = (D(100 * travel) / (travel + awake)).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    unsaid = sum("extra_minutes" not in leg and any(s["mode"] == "flight" for s in leg["segments"])
+                 for leg in version["legs"])
+    return {"trip_minutes": whole, "travel_minutes": travel, "awake_minutes": awake, "asleep_minutes": asleep,
+            "travel_share_percent": int(share), "flights_without_extra": unsaid}
+
+
+def check_time(europe):
+    v1, v2 = europe["options"][0]["versions"]
+    expected = json.loads((FIXTURES / "europe-2026.time.expected.json").read_text(encoding="utf-8"))
+    actual = {"A1": time_split(v1), "A2": time_split(v2), "A2 with times": time_split(v2, "11:00", "18:00")}
+    check(actual == expected, f"time expected file: got {json.dumps(actual)}")
+    check(actual["A2"]["awake_minutes"] - actual["A1"]["awake_minutes"] == 250, "TIME-6 example")
 
 
 def check_actions(europe):
@@ -541,6 +567,7 @@ trips = check_fixtures()
 europe = trips["europe-2026"]
 check_examples(europe)
 check_actions(europe)
+check_time(europe)
 check_share_page()
 check_activities(trips["us-canada"], europe)
 check_activity_prices(trips["us-canada"], europe)

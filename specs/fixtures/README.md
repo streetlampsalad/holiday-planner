@@ -8,6 +8,7 @@ Test trips and the results the app must produce from them. They are part of the 
 | `us-canada.json` | An early idea with no prices and almost no durations |
 | `*.expected.json` | Results for each version, keyed by option label and version number |
 | `europe-2026.story.expected.json` | The screens of a presentation of Europe version 2, with costs on and no photos or feedback |
+| `europe-2026.time.expected.json` | How each Europe version's time divides into travelling, awake in places and asleep, and version 2 with home times |
 | `europe-2026.actions.json` | The actions that turn Europe version 1 into version 2 |
 | `us-canada.activities.json` | Steps that add activities to the US and Canada trip, then change nights, stops and options. The activities are made up |
 | `us-canada.activities.expected.json` | What each stop's list and day count must be after each step |
