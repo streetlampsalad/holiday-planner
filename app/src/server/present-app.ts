@@ -88,7 +88,7 @@ export function createPresentingApp(store: Store, { announce, shows }: Hooks) {
         if (url.pathname === '/api/show') return send(res, 200, shows.state);
         if (url.pathname === '/api/show/events') return shows.watch(req, res);
         if (first === 'api' && second === 'versions' && third && fourth === 'story' && !rest.length) return serveStory(res, store, third, url);
-        if (first === 'api' && second === 'photos' && third && fourth && !rest.length) return servePhoto(res, store, third, fourth);
+        if (first === 'api' && second === 'photos' && third && fourth && !rest.length) return servePhoto(res, store, third, fourth, url);
         throw new ActionError(ONLY, 403);
       } catch (error) {
         if (error instanceof ActionError) return send(res, error.status, { error: error.message });

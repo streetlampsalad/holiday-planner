@@ -1,6 +1,6 @@
 // Which picture is found for a name (specs/0014, PIC-3), with answers recorded from Wikimedia.
 import { expect, test } from 'vitest';
-import { choose } from '../../src/server/photos/match.ts';
+import { choose, choosePicture } from '../../src/server/photos/match.ts';
 import { wikimedia } from '../../src/server/photos/wikimedia.ts';
 import { fixture } from '../fixtures.ts';
 
@@ -32,4 +32,18 @@ test('PIC-3: a name typed without its special letters still finds its article', 
   for (const [name, title, lat, lon] of [['Kauai', 'Kauaʻi', 22.05, -159.5], ['Krakow', 'Kraków', 50.06, 19.94], ['Oahu', 'Oʻahu', 21.47, -157.98]] as const) {
     expect(choose({ name, activity: false, place: { name, lat, lon } }, [{ title, index: 1, lat, lon }])?.title).toBe(title);
   }
+});
+
+test('PIC-8: of pictures that fit equally well one that fills a 4K screen is taken, and a better match still wins', () => {
+  const file = (name: string, width: number, height: number) => ({ file: `${name}.jpg`, mime: 'image/jpeg', width, height });
+  const small = (name: string) => file(name, 1600, 1000);
+  const pick = (...files: ReturnType<typeof file>[]) => choosePicture('Dallas', 'skyline', files)?.file;
+  const sharp = file('Dallas sharp', 3840, 2160);
+  expect(pick(small('Dallas one'), sharp)).toBe('Dallas sharp.jpg');
+  expect(pick(small('Dallas one'), small('Dallas two'), sharp)).toBe('Dallas sharp.jpg');
+  // Wide enough but not high enough is no better.
+  expect(pick(small('Dallas one'), file('Dallas wide', 3840, 2000))).toBe('Dallas one.jpg');
+  // A name that fits better wins, wherever it is, and so does one well ahead in the search.
+  expect(pick(sharp, small('Dallas skyline'))).toBe('Dallas skyline.jpg');
+  expect(pick(small('Dallas one'), small('Dallas two'), small('Dallas three'), sharp)).toBe('Dallas one.jpg');
 });
