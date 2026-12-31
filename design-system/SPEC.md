@@ -61,7 +61,7 @@ One family, **Inter**, bundled with its optical size axis. The browser picks the
 suit the size, so headings are tighter and sharper and small text stays open, without a second
 family to load or to keep consistent.
 
-Jack chose this on 31 December 2026, mainly for its clear numbers, after comparing it with other
+The owner chose this on 31 December 2026, mainly for its clear numbers, after comparing it with other
 families (Figtree and Geist among them) and with serif headings.
 
 | Style | Size and weight | Used for |
