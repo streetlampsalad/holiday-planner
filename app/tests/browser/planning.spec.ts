@@ -120,6 +120,8 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await saved('leg.update');
   await press(page, 'Remove Train, 3 h, $130 each');
   await saved('transport.remove');
+  // A dialog opened before the plan shows this would rightly be refused as out of date (VER-8).
+  await expect(leg.getByText('No transport chosen')).toBeVisible();
 
   await press(page, 'Set when you leave home');
   await fill(page, 'Leave home at', '11:00');

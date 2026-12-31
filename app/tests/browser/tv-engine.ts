@@ -19,15 +19,8 @@ export async function openTv() {
     });
     child.on('exit', () => fail(new Error(`Chromium 68 stopped: ${said.slice(-500)}`)));
   });
-  // It answers a moment before its first page exists, so ask until the page is listed.
-  type Target = { type: string; webSocketDebuggerUrl: string };
-  let page: Target | undefined;
-  for (const until = Date.now() + 10_000; !page && Date.now() < until;) {
-    page = ((await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as Target[]).find((p) => p.type === 'page');
-    if (!page) await new Promise((done) => setTimeout(done, 50));
-  }
-  if (!page) throw new Error('Chromium 68 opened no page');
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  const pages = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
+  const socket = new WebSocket(pages.find((p) => p.type === 'page')!.webSocketDebuggerUrl);
   await new Promise((done) => socket.addEventListener('open', done));
 
   /** What the page said went wrong. */
