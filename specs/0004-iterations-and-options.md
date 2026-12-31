@@ -67,6 +67,7 @@ the difference from the first column:
 3. Travel time.
 4. Total cost and each traveller's share, marked incomplete if so.
 5. Nights away.
+6. Departure date, with what is for and against it ([WHEN-14](0011-when-to-go.md)).
 
 Every column is converted at the same exchange rates ([FX-5](0013-currencies.md)). Places and legs
 that differ are highlighted. The app does not pick a winner.
