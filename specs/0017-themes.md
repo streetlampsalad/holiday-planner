@@ -37,6 +37,9 @@ Two looks draw a highlight ([SHOW-21](0009-presenting.md)) their own way. In Mov
 stand on the darkening at the foot of the photo, with no card. In Postcards the photo is a postcard
 that covers at least 70% of the screen.
 
+In every look the cover also shows photos of the trip, where it has any: up to three, its places'
+first and then its highlights'.
+
 Boarding pass shows a city's airport code beside its name where the app knows it, from a short list
 kept with the app. No code is made up, and nothing is looked up.
 
@@ -44,6 +47,8 @@ kept with the app. No code is made up, and nothing is looked up.
   the same places, activities and figures.
 - **Accept:** at 1920×1080, 1280×720 and 844×390, every screen of both fixture trips in every look has
   no scrolling and no clipped text, and [SHOW-18](0009-presenting.md) holds.
+- **Accept:** in each look, the cover of a trip with photos shows up to three of them, and of a trip
+  without photos shows none.
 - **Accept:** in Boarding pass, Los Angeles shows `LAX` and a made-up place shows no code.
 - **Accept (person):** the owner finds each look has a personality of its own on their TV.
 
