@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: LOOK-1, LOOK-2, LOOK-3, LOOK-4, LOOK-5
-
 ## Goal
 
 A presentation has a personality that suits the trip. The owner found the first one clean but sterile,
