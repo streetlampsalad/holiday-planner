@@ -88,3 +88,30 @@ The token is stored only as a GitHub Actions repository secret. It is never writ
 repository, a pull request or a chat.
 
 - **Accept (person):** the owner adds it in the repository's settings.
+
+### CI-8 Coverage and lint warnings
+
+Proposed, not built yet. The `app` check fails when the tests run fewer than 80% of the lines in
+`app/src`, counting unit, API and browser tests together, and on any lint warning. No folder of
+`app/src` is left out of the count.
+
+- **Accept:** `docker compose run --rm verify` prints the percentage on its own result line, which
+  is `FAIL` below 80, and `lint` is `FAIL` on a warning.
+
+### CI-9 Code is scanned
+
+GitHub's CodeQL default setup scans `main` and every pull request. It is turned on in the
+repository's settings, so there is no workflow file for it.
+
+- **Accept (person):** a pull request shows CodeQL results.
+
+### CI-10 `main` is protected
+
+A repository ruleset lets `main` change only through a pull request, with no approval needed. It
+requires the checks `CI`, `Can Claude review?` and `Claude review`, blocks a pull request that adds
+a CodeQL error or a security alert rated high or above, blocks force pushes and deletion, and has no
+bypass. It does not use GitHub's code quality or code coverage rules, which need a repository owned
+by an organization; CI-8 holds that bar instead. Renaming a CI job means updating the ruleset.
+
+- **Accept:** `gh api repos/streetlampsalad/holiday-planner/rules/branches/main` lists these rules
+  and no `code_quality` or `code_coverage` rule.
