@@ -12,7 +12,7 @@ async function start(page: Page, app: TestApp, id: string) {
   await page.getByRole('button', { name: 'Start presenting' }).click();
   await expect(screen(page, 'cover')).toBeVisible();
 }
-const screen = (page: Page, name: string) => page.locator(`.hp-story [data-screen="${name}"]`);
+const screen = (page: Page, name: string) => page.locator(`.hp-story:not(.is-before) [data-screen="${name}"]`);
 const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
 const next = (page: Page) => page.keyboard.press('ArrowRight');
 /** Waits for a movement to end, so that the next press moves on (SHOW-19). */
@@ -100,11 +100,11 @@ const overflowing = (page: Page) => page.evaluate(() => {
   const problems: string[] = [];
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth) problems.push('the page scrolls sideways');
-  for (const box of document.querySelectorAll('.hp-story, .hp-story__screen, .hp-story__words')) {
+  for (const box of document.querySelectorAll('.hp-story:not(.is-before), .hp-story:not(.is-before) .hp-story__screen, .hp-story:not(.is-before) .hp-story__words')) {
     if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) problems.push(`${box.className} does not fit`);
   }
   const stage = document.querySelector('.present__stage')!.getBoundingClientRect();
-  for (const text of document.querySelectorAll('.hp-story h1, .hp-story p, .hp-story li, .hp-story th, .hp-story td, .hp-story strong')) {
+  for (const text of document.querySelectorAll('.hp-story:not(.is-before) h1, .hp-story:not(.is-before) p, .hp-story:not(.is-before) li, .hp-story:not(.is-before) th, .hp-story:not(.is-before) td, .hp-story:not(.is-before) strong')) {
     const r = text.getBoundingClientRect();
     if (r.width && (r.right > stage.right + 1 || r.bottom > stage.bottom + 1 || r.left < stage.left - 1)) problems.push(`cut off: ${text.textContent}`);
   }
@@ -128,7 +128,7 @@ for (const file of ['europe-2026.json', 'us-canada.json']) {
     for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390]]) {
       await page.setViewportSize({ width, height });
       for (let i = 0; i < 40; i += 1) {
-        const name = await page.locator('.hp-story__screen').getAttribute('data-screen');
+        const name = await page.locator('.hp-story:not(.is-before) .hp-story__screen').getAttribute('data-screen');
         expect(await overflowing(page), `${width}x${height}, screen ${i + 1} (${name})`).toEqual([]);
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${file}-${width}-${String(i).padStart(2, '0')}.png` });
         if (name === 'wrap_up') break;
@@ -143,7 +143,7 @@ for (const file of ['europe-2026.json', 'us-canada.json']) {
 const tooSmall = (page: Page) => page.evaluate(() => {
   const least = window.innerHeight / 36 - 0.5;
   const found: string[] = [];
-  const texts = document.createTreeWalker(document.querySelector('.hp-story')!, NodeFilter.SHOW_TEXT);
+  const texts = document.createTreeWalker(document.querySelector('.hp-story:not(.is-before)')!, NodeFilter.SHOW_TEXT);
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     if (!node.textContent!.trim()) continue;
     const holder = node.parentElement as Element;
@@ -170,7 +170,7 @@ for (const file of ['europe-2026.json', 'us-canada.json']) {
     for (const [width, height] of [[1920, 1080], [1280, 720]]) {
       await page.setViewportSize({ width, height });
       for (let i = 0; i < 40; i += 1) {
-        const name = await page.locator('.hp-story__screen').getAttribute('data-screen');
+        const name = await page.locator('.hp-story:not(.is-before) .hp-story__screen').getAttribute('data-screen');
         expect(await tooSmall(page), `${width}x${height}, screen ${i + 1} (${name})`).toEqual([]);
         if (name === 'wrap_up') break;
         await next(page);
@@ -229,7 +229,7 @@ test('SHOW-8: a reaction given while presenting is kept with who, which version 
   await page.goto(`${app.url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
-  const heading = page.locator('.hp-story h1');
+  const heading = page.locator('.hp-story:not(.is-before) h1');
   await expect(heading).toHaveText('Europe 2026');
   await expect(page.getByRole('button', { name: 'React', exact: true })).toBeHidden();
   for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await page.keyboard.press('ArrowRight');
@@ -259,8 +259,8 @@ test('SHOW-2: the wrap-up shows the feedback so far and takes an idea about the 
   await page.goto(`${app.url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
-  await expect(page.locator('.hp-story h1')).toBeVisible();
-  const wrapUp = page.locator('.hp-story [data-screen="wrap_up"]');
+  await expect(page.locator('.hp-story:not(.is-before) h1')).toBeVisible();
+  const wrapUp = page.locator('.hp-story:not(.is-before) [data-screen="wrap_up"]');
   for (let i = 0; i < 20 && !(await wrapUp.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
   await expect(wrapUp).toContainText('Traveller A on Salzburg: Love it');
 
@@ -293,7 +293,7 @@ test.describe('with home network sharing on', () => {
     phone.on('pageerror', (e) => errors.push(e.message));
     await phone.goto(link.replace('192.168.1.9', '127.0.0.1'));
     await phone.getByRole('button', { name: 'Present on this screen' }).click();
-    const heading = phone.locator('.hp-story h1');
+    const heading = phone.locator('.hp-story:not(.is-before) h1');
     await expect(heading).toHaveText('Europe 2026');
     for (let i = 0; i < 20 && (await heading.textContent()) !== 'Salzburg'; i += 1) await next(phone);
     await phone.getByRole('button', { name: 'React', exact: true }).click();

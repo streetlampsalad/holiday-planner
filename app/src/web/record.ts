@@ -71,8 +71,8 @@ async function start() {
     outline,
     reducedMotion: false,
     held: true,
-    // The widest copy kept, for a 4K picture (SHOW-15).
-    photoUrl: (place, activity) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}?w=3840${activity ? `&activity=${encodeURIComponent(activity)}` : ''}`,
+    // The page is drawn at two pixels for one, so this asks for the copy a 4K picture needs (SHOW-15).
+    photoUrl: (place, activity, width) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}?w=${width}${activity ? `&activity=${encodeURIComponent(activity)}` : ''}`,
   }));
 }
 

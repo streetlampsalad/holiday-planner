@@ -43,9 +43,14 @@ test('SHOW-20, SHOW-21: a step of each kind of screen is a 4K video, at most 2 s
     for (const [screen, step] of [[0, 0], [1, 1], [salzburg, 1], [salzburg, 2], [salzburg + 1, 0]]) {
       const name = `screen ${screen}, step ${step}`;
       const video = join(dir, `${screen}-${step}.mp4`);
-      writeFileSync(video, await recorder.record({ url, stamp: 'one', screen, step }));
+      const made = await recorder.record({ url, stamp: 'one', screen, step });
+      writeFileSync(video, made.video);
       const { streams, format } = probe(video);
       expect(streams[0], name).toEqual({ codec_name: 'h264', width: 3840, height: 2160, pix_fmt: 'yuv420p' });
+      const small = join(dir, `${screen}-${step}.hd.mp4`);
+      writeFileSync(small, made.hd!);
+      expect(probe(small).streams[0], name).toEqual({ codec_name: 'h264', width: 1920, height: 1080, pix_fmt: 'yuv420p' });
+      expect(probe(small).format.duration, name).toBe(format.duration);
       expect(Number(format.duration), name).toBeGreaterThan(0.3);
       expect(Number(format.duration), name).toBeLessThanOrEqual(2.1);
 

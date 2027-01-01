@@ -6,6 +6,7 @@ import { legsOf, moved, MOVING_MS, screenTitle, type At } from '../../present/st
 import type { ShowState } from '../../server/show.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
+import { phoneLink, QrCode, type Sharing } from './OtherDevice.tsx';
 import { storyQuery, type Choice } from './Presenting.tsx';
 import { ReactPanel } from './ReactPanel.tsx';
 import { subjectsOf } from './subjects.ts';
@@ -20,12 +21,19 @@ async function tell(show: object | null) {
   return (await res.json()) as ShowState;
 }
 
-export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback: Feedback[]; onLeave(): void }) {
+export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice; feedback: Feedback[]; onLeave(): void; handoff?: boolean }) {
+  /** The link a phone scans to take over, on the computer only (SHOW-23). */
+  const [link, setLink] = useState('');
+  useEffect(() => {
+    // Without it the computer is still the remote, so a failure here is not worth a message.
+    if (handoff) get<Sharing>('/api/present').then((sharing) => setLink(phoneLink(sharing, choice) ?? ''), () => {});
+  }, [handoff, choice]);
   const [story, setStory] = useState<Story | null>(null);
   const [at, setAt] = useState<At | null>(null);
   const [error, setError] = useState('');
   /** The TV is drawing the page, for want of a 4K video of this step (SHOW-20). */
   const [live, setLive] = useState(false);
+  const [ready, setReady] = useState<ShowState['ready']>();
   const [traveller, setTraveller] = useState('');
   const [history, setHistory] = useState(feedback);
   const timer = useRef<number | undefined>(undefined);
@@ -46,6 +54,7 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
     tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then((state) => {
       setError('');
       setLive(Boolean(state.live));
+      setReady(state.ready);
     }, (e: Error) => setError(e.message));
   };
 
@@ -66,6 +75,7 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
           if (!isShowing(next, choice)) return;
           setAt({ screen: next.show!.screen, step: next.show!.step });
           setLive(Boolean(next.live));
+          setReady(next.ready);
         };
       })
       .catch((e: Error) => setError(e.message));
@@ -128,11 +138,19 @@ export function Remote({ choice, feedback, onLeave }: { choice: Choice; feedback
         <button type="button" className="hp-button hp-button--compact" onClick={stop}>Stop</button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {link && (
+        <details className="remote__phone" open>
+          <summary>Use your phone as the remote</summary>
+          <p>Scan this with your phone's camera, on the same Wi-Fi.</p>
+          <QrCode link={link} label="QR code for your phone" />
+          <p className="hp-caption"><a className="present__link" href={link} data-testid="phone-link">{link}</a></p>
+        </details>
+      )}
       {story && at && screen && (
         <>
           <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
           <p className="hp-muted">Screen {at.screen + 1} of {story.screens.length}</p>
-          {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.</p>}
+          {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.{ready && ` ${ready.made} of ${ready.of} videos are ready.`}</p>}
           {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={play}>Play the route</button></div>}
           <div className="remote__buttons">
             <button type="button" className="hp-button" disabled={!moved(story, at, -1)} onClick={() => press(-1)}>Back</button>

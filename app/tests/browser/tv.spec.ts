@@ -214,7 +214,57 @@ test.describe('with 4K videos', () => {
       await press();
       await expect.poll(src).not.toBe(first);
       await expect.poll(ended).toBe(true);
+      // The page under the video is the same step, drawn without movement.
+      expect(await tv.evaluate<number>(`document.querySelectorAll('.hp-story').length`)).toBe(1);
+      expect(await tv.evaluate<boolean>(`document.querySelector('.hp-story').classList.contains('is-moving')`)).toBe(false);
       expect(tv.errors).toEqual([]);
+    } finally {
+      await tv.close();
+    }
+  });
+});
+
+test.describe('with a TV that cannot play the 4K videos', () => {
+  const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
+  /** Stands in for the recorder: a 4K video that is no video at all, and a smaller one that plays. */
+  const recorder = createServer((_req, res) => {
+    res.writeHead(200, { 'x-hd-length': clip.length });
+    res.end(Buffer.concat([Buffer.from('not a video'), clip]));
+  });
+  test.beforeAll(async () => {
+    await new Promise<void>((done) => recorder.listen(8197, '127.0.0.1', done));
+  });
+  test.afterAll(() => {
+    recorder.closeAllConnections();
+    recorder.close();
+  });
+  test.use({ recorder: 'http://127.0.0.1:8197' });
+
+  test('SHOW-20: it plays the 1080p copy, then and for the steps after', async ({ page, app, context }) => {
+    const id = await app.load('europe-2026.json');
+    const { link, tv: address } = await addresses(page, app, id);
+    const tv = await openTv();
+    try {
+      await tv.open(address);
+      const phone = await context.newPage();
+      await phone.goto(link);
+      await phone.getByRole('button', { name: 'Show on the TV' }).click();
+      const up = () => tv.evaluate<string>(`(document.querySelector('video.is-up') || { getAttribute: function () { return ''; } }).getAttribute('src')`);
+      const fetched = (ending: string) => tv.evaluate<boolean>(`!!document.querySelector('video[src$="${ending}"]:not(.is-up)')`);
+      const press = async () => {
+        await phone.getByRole('button', { name: 'Next' }).click();
+        await page.waitForTimeout(MOVING_MS);
+      };
+      // The step after is fetched ahead once its video is made. Its 4K one will not play.
+      await expect.poll(() => fetched('.mp4'), { timeout: 20_000 }).toBe(true);
+      await press();
+      await expect.poll(up).toContain('.hd.mp4');
+      const first = await up();
+      // From then on the smaller copy is what is fetched.
+      await expect.poll(() => fetched('.hd.mp4')).toBe(true);
+      await press();
+      await expect.poll(up).not.toBe(first);
+      expect(await up()).toContain('.hd.mp4');
     } finally {
       await tv.close();
     }

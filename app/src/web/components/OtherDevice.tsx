@@ -5,13 +5,20 @@ import { get } from '../api.ts';
 import { CastToTv } from './CastToTv.tsx';
 import { storyQuery, type Choice } from './Presenting.tsx';
 
-interface Sharing {
+export interface Sharing {
   code: string;
   /** The TV's own short code. */
   tv: string;
   address: string | null;
   port: number;
 }
+
+/** The link that opens a choice on a phone at home, when sharing is on. */
+export const phoneLink = (sharing: Sharing, choice: Choice) =>
+  sharing.address && `http://${sharing.address}:${sharing.port}/?code=${sharing.code}#${choice.version}${storyQuery(choice) && `?${storyQuery(choice)}`}`;
+/** That link as a picture for a phone's camera. */
+export const QrCode = ({ link, label }: { link: string; label: string }) =>
+  <img className="present__qr" alt={label} src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />;
 
 export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): void }) {
   const [open, setOpen] = useState(false);
@@ -26,7 +33,7 @@ export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): 
     if (res.ok) setSharing((await res.json()) as Sharing);
     else setError('The link could not be changed');
   };
-  const link = sharing?.address && `http://${sharing.address}:${sharing.port}/?code=${sharing.code}#${choice.version}${storyQuery(choice) && `?${storyQuery(choice)}`}`;
+  const link = sharing && phoneLink(sharing, choice);
 
   return (
     <>
@@ -41,7 +48,7 @@ export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): 
           {link && (
             <>
               <p>Scan this with your phone:</p>
-              <img className="present__qr" alt="QR code of the link" src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />
+              <QrCode link={link} label="QR code of the link" />
               <a className="present__link" href={link}>{link}</a>
               <p className="hp-caption">Anyone on your Wi-Fi with this link can see the trip's presentation and add feedback.</p>
               <p>For the TV, open this in its web browser and bookmark it. Then press "Show on the TV" on your phone.</p>
