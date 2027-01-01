@@ -337,7 +337,8 @@ As a guide, 2 seconds of video took about 10 seconds to make on the machine it w
 Each highlight ([LIST-10](0008-activities.md)) has a screen of its own that looks like an occasion,
 not a list entry: its photo ([PIC-1](0014-photos.md)) fills the screen, with a solid card on it that
 says it is a highlight, its name large, and where it is. A journey's card says where it goes from and
-to and how. With a start date and a day, the date is shown. Without a photo the card is in the middle
+to and how. With a start date and a day, the date is shown. Each look ([LOOK-1](0017-themes.md))
+draws this in its own way. Without a photo the card is in the middle
 of a tinted screen. Over a photo the card is small and low in one corner, so that the photo is what is seen.
 
 The screens are in travel order:

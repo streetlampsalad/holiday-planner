@@ -11,10 +11,12 @@ test.use({ launchOptions: { args: [] }, photoSource: async ({}, use) => use(phot
 
 /** Presents the trip and goes on to Salzburg's screen. */
 async function presentSalzburg(page: Page, url: string, id: string) {
+  // Without movement, so that each press is a step.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
-  const here = page.locator('.hp-story [data-screen="stop"]').filter({ has: page.getByRole('heading', { name: 'Salzburg' }) });
+  const here = page.locator('.hp-story:not(.is-before) [data-screen="stop"]').filter({ has: page.getByRole('heading', { name: 'Salzburg' }) });
   for (let i = 0; i < 60 && !(await here.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
   await expect(here).toBeVisible();
   return here;
@@ -26,20 +28,45 @@ test('SHOW-5: a photo from a file is on the place\'s screen with no internet, an
   const copy = (await app.post('trip.create', { data: await app.get(`/api/trips/${id}/export`) })).trip as string;
   await page.route((url) => url.origin !== new URL(app.url).origin, (route) => route.abort());
   for (const trip of [id, copy]) {
-    const image = (await presentSalzburg(page, app.url, trip)).locator('.hp-photo img');
+    await presentSalzburg(page, app.url, trip);
+    const image = page.locator('.hp-board .hp-photo img');
     await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
     await page.goto('about:blank');
   }
 });
 
-test('SHOW-5: a photo from a Commons page is shown with its author and licence, and a place without one shows the map', async ({ page, app }) => {
+test('SHOW-5: a photo from a Commons page is shown without its credit, and a place without one shows the map', async ({ page, app }) => {
   const id = await app.load('europe-2026.json');
   const without = await presentSalzburg(page, app.url, id);
-  await expect(without.locator('.hp-photo')).toHaveCount(0);
+  await expect(page.locator('.hp-photo')).toHaveCount(0);
   await expect(without.locator('.hp-story__visual svg')).toBeVisible();
   await page.goto('about:blank');
   await app.post('place.set_photo', { trip: id, place: 'salzburg', link: 'https://commons.wikimedia.org/wiki/File:Castle_1.jpg' });
-  await expect((await presentSalzburg(page, app.url, id)).locator('.hp-photo figcaption')).toHaveText('Photo: Ann Example, CC BY 4.0, Wikimedia Commons');
+  await presentSalzburg(page, app.url, id);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.hp-board .hp-photo img')).toBeVisible();
+  await expect(page.locator('.hp-story:not(.is-before)')).not.toContainText('Ann Example');
+  // It is kept all the same.
+  const trip = await app.get(`/api/trips/${id}/export`);
+  expect(JSON.stringify(trip)).toContain('Photo: Ann Example, CC BY 4.0, Wikimedia Commons');
+});
+
+test('SHOW-20: a 1280 by 720 screen asks for no copy of a photo wider than 1920', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const id = await app.load('europe-2026.json');
+  await app.post('place.set_photo', { trip: id, place: 'salzburg', mime: 'image/jpeg', data_base64: JPEG });
+  const asked: number[] = [];
+  page.on('request', (r) => {
+    const url = new URL(r.url());
+    if (url.pathname.startsWith('/api/photos/')) asked.push(Number(url.searchParams.get('w')));
+  });
+  await presentSalzburg(page, app.url, id);
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  for (const width of asked) {
+    expect(width).toBeGreaterThan(0);
+    expect(width).toBeLessThanOrEqual(1920);
+  }
 });
 
 test.describe('on a 4K screen', () => {
@@ -53,9 +80,9 @@ test.describe('on a 4K screen', () => {
     const salzburg = await presentSalzburg(page, app.url, id);
     const map = salzburg.locator('.hp-story__visual > svg');
     await expect(map).toBeVisible();
-    await expect(salzburg.locator('canvas, svg image')).toHaveCount(0);
+    await expect(page.locator('.hp-story:not(.is-before) canvas, .hp-story:not(.is-before) svg image')).toHaveCount(0);
 
-    const image = salzburg.locator('.hp-photo img');
+    const image = page.locator('.hp-board .hp-photo img');
     for (let i = 0; i < 4 && !(await image.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);

@@ -104,3 +104,29 @@ test('SHOW-20: next on the remote plays the video of the next step on the TV', a
   expect((await at()).time).toBeGreaterThan(0.9);
   await expect(phone.getByText('The 4K video of this step is not ready')).toHaveCount(0);
 });
+
+test('SHOW-23: after casting from the computer, its remote shows a code that makes a phone the remote', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.route('**/api/cast', (route) => (route.request().method() === 'GET'
+    ? route.fulfill({ json: { screens: ['Stand-in Lounge'], last: null, casting: null } })
+    : route.fulfill({ json: { casting: 'Stand-in Lounge' } })));
+  await page.goto(`${app.url}/#/trip/${id}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Cast to TV' }).click();
+  await page.getByRole('button', { name: 'Stand-in Lounge' }).click();
+  await expect(page.getByRole('img', { name: 'QR code for your phone' })).toBeVisible();
+  const up = page.getByTestId('remote-screen');
+  await expect(up).toHaveText('Europe 2026');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(up).toHaveText('The route');
+  const link = (await page.getByTestId('phone-link').getAttribute('href'))!.replace('192.168.1.9', '127.0.0.1');
+  const phone = await page.context().newPage();
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto(link);
+  // Nothing else to press: it is the remote, at the screen the TV is on.
+  await expect(phone.getByTestId('remote-screen')).toHaveText('The route');
+  await expect(phone.getByRole('img', { name: 'QR code for your phone' })).toHaveCount(0);
+  // It can be put away.
+  await page.getByText('Use your phone as the remote').click();
+  await expect(page.getByRole('img', { name: 'QR code for your phone' })).toBeHidden();
+});

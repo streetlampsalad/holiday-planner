@@ -46,7 +46,7 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
           },
         }} />
       )}
-      {remote && <Remote choice={remote} feedback={trip.feedback} onLeave={() => { setRemote(null); onLeave(); }} />}
+      {remote && <Remote handoff choice={remote} feedback={trip.feedback} onLeave={() => { setRemote(null); onLeave(); }} />}
       {showing && <Presenting choice={showing} feedback={trip.feedback} onLeave={() => { setShowing(null); onLeave(); }} />}
     </>
   );
