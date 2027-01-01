@@ -52,8 +52,20 @@ The route screen draws the legs one at a time in travel order, in the mode style
 [0005](0005-map.md). The presenter can step through them or let them play. A device that asks for
 reduced motion shows the finished route.
 
+Played from the phone, the legs draw one after another to the end on one message to the TV, which
+does the rest on its own, so that a slow TV may start late but never stops part way or jumps over
+legs. Where videos are made (SHOW-20), one video holds the whole route being drawn, and is played
+from the leg the presentation is at. Without it the TV page draws the legs itself. Adding a leg does
+not draw the map again.
+
 - **Accept:** on Europe version 2, stepping twice shows exactly the first two legs.
 - **Accept:** with reduced motion, every leg is shown at once.
+- **Accept:** on a TV page whose videos each take 1.5 seconds to arrive, playing the route brings up
+  one video, of the whole route, and the remote sends nothing after the press.
+- **Accept:** with no video of the whole route, playing the route makes the TV page draw every leg in
+  turn, with nothing more sent to it.
+- **Accept:** the recorder's video of the whole route lasts as long as its legs drawn one after
+  another, and ends on the finished route.
 
 ### SHOW-4 A screen for each stop [Decided]
 
@@ -284,9 +296,9 @@ The presentation moves. A screen is built up in steps, one for each press of nex
 title, then how you get there, with that leg drawing on the map, then its collage (SHOW-24), whose
 photos come in one after another on that one press. After the last step,
 next goes to the following screen, and the change between the two is animated. Back goes to the step
-before, as it ended. A movement lasts no more than 2 seconds, and next during one goes to its end. A
-device that asks for reduced motion shows each step complete at once. Every step meets SHOW-6 and
-SHOW-18.
+before, as it ended. A movement lasts no more than 2 seconds, apart from the route played to its end
+(SHOW-3), and next during one goes to its end. A device that asks for reduced motion shows each step
+complete at once. Every step meets SHOW-6 and SHOW-18.
 
 - **Accept:** on Europe version 2, the Salzburg screen shows its title, then how to get there, then its
   collage, one press each, and back returns to the step before.
@@ -312,7 +324,7 @@ screen for long, the TV page, playing video or live, goes black after 5 minutes 
 the next press brings the step back.
 
 - **Accept:** for Europe version 2, every step of every screen gets a 3840×2160 video, at most 2
-  seconds long, whose last picture looks the same as the page's picture of that step, allowing for
+  seconds long (the whole route's video of SHOW-3 apart), whose last picture looks the same as the page's picture of that step, allowing for
   what video compression loses.
 - **Accept:** a change to a trip that changes what one screen says makes that screen's videos again,
   and leaves the others.
