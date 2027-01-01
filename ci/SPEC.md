@@ -89,20 +89,12 @@ repository, a pull request or a chat.
 
 - **Accept (person):** the owner adds it in the repository's settings.
 
-### CI-8 Code is scanned
-
-GitHub's CodeQL default setup scans `main` and every pull request. It is turned on in the
-repository's settings, so there is no workflow file for it.
-
-- **Accept (person):** a pull request shows CodeQL results.
-
-### CI-9 `main` is protected
+### CI-8 `main` is protected
 
 A repository ruleset lets `main` change only through a pull request, with no approval needed. It
-requires the checks `CI`, `Can Claude review?` and `Claude review`, blocks a pull request that adds
-a CodeQL error or a security alert rated high or above, blocks force pushes and deletion, and has no
-bypass. It does not use GitHub's code quality or code coverage rules, which need a repository owned
-by an organization, and nothing replaces them. Renaming a CI job means updating the ruleset.
+requires the checks `CI`, `Can Claude review?` and `Claude review`, blocks force pushes and
+deletion, and has no bypass. It has no code scanning, code quality or code coverage rule. The last
+two need a repository owned by an organization. Renaming a CI job means updating the ruleset.
 
 - **Accept:** `gh api repos/streetlampsalad/holiday-planner/rules/branches/main` lists these rules
-  and no `code_quality` or `code_coverage` rule.
+  and no `code_scanning`, `code_quality` or `code_coverage` rule.
