@@ -15,24 +15,24 @@ thought through before it is built.
 | Term | Meaning |
 | --- | --- |
 | **Clip** | A silent video of at most 5 seconds for one highlight, kept beside its photo |
-| **Found clip** | One the app picked by itself |
-| **Chosen clip** | One the user or the assistant picked. It is never replaced by a found one |
 
 ## Where clips come from
 
-[Pexels](https://www.pexels.com/api/documentation/), and files the user adds. Pexels is free and has
-footage up to 4K. It needs a free account and a key, allows 200 requests an hour, and asks that the
-place where its videos are searched links to it. The footage itself needs no credit on screen.
+Video files the user adds, downloaded by hand from [Pexels](https://www.pexels.com/videos/), which is
+free and has footage up to 4K, or from anywhere else, their own camera included. The footage needs no
+credit on screen.
 
-Looked at on 31 December 2026, from search result titles and pictures: Niagara Falls, Santa Monica
-Pier, Moraine Lake, Lake Louise, Waikiki Beach, the CN Tower, Disneyland and Universal Studios had
-footage named for them. A Rams game at SoFi Stadium and the Rocky Mountaineer did not: the results
-were other stadiums, crowds and roads.
+The app does not search for clips itself. Pexels would have been searched with a free key, but on
+1 January 2027 the owner found that it was not issuing new ones. Looked at that day and the day
+before:
 
-The others looked at do not serve as well. Wikimedia Commons, where the photos come from, has few
-clips of these places, many minutes long and some of something else. Pixabay has a free key too, but
-returned nothing for "Disneyland". YouTube's terms
-[do not allow keeping a copy](https://developers.google.com/youtube/terms/developer-policies).
+- Pexels' website had footage named for Disneyland, Universal Studios, Santa Monica Pier, Niagara
+  Falls, the CN Tower, Moraine Lake, Lake Louise and Waikiki Beach, and none clearly of a Rams game or
+  the Rocky Mountaineer.
+- Pixabay found less: nothing for Disneyland, and little or nothing for Universal Studios, Diamond
+  Head and the Rocky Mountaineer. It was also reported, and not confirmed, to have paused new keys.
+- Coverr had 2 clips of Niagara Falls. Wikimedia Commons had few usable clips. YouTube's terms
+  [do not allow keeping a copy](https://developers.google.com/youtube/terms/developer-policies).
 
 ## Requirements
 
@@ -46,36 +46,26 @@ the trip, as an activity's photo does ([PIC-5](0014-photos.md)), so options and 
   option.
 - **Accept:** a highlight without a clip is presented as before.
 
-### CLIP-2 From Pexels or from a file [Proposed]
+### CLIP-2 Added from a file [Proposed]
 
-The user picks a clip from a search of Pexels, or adds a video file from the computer. The search
-needs the `PEXELS_KEY` setting, described in the README. Without it only files can be added, and the
-app says how to get a key. The only thing sent to Pexels is the words being looked up.
+Where a highlight's photo is changed, the user can add a video file, and replace or remove it. A link
+there opens a Pexels video search for the highlight's name in the browser, and the app itself asks
+Pexels for nothing.
 
-- **Accept:** with a stand-in source, the clip picker offers its results, and picking one keeps it.
-- **Accept:** without a key, no request is made to the source and a file can still be added.
+- **Accept:** a browser test adds a video file to a highlight, replaces it and removes it.
+- **Accept:** the link's address holds the highlight's name, and no request is made to Pexels.
+- **Accept:** a file that is not a video is refused, and says why.
 
-### CLIP-3 No clip rather than a wrong one [Proposed]
+### CLIP-3 Kept on the computer, ready for the TV [Proposed]
 
-The app picks a clip by itself only when the footage's own title has every word of the highlight's
-name that carries meaning, is wider than it is high and is at least 1920 pixels wide. A 3840 pixel
-file is taken when there is one. Otherwise there is no clip, and the picker offers what was found.
-A removed clip does not come back by itself.
-
-- **Accept:** with recorded answers, the names in a fixture find the clips listed there, and those
-  listed as having none find none.
-- **Accept (person):** the owner looks through a real trip's clips and says they are the right ones.
-
-### CLIP-4 Kept on the computer, ready for the TV [Proposed]
-
-The app downloads a clip once and keeps at most 5 seconds of it, from a start the user can change,
-without sound, no larger than 3840×2160. Presenting needs no internet. A trip's export keeps where a
-found or picked clip came from, so it can be fetched again. It does not carry the video files.
+The app keeps at most 5 seconds of an added file, from a start the user can change, without sound,
+no larger than 3840×2160. Presenting needs no internet. A trip's export does not carry the video
+files.
 
 - **Accept:** a 12 second test file with sound is kept as a video of 5 seconds with no sound.
-- **Accept:** with the source unreachable, a kept clip still plays.
+- **Accept:** with no internet, a kept clip still plays.
 
-### CLIP-5 Played once, then the photo [Proposed]
+### CLIP-4 Played once, then the photo [Proposed]
 
 On a highlight's screen ([SHOW-21](0009-presenting.md)) the clip fills the screen, the card comes in
 over it, the clip plays once and fades to the photo, which stays. With no photo its last picture
@@ -93,15 +83,13 @@ ready, the live page plays the clip.
 - **Accept (person):** the owner casts a presentation and finds the clips sharp, smooth and worth
   watching.
 
-### CLIP-6 No credits on screen [Decided]
+### CLIP-5 No credits on screen [Decided]
 
-A presentation shows no author, licence or source for a clip. The author and link are kept with it.
-The clip picker says the videos come from Pexels and links there.
+A presentation shows no author, licence or source for a clip.
 
 - **Accept:** a highlight screen with a clip holds no author's name and no link.
-- **Accept:** the picker links to Pexels.
 
 ## Not included
 
-Clips on stop screens or collages, clips for activities that are not highlights, sound, YouTube,
+The app finding or downloading clips by itself, clips on stop screens or collages, clips for activities that are not highlights, sound, YouTube,
 videos made by AI, and more than one clip for a highlight.
