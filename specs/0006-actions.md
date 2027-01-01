@@ -42,6 +42,9 @@ the person ([AI-10](0007-assistant.md)).
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
+Actions not built yet: `activity.set_clip`, `activity.remove_clip`, which put a highlight's video on
+and take it off, outside a draft ([CLIP-1](0016-videos.md)).
+
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.
 [fixtures/europe-2026.actions.json](fixtures/europe-2026.actions.json) is a worked script.
