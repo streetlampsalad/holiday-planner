@@ -13,7 +13,7 @@ async function start(page: Page, app: TestApp, id: string) {
   await expect(screen(page, 'cover')).toBeVisible();
 }
 const screen = (page: Page, name: string) => page.locator(`.hp-story:not(.is-before) [data-screen="${name}"]`);
-const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
+const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]:not(.is-waiting)').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
 const next = (page: Page) => page.keyboard.press('ArrowRight');
 /** Waits for a movement to end, so that the next press moves on (SHOW-19). */
 const settled = (page: Page) => expect(page.locator('.hp-story.is-moving')).toHaveCount(0);

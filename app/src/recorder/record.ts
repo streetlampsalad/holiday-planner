@@ -21,6 +21,8 @@ export interface Job {
   stamp: string;
   screen: number;
   step: number;
+  /** The video runs through every step up to this one, as the route played to its end (SHOW-3). */
+  through?: boolean;
 }
 
 /** The 4K video of a step, and its 1920 by 1080 copy for a screen that cannot play that (SHOW-20). */
@@ -79,8 +81,27 @@ export function createRecorder() {
     return page;
   }
 
+  /** The legs of the route drawn one after another, each lasting as long as it does alone (SHOW-3). */
+  async function whole(page: Page, { screen, step }: Job) {
+    const picture = () => page.screenshot({ type: 'jpeg', quality: 95 });
+    async function* frames() {
+      for (let leg = 1; leg <= step; leg += 1) {
+        const length = Math.min(LONGEST_MS, await page.evaluate(([s, t]) => window.hpRecording!.move(s, t), [screen, leg]));
+        for (let at = 0; at * 1000 / FPS < length; at += 1) {
+          await page.evaluate((ms) => window.hpRecording!.seek(ms), at * 1000 / FPS);
+          yield await picture();
+        }
+      }
+      await page.evaluate(() => window.hpRecording!.settle());
+      const last = await picture();
+      for (let i = 0; i < LAST_FRAMES; i += 1) yield last;
+    }
+    return encode(frames());
+  }
+
   async function record(job: Job) {
     const page = await pageFor(job);
+    if (job.through) return whole(page, job);
     const length = Math.min(LONGEST_MS, await page.evaluate(([screen, step]) => window.hpRecording!.move(screen, step), [job.screen, job.step]));
     const picture = () => page.screenshot({ type: 'jpeg', quality: 95 });
     const clip = await page.evaluate((screen) => window.hpRecording!.clip(screen), job.screen);

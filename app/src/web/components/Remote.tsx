@@ -36,7 +36,8 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
   const [ready, setReady] = useState<ShowState['ready']>();
   const [traveller, setTraveller] = useState('');
   const [history, setHistory] = useState(feedback);
-  const timer = useRef<number | undefined>(undefined);
+  /** The play of the route that is on, sent along until the presentation moves (SHOW-3). */
+  const playing = useRef<{ from: number; count: number }>(undefined);
   const here = useRef<At | null>(null);
   here.current = at;
   /** When next last moved the TV on, and how many movements have been ended early. */
@@ -45,13 +46,13 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
   /** When the TV was last told anything, and how long it waits before going black (SHOW-20). */
   const toldAt = useRef(Date.now());
   const rest = useRef(Infinity);
-  const stopPlaying = () => window.clearInterval(timer.current);
 
-  const show = (to: At, finish?: number) => {
+  const show = (to: At, finish?: number, play?: { from: number; count: number }) => {
     here.current = to;
+    playing.current = play;
     toldAt.current = Date.now();
     setAt(to);
-    tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then((state) => {
+    tell({ ...choice, ...to, ...(finish ? { finish } : {}), ...(play ? { play } : {}) }).then((state) => {
       setError('');
       setLive(Boolean(state.live));
       setReady(state.ready);
@@ -82,21 +83,19 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     return () => {
       gone = true;
       events?.close();
-      stopPlaying();
     };
   }, [choice]);
 
   const press = (by: 1 | -1) => {
-    stopPlaying();
     // The first press after the TV has gone black brings back what was there, and goes no further.
-    if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current);
+    if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current, undefined, playing.current);
     // A press while the TV is still moving ends the movement and goes no further (SHOW-19).
     const screen = here.current && story?.screens[here.current.screen];
     const moving = screen && screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000 : MOVING_MS;
     if (by === 1 && here.current && Date.now() - movedAt.current < moving) {
       movedAt.current = 0;
       finishes.current += 1;
-      return show(here.current, finishes.current);
+      return show(here.current, finishes.current, playing.current);
     }
     const to = story && here.current && moved(story, here.current, by);
     if (!to) return;
@@ -115,19 +114,15 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     return () => document.removeEventListener('keydown', key);
   });
 
+  // One message: the TV draws the rest of the route on its own (SHOW-3).
   const play = () => {
-    stopPlaying();
     const legs = legsOf(story!);
-    let step = at!.step >= legs ? 0 : at!.step;
-    show({ screen: at!.screen, step });
-    timer.current = window.setInterval(() => {
-      step += 1;
-      show({ screen: here.current!.screen, step });
-      if (step >= legs) stopPlaying();
-    }, 1200);
+    const from = at!.step >= legs ? 0 : at!.step;
+    // A press before the last leg is drawn goes to the end of it (SHOW-19).
+    movedAt.current = Date.now() + (legs - from - 1) * MOVING_MS;
+    show({ screen: at!.screen, step: legs }, undefined, { from, count: Date.now() });
   };
   const stop = () => {
-    stopPlaying();
     void tell(null).then(onLeave, (e: Error) => setError(e.message));
   };
 

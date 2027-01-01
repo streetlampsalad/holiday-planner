@@ -70,6 +70,9 @@ function told(state: ShowState) {
   pictures = what;
 }
 
+/** The play of the route that the page has drawn, or is drawing (SHOW-3). */
+let played = 0;
+
 async function follow(state: ShowState) {
   const show = state.show;
   if (!show) return say('Press "Show on the TV" on your phone.');
@@ -111,10 +114,23 @@ async function follow(state: ShowState) {
   player.follow(state, show.screen, show.step, (still) => {
     // A video may end after the presentation it covered has gone.
     if (presentation !== up) return;
+    const route = show.play;
+    if (route && !still) {
+      // With no video of it, the page draws the route itself, once for each press (SHOW-3).
+      if (played === route.count) return;
+      played = route.count;
+      up.goTo(show.screen, route.from);
+      up.finish();
+      up.play();
+      return;
+    }
+    if (route) played = route.count;
     go();
     if (still) up.finish();
   });
   if (ending) {
+    // A press while the route plays goes to its end (SHOW-19).
+    if (show.play) go();
     up.finish();
     player.finish();
   }

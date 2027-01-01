@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { MOVING_MS } from '../../src/present/steps.ts';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { expect, test, type TestApp } from './fixtures.ts';
 import { openTv } from './tv-engine.ts';
 
@@ -50,7 +50,7 @@ test('SHOW-13: the TV address in one window and the remote in another step throu
       await expect.poll(() => onTv(tv), { timeout: 1000, intervals: [50] }).toContain(`:${title}`);
       seen.push(title);
       if (title === 'The route') {
-        const drawn = () => tv.evaluate<number>(`Object.keys([].slice.call(document.querySelectorAll('.hp-story__visual > svg g[data-leg]')).reduce(function (all, g) { all[g.getAttribute('data-leg')] = 1; return all; }, {})).length`);
+        const drawn = () => tv.evaluate<number>(`Object.keys([].slice.call(document.querySelectorAll('.hp-story__visual > svg g[data-leg]:not(.is-waiting)')).reduce(function (all, g) { all[g.getAttribute('data-leg')] = 1; return all; }, {})).length`);
         await expect.poll(drawn).toBe(0);
         await phone.getByRole('button', { name: 'Play the route' }).click();
         await expect.poll(drawn, { timeout: 20_000 }).toBe(9);
@@ -268,5 +268,82 @@ test.describe('with a TV that cannot play the 4K videos', () => {
     } finally {
       await tv.close();
     }
+  });
+});
+
+/** The TV page in a browser that can be made to fetch slowly, up to the route screen. */
+async function onTheRoute(page: Page, app: TestApp, context: BrowserContext, delay: number) {
+  const id = await app.load('europe-2026.json');
+  const { link, tv: address } = await addresses(page, app, id);
+  const tv = await context.newPage();
+  await tv.route('**/api/videos/**', async (route) => {
+    await new Promise((done) => setTimeout(done, delay));
+    await route.continue();
+  });
+  await tv.goto(address);
+  const phone = await context.newPage();
+  let messages = 0;
+  phone.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/api/show')) messages += 1;
+  });
+  await phone.goto(link);
+  await phone.getByRole('button', { name: 'Show on the TV' }).click();
+  await expect(phone.getByTestId('remote-screen')).toHaveText('Europe 2026');
+  await phone.getByRole('button', { name: 'Next' }).click();
+  await expect(tv.locator('.hp-story:not(.is-before) h1')).toHaveText('The route');
+  return { tv, phone, messages: () => messages };
+}
+
+/** Notes, as they happen, what the TV shows: a video's address, or how many legs the page has drawn. */
+const watch = (tv: Page) => tv.evaluate(() => {
+  const seen: string[] = [];
+  (window as unknown as { seen: string[] }).seen = seen;
+  window.setInterval(() => {
+    const video = document.querySelector('video.is-up');
+    const legs = new Set(Array.from(document.querySelectorAll('.hp-story:not(.is-before) .hp-story__visual > svg g[data-leg]:not(.is-waiting)'), (g) => g.getAttribute('data-leg')));
+    const now = video ? video.getAttribute('src')! : `legs ${legs.size}`;
+    if (seen[seen.length - 1] !== now) seen.push(now);
+  }, 50);
+});
+const seenOn = (tv: Page) => tv.evaluate(() => (window as unknown as { seen: string[] }).seen);
+
+test('SHOW-3: with no video of the route, the TV draws every leg in turn from one message', async ({ page, app, context }) => {
+  const { tv, phone, messages } = await onTheRoute(page, app, context, 0);
+  await watch(tv);
+  const told = messages();
+  await phone.getByRole('button', { name: 'Play the route' }).click();
+  await expect.poll(async () => (await seenOn(tv)).at(-1), { timeout: 20_000 }).toBe('legs 9');
+  expect(await seenOn(tv)).toEqual(Array.from({ length: 10 }, (_, i) => `legs ${i}`));
+  expect(messages()).toBe(told + 1);
+});
+
+test.describe('with videos slow to reach the TV', () => {
+  const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
+  const recorder = createServer((_req, res) => res.end(clip));
+  test.beforeAll(async () => {
+    await new Promise<void>((done) => recorder.listen(8196, '127.0.0.1', done));
+  });
+  test.afterAll(() => {
+    recorder.closeAllConnections();
+    recorder.close();
+  });
+  test.use({ recorder: 'http://127.0.0.1:8196' });
+
+  test('SHOW-3: playing the route brings up one video of the whole of it, from one message', async ({ page, app, context }) => {
+    const { tv, phone, messages } = await onTheRoute(page, app, context, 1500);
+    // Every video is made before the press.
+    await expect.poll(async () => {
+      const state = await (await tv.request.get(`${new URL(tv.url()).origin}/api/show`)).json() as { video?: string };
+      return Boolean(state.video);
+    }).toBe(true);
+    await phone.waitForTimeout(3000);
+    await watch(tv);
+    const told = messages();
+    const before = (await seenOn(tv)).length;
+    await phone.getByRole('button', { name: 'Play the route' }).click();
+    await phone.waitForTimeout(9000);
+    const after = (await seenOn(tv)).slice(before).filter((what) => what.startsWith('/api/videos/'));
+    expect(new Set(after).size).toBe(1);
+    expect(messages()).toBe(told + 1);
   });
 });
