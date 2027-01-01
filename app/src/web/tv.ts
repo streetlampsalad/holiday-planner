@@ -4,13 +4,18 @@
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-800.css';
+import '@fontsource/inter/latin-900.css';
 import '@fontsource/inter/latin-ext-400.css';
 import '@fontsource/inter/latin-ext-500.css';
 import '@fontsource/inter/latin-ext-600.css';
+import '@fontsource/inter/latin-ext-800.css';
+import '@fontsource/inter/latin-ext-900.css';
 import '../../../design-system/tokens.css';
 import '../../../design-system/components.css';
 import '../../../design-system/icons.css';
 import '../../../design-system/story.css';
+import '../../../design-system/looks.css';
 import './tv.css';
 import { createPlayer } from './tv-video.ts';
 import type { Outline } from '../present/map.ts';

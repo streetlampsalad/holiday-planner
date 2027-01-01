@@ -1,5 +1,7 @@
 // What a trip is made of (specs/0002). The export format is this shape without the internal fields.
 
+import type { ColourSet, Look } from './themes.ts';
+
 export const MODES = ['flight', 'train', 'bus', 'car', 'boat'] as const;
 export type Mode = (typeof MODES)[number];
 export type Basis = 'typed' | 'sourced' | 'estimate';
@@ -308,6 +310,9 @@ export interface Trip {
   shortlist: TransportOption[];
   options: Option[];
   chosen: string | null;
+  /** How a presentation is drawn (specs/0017). Without `colours` the suggested set is used. */
+  look?: Look;
+  colours?: ColourSet;
   conversations: Conversation[];
   feedback: Feedback[];
   conditions?: MonthConditions[];

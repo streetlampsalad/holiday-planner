@@ -6,6 +6,7 @@ import { emptyLeg, emptyPlan, type Leg, type Photo, type Plan, type Priced, type
 import { fail } from '../errors.ts';
 import { extraProblem, nextId, transportValues } from '../exchange.ts';
 import { setActivityPhoto } from '../../core/photos.ts';
+import { COLOUR_SET_IDS, LOOK_IDS } from '../../core/themes.ts';
 import * as s from '../schemas.ts';
 import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setDailySpendPrice, setPrice, type Ctx } from './context.ts';
 import { estimateFare, isApps } from './estimate.ts';
@@ -188,6 +189,8 @@ export const tripActions: Record<string, TripAction> = {
     length_limit_nights: s.nights.nullable().optional(),
     travellers: z.array(s.name).min(1).max(20).optional(),
     split_percent: s.split.optional(),
+    look: z.enum(LOOK_IDS).optional(),
+    colours: z.enum(COLOUR_SET_IDS).nullable().optional(),
   }, (_ctx, trip, input) => {
     if (input.currency && input.currency !== trip.currency) {
       if (hasVersions(trip)) fail('Currency cannot change once a version is saved');
@@ -206,6 +209,10 @@ export const tripActions: Record<string, TripAction> = {
     if (input.name) trip.name = input.name;
     if (input.start_date !== undefined) trip.start_date = input.start_date;
     if (input.length_limit_nights !== undefined) trip.length_limit_nights = input.length_limit_nights;
+    if (input.look) trip.look = input.look;
+    // No set of its own means the suggested one (LOOK-4).
+    if (input.colours === null) delete trip.colours;
+    else if (input.colours) trip.colours = input.colours;
   }),
   'trip.archive': action({}, (_ctx, trip) => { trip.archived = true; }),
   'trip.restore': action({}, (_ctx, trip) => { trip.archived = false; }),

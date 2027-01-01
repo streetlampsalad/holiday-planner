@@ -1,5 +1,6 @@
 // The shapes of values the actions accept and the export file holds.
 import { z } from 'zod';
+import { COLOUR_SET_IDS, LOOK_IDS } from '../core/themes.ts';
 import { DATE_KINDS, MODES, STYLES } from '../core/types.ts';
 
 export const text = z.string().trim().min(1, 'cannot be empty').max(2000);
@@ -142,6 +143,8 @@ export const exported = z.strictObject({
   shortlist: z.array(z.strictObject({ ...legFields, transit_nights: nights })).optional(),
   notes: z.array(note).optional(),
   chosen: z.string().optional(),
+  look: z.enum(LOOK_IDS).optional(),
+  colours: z.enum(COLOUR_SET_IDS).optional(),
   conditions: z.array(condition).optional(),
   dates: z.array(datedEntry).optional(),
   fares: z.array(z.strictObject({ id: name, month, price_per_person: money, provenance: figures.optional() })).optional(),

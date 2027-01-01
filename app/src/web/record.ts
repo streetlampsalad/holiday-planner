@@ -5,6 +5,7 @@ import '../../../design-system/tokens.css';
 import '../../../design-system/components.css';
 import '../../../design-system/icons.css';
 import '../../../design-system/story.css';
+import '../../../design-system/looks.css';
 import './tv.css';
 import type { Outline } from '../present/map.ts';
 import { createPresentation, type Presentation } from '../present/render.ts';

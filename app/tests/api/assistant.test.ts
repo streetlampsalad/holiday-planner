@@ -488,3 +488,9 @@ test('SHOW-10: a scripted assistant reads the feedback for a trip, with who gave
   await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'trip' }, note: 'What about Siena?' });
   expect((await tool('get_trip', { trip: id })).feedback).toMatchObject([{ traveller: 'Traveller B', note: 'What about Siena?' }]);
 });
+
+test('LOOK-5: a scripted assistant sets the look and colour set, and reading the trip returns them', async () => {
+  const id = await europe();
+  await tool('trip_update', { trip: id, ask: 'make it look like a ticket', look: 'pass', colours: 'desert' });
+  expect(await tool('get_trip', { trip: id })).toMatchObject({ look: 'pass', colours: 'desert' });
+});

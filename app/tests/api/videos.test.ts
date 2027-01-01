@@ -111,6 +111,20 @@ test('SHOW-20: with a video not ready, or one the TV cannot play, the TV draws t
   expect(await state()).toMatchObject({ live: true });
 });
 
+test('LOOK-3: a change of look or colour set makes every video again, and no version', async () => {
+  const version = `${id}.A.2`;
+  const first = keys(version).map((s) => s.key);
+  const before = await app.get(`/api/trips/${id}/export`);
+  for (const change of [{ look: 'trailer' }, { colours: 'blossom' }]) {
+    const old = keys(version).map((s) => s.key);
+    await app.post('trip.update', { trip: id, ...change });
+    expect(keys(version).filter((s) => old.includes(s.key))).toEqual([]);
+  }
+  await app.post('trip.update', { trip: id, look: 'poster', colours: null });
+  expect(keys(version).map((s) => s.key)).toEqual(first);
+  expect((await app.get(`/api/trips/${id}/export`)).options[0].versions).toEqual(before.options[0].versions);
+});
+
 test('SHOW-20: the recorder hands back both sizes of a step', async () => {
   const both = { video: Buffer.from('the 4K one'), hd: Buffer.from('the smaller one') };
   const service = createRecorderServer(async () => both);

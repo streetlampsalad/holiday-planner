@@ -4,6 +4,7 @@ import { stopActivities } from '../core/activities.ts';
 import { journeys } from '../core/highlights.ts';
 import { activityPhoto } from '../core/photos.ts';
 import { addDays, summarise } from '../core/calc.ts';
+import { DEFAULT_LOOK, suggestColours } from '../core/themes.ts';
 import { compare } from '../core/compare.ts';
 import { mapData } from '../core/mapdata.ts';
 import type { Feedback, Mode, Segment } from '../core/types.ts';
@@ -222,8 +223,14 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
     ...(open.length ? { feedback: open.map((f) => ({ traveller: f.traveller, about: about(f.on), reaction: f.reaction, note: f.note })) } : {}),
   };
 
+  const suggested = suggestColours(stopScreens.map((screen, i) => ({
+    lat: stops[i].lat, lon: stops[i].lon, nights: screen.nights, month: screen.arrive ? Number(screen.arrive.slice(5, 7)) : null,
+  })));
+
   return {
     version: versionId(trip, option.label, plan.number),
+    /** How the screens are drawn (specs/0017). */
+    theme: { look: trip.look ?? DEFAULT_LOOK, colours: trip.colours ?? suggested, suggested },
     option: option.name,
     currency: trip.currency,
     travellers: trip.travellers,

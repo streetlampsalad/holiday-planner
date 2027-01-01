@@ -32,7 +32,7 @@ declared.add('--icon');
 const componentCss = read('components.css');
 const modeVars = [...componentCss.matchAll(/(--mode[\w-]*)\s*:/g)].map((m) => m[1]);
 modeVars.forEach((name) => declared.add(name));
-const cssProblems = ['components.css', 'reference.css', 'story.css'].flatMap((file) => [
+const cssProblems = ['components.css', 'reference.css', 'story.css', 'looks.css'].flatMap((file) => [
   ...colourLiterals(read(file), true).map((v) => `${file}: literal colour ${v}`),
   ...lengthLiterals(read(file)).map((v) => `${file}: literal length ${v}`),
   ...undefinedVariables(read(file), declared).map((v) => `${file}: undefined variable ${v}`),
@@ -116,7 +116,19 @@ type.push(...faces.filter((f) => !f.includes('-opsz-') || !existsSync(root + f))
 check('DS-18', 'one type family, readable sizes', faces.length ? type : ['fonts.css names no font'], `${styles.length} styles`);
 
 // DS-17
-check('DS-17', 'presentation screens run on Chromium 68', newerThanChromium68(read('story.css')).map((v) => `story.css: ${v}`));
+check('DS-17', 'presentation screens run on Chromium 68', ['story.css', 'looks.css'].flatMap((file) => newerThanChromium68(read(file)).map((v) => `${file}: ${v}`)));
+
+// DS-22
+const sets = Object.keys(JSON.parse(read('tokens/tokens.json')).color.story).filter((k) => !k.startsWith('$') && k !== 'map-ink');
+const roles = ['page', 'panel', 'text', 'muted', 'accent', 'accent-2'];
+const unfit = sets.flatMap((set) => {
+  const absent = roles.filter((role) => !tokens.has(`color.story.${set}.${role}`)).map((role) => `${set} has no ${role}`);
+  const unpaired = roles.slice(2).filter((role) => !pairs.text[`story.${set}.${role}`]).map((role) => `${set}.${role} is not in pairs.json`);
+  // Against black, a contrast of 5 is a relative luminance of 0.2.
+  const light = !absent.length && contrast(hexOf(tokens, `color.story.${set}.page`), '#000000') > 5 ? [`${set}.page is too light`] : [];
+  return [...absent, ...unpaired, ...light];
+});
+check('DS-22', 'colour sets for presentations', unfit, `${sets.length} sets`);
 
 // DS-13
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build']);

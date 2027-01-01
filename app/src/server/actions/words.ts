@@ -1,5 +1,6 @@
 // What a change to the trip itself did, in words: for the list of what can be put back (specs/0007,
 // AI-11) and the list kept with a conversation (AI-7). Draft changes describe themselves.
+import { COLOUR_SETS, DEFAULT_LOOK, LOOKS } from '../../core/themes.ts';
 import type { TransportOption, Trip } from '../../core/types.ts';
 
 type Input = Record<string, unknown>;
@@ -16,6 +17,8 @@ export function undone(trip: Trip, label: unknown) {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const quote = (text: string) => `“${text.length > 80 ? `${text.slice(0, 80)}…` : text}”`;
+const nameIn = (list: readonly { id: string; name: string }[], id: unknown) => list.find((item) => item.id === id)?.name ?? '';
+
 const shown = (value: unknown): string => {
   if (value === null || value === undefined || value === '') return 'nothing';
   if (Array.isArray(value)) return value.join(', ');
@@ -52,6 +55,8 @@ export function describe(trip: Trip, action: string, input: Input): string {
         length_limit_nights: () => [shown(trip.length_limit_nights), shown(input.length_limit_nights)],
         travellers: () => [shown(trip.travellers), shown(input.travellers)],
         split_percent: () => [trip.split_percent.join('/'), (input.split_percent as number[] | undefined)?.join('/') ?? ''],
+        look: () => [nameIn(LOOKS, trip.look ?? DEFAULT_LOOK), nameIn(LOOKS, input.look)],
+        colours: () => [nameIn(COLOUR_SETS, trip.colours) || 'the suggested set', nameIn(COLOUR_SETS, input.colours) || 'the suggested set'],
       };
       return `Changed the trip's ${changes(given(Object.keys(current)).map((k) => [k.replaceAll('_', ' '), ...current[k]()]))}`;
     }
