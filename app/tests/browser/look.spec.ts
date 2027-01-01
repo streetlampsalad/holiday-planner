@@ -157,3 +157,86 @@ for (const [width, height] of [[1280, 800], [1440, 900]]) {
     }
   });
 }
+
+/** Made-up long text of the kind research brings in: sentences, and web addresses with nowhere to break. */
+const ADDRESS = 'https://example.com/transit/lakeshuttlebookingandseasondatesforthecomingsummerandautumn';
+const LONG = `No private cars. Book the shuttle ahead, as seats go early and the season ends in the middle of autumn. Dates for next year were not out when this was looked up. ${ADDRESS}`;
+
+/** Europe 2026 with long text on its second stop: on an activity and on a note. */
+async function wordy(page: Page, app: TestApp) {
+  const id = await app.load('europe-2026.json');
+  await app.post('activity.add', { trip: id, option: 'A', revision: 0, stop: 2, name: 'Mountain lake', note: LONG, link: ADDRESS, price: 40, source: `Adult price on the operator's own page for the season: ${ADDRESS}` }, 'assistant');
+  await app.post('activity.add', { trip: id, option: 'A', revision: 1, stop: 2, name: 'Salt mine', note: 'Book ahead.' });
+  await app.post('stop.note_add', { trip: id, option: 'A', revision: 2, stop: 2, text: LONG }, 'assistant');
+  await open(page, app, `plan/${id}/A`);
+  await page.locator('[data-testid="stop-2"] button[aria-expanded]').first().click();
+  return page.getByRole('listitem', { name: /^Stop 2, /i });
+}
+
+test('UX-13: long text and web addresses never run under a button, or make the panel scroll sideways', async ({ page, app }) => {
+  const stop = await wordy(page, app);
+  await expect(stop.getByRole('button', { name: 'Show more' }).first()).toBeVisible();
+  // Every piece of text that can be seen, against every button and box it is not part of.
+  const covered = () => stop.evaluate((root) => {
+    const controls = [...root.querySelectorAll('button, select, input')].map((e) => ({ e, r: e.getBoundingClientRect() }));
+    const found: string[] = [];
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const parent = node.parentElement!;
+      if (!node.textContent!.trim() || parent.closest('.visually-hidden, option')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        let { left, right, top, bottom } = rect;
+        // What a box cuts off cannot be seen.
+        for (let box: HTMLElement | null = parent; box && box !== root; box = box.parentElement) {
+          if (getComputedStyle(box).overflowX === 'visible') continue;
+          const c = box.getBoundingClientRect();
+          [left, right, top, bottom] = [Math.max(left, c.left), Math.min(right, c.right), Math.max(top, c.top), Math.min(bottom, c.bottom)];
+        }
+        if (controls.some(({ e, r }) => !e.contains(node) && left < r.right - 1 && r.left < right - 1 && top < r.bottom - 1 && r.top < bottom - 1)) found.push(node.textContent!.slice(0, 40));
+      }
+    }
+    return found;
+  });
+  const sideways = () => page.locator('.hp-app__panel').evaluate((e) => e.scrollWidth - e.clientWidth);
+  expect(await covered()).toEqual([]);
+  expect(await sideways()).toBeLessThanOrEqual(0);
+  // And with everything shown.
+  while (await stop.getByRole('button', { name: 'Show more' }).count()) await stop.getByRole('button', { name: 'Show more' }).first().click();
+  expect(await covered()).toEqual([]);
+  expect(await sideways()).toBeLessThanOrEqual(0);
+});
+
+test('UX-13: a long note shows three lines until asked for the rest, and a short one has no button', async ({ page, app }) => {
+  const stop = await wordy(page, app);
+  const row = stop.locator('.hp-activity', { hasText: 'Mountain lake' });
+  const text = row.locator('.clamped__text', { hasText: 'No private cars' });
+  const lines = () => text.evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)));
+  expect(await lines()).toBe(3);
+  const note = row.locator('.clamped', { has: page.locator('.clamped__text', { hasText: 'No private cars' }) });
+  await note.getByRole('button', { name: 'Show more' }).click();
+  expect(await lines()).toBeGreaterThan(3);
+  expect(await text.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  await note.getByRole('button', { name: 'Show less' }).click();
+  expect(await lines()).toBe(3);
+  // The link is one line, and still says where it goes.
+  const link = row.getByRole('link', { name: ADDRESS }).first();
+  expect(await link.evaluate((e) => e.getClientRects().length === 1 && e.scrollWidth > e.clientWidth)).toBe(true);
+  await expect(stop.locator('.hp-activity', { hasText: 'Salt mine' }).getByRole('button', { name: /Show (more|less)/ })).toHaveCount(0);
+});
+
+// The fixtures fail a test on any error the page raises.
+test('UX-13: removing rows that hold long notes raises no error', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  const rows = 20;
+  for (let i = 0; i < rows; i += 1) await app.post('activity.add', { trip: id, option: 'A', revision: i, stop: 2, name: `Sight ${i + 1}`, note: LONG });
+  await open(page, app, `plan/${id}/A`);
+  await page.locator('[data-testid="stop-2"] button[aria-expanded]').first().click();
+  const remove = page.getByRole('button', { name: /^Remove Sight/ });
+  await expect(remove).toHaveCount(rows);
+  for (let left = rows - 1; left >= 0; left -= 1) {
+    await remove.first().click();
+    await expect(remove).toHaveCount(left);
+  }
+});

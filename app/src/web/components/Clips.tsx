@@ -38,8 +38,12 @@ export function ClipSection({ trip, place, name, clip }: { trip: string; place: 
   return (
     <section className="stack" aria-label="Video clip">
       {clip && <video className="clip-preview" src={`/api/clips/${clip}.mp4`} controls muted playsInline preload="metadata" />}
-      <span className="hp-field__label">Video clip, up to {CLIP_SECONDS} seconds, played when presenting</span>
-      <div className="row">
+      <div className="row row--between">
+        <span className="hp-field__label">Video clip, up to {CLIP_SECONDS} seconds, played when presenting</span>
+        <a href={pexelsSearch(name)} target="_blank" rel="noreferrer">Search Pexels for videos</a>
+      </div>
+      {/* Bottoms level: the box has its label above it (UX-14). */}
+      <div className="row row--end">
         <label className="hp-field clip-start">
           <span className="hp-field__label">Start at (seconds)</span>
           <input className="hp-input" type="number" min="0" step="any" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -49,8 +53,6 @@ export function ClipSection({ trip, place, name, clip }: { trip: string; place: 
           <input type="file" className="visually-hidden" accept="video/*" disabled={Boolean(busy)}
             onChange={(e) => { const file = e.target.files?.[0]; if (file) void add(file); e.target.value = ''; }} />
         </label>
-        <a href={pexelsSearch(name)} target="_blank" rel="noreferrer">Search Pexels for videos</a>
-        <span className="grow" />
         {clip && <button type="button" className="hp-button hp-button--quiet" disabled={Boolean(busy)} onClick={() => void during('Removing…', () => act('activity.remove_clip', subject))}><Icon name="trash-2" />Remove video</button>}
       </div>
       <div role="status">{busy && <span className="hp-muted">{busy}</span>}</div>
