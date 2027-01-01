@@ -39,6 +39,9 @@ the person ([AI-10](0007-assistant.md)).
 | Dated entry | `conditions.add_date`, `conditions.update_date`, `conditions.remove_date`, `conditions.get_holidays`, `conditions.get_park_hours` | No |
 | Flight price | `conditions.set_fare`, `conditions.remove_fare` | No |
 
+Actions not built yet: `activity.set_clip`, `activity.remove_clip`, which put a highlight's video on
+and take it off, outside a draft ([CLIP-1](0016-videos.md)).
+
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
 
