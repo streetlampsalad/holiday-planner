@@ -1,0 +1,17 @@
+{
+  "comment": "LOOK-4. Each stop is [latitude, longitude, nights, month of arrival or null].",
+  "cases": [
+    { "name": "Los Angeles and San Francisco", "set": "sunset", "stops": [[34.05, -118.24, 5, 9], [37.77, -122.42, 3, 9]] },
+    { "name": "Banff and Vancouver", "set": "mountains", "stops": [[51.18, -115.57, 4, 9], [49.28, -123.12, 3, 9]] },
+    { "name": "New York and Toronto", "set": "city", "stops": [[40.71, -74.01, 4, 9], [43.65, -79.38, 2, 9]] },
+    { "name": "Honolulu", "set": "island", "stops": [[21.31, -157.86, 7, 6]] },
+    { "name": "Krakow and Salzburg", "set": "mediterranean", "stops": [[50.06, 19.94, 4, 5], [47.81, 13.06, 6, 5]] },
+    { "name": "Dallas and Las Vegas", "set": "desert", "stops": [[32.78, -96.80, 3, 10], [36.17, -115.14, 2, 10]] },
+    { "name": "Tokyo and Kyoto", "set": "blossom", "stops": [[35.68, 139.69, 5, 4], [35.01, 135.77, 4, 4]] },
+    { "name": "Reykjavik", "set": "northern", "stops": [[64.15, -21.94, 5, 6]] },
+    { "name": "Vienna in winter", "set": "northern", "stops": [[48.21, 16.37, 5, 12]] },
+    { "name": "no dates", "set": "mediterranean", "stops": [[48.21, 16.37, 5, null]] },
+    { "name": "the most nights win", "set": "city", "stops": [[34.05, -118.24, 3, 9], [40.71, -74.01, 3, 9], [43.65, -79.38, 2, 9]] },
+    { "name": "a tie goes to the one reached first", "set": "sunset", "stops": [[34.05, -118.24, 3, 9], [40.71, -74.01, 3, 9]] }
+  ]
+}

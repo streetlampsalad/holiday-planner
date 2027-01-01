@@ -18,22 +18,21 @@ export function legsOf(story: Story): number {
 export interface Picture {
   place: string;
   activity?: string;
-  credit?: string;
+  highlight?: true;
 }
 
-/** The photos of a stop, in the order its screen brings them in: the place's, then each activity's. */
+/** The photos of a stop's collage: the place's, then each activity's, highlights first (SHOW-24). */
 export function picturesOf(story: Story, screen: StopScreen): Picture[] {
   const here = story.stops[screen.number - 1];
-  const place: Picture[] = here.photo ? [{ place: here.place, credit: here.photo.credit }] : [];
-  // A highlight's photo is kept for its own screen (SHOW-4).
-  return place.concat((screen.activities ?? []).filter((a) => a.photo && !a.highlight).map((a) => ({ place: here.place, activity: a.name, credit: a.photo!.credit })));
+  const place: Picture[] = here.photo ? [{ place: here.place }] : [];
+  return place.concat((screen.activities ?? []).filter((a) => a.photo).map((a) => ({ place: here.place, activity: a.name, ...(a.highlight ? { highlight: true as const } : {}) })));
 }
 
 /** How many presses of next a screen takes before the following one (SHOW-19). */
 export function stepsOf(story: Story, screen: Screen): number {
   if (screen.screen === 'route') return legsOf(story);
-  // How you get there, then each photo.
-  return screen.screen === 'stop' ? 1 + picturesOf(story, screen).length : 0;
+  // How you get there, then the collage where there are photos.
+  return screen.screen === 'stop' ? (picturesOf(story, screen).length ? 2 : 1) : 0;
 }
 
 /** One press of next or back; null at either end. */

@@ -7,7 +7,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { stepsOf } from '../../src/present/steps.ts';
 import type { Job } from '../../src/recorder/record.ts';
+import { createRecorderServer } from '../../src/recorder/server.ts';
 import { createPresentingApp, presentCode, tvCode } from '../../src/server/present-app.ts';
+import { recorderAt } from '../../src/server/recorder.ts';
 import type { ShowState } from '../../src/server/show.ts';
 import { fixture } from '../fixtures.ts';
 import { startApp, type App } from './harness.ts';
@@ -25,7 +27,7 @@ beforeAll(async () => {
   const record = async (job: Job) => {
     jobs.push(job);
     if (held) await new Promise<void>((done) => held!.push(done));
-    return Buffer.from(`video of screen ${job.screen}, step ${job.step}`);
+    return { video: Buffer.from(`video of screen ${job.screen}, step ${job.step}`), hd: Buffer.from(`smaller video of screen ${job.screen}, step ${job.step}`) };
   };
   app = await startApp(undefined, { videos: { record, dir, appUrl: 'http://app:8081', build: 'one' } });
   presenting = createPresentingApp(app.store, app.server);
@@ -92,12 +94,32 @@ test('SHOW-20: with a video not ready, or one the TV cannot play, the TV draws t
   const told = await show(wrapUp, 0);
   expect(told).toMatchObject({ live: true });
   expect(told.video).toBeUndefined();
+  // How many are ready: all but those of the screen whose words just changed.
+  expect(told.ready!.of).toBe(keys(`${id}.A.2`).length);
+  expect(told.ready!.made).toBeGreaterThan(0);
+  expect(told.ready!.made).toBeLessThan(told.ready!.of);
   held.forEach((done) => done());
   held = null;
   await expect.poll(async () => (await state()).video).toBeTruthy();
 
   const { video } = await state();
+  // Beside each is its 1920 by 1080 copy, for a screen that cannot play the 4K one.
+  const small = await fetch(`${url}${video!.replace('.mp4', '.hd.mp4')}`, { headers: tv() });
+  expect(await small.text()).toBe(`smaller video of screen ${wrapUp}, step 0`);
   const failed = await fetch(`${url}/api/show/failed`, { method: 'POST', headers: { ...tv(), 'content-type': 'application/json' }, body: JSON.stringify({ video }) });
   expect(failed.status).toBe(200);
   expect(await state()).toMatchObject({ live: true });
+});
+
+test('SHOW-20: the recorder hands back both sizes of a step', async () => {
+  const both = { video: Buffer.from('the 4K one'), hd: Buffer.from('the smaller one') };
+  const service = createRecorderServer(async () => both);
+  await new Promise<void>((done) => service.listen(0, '127.0.0.1', done));
+  try {
+    const ask = recorderAt(`http://127.0.0.1:${(service.address() as AddressInfo).port}`);
+    expect(await ask({ url: 'http://app/record', stamp: 'one', screen: 0, step: 0 })).toEqual(both);
+  } finally {
+    service.closeAllConnections();
+    service.close();
+  }
 });

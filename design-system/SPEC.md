@@ -28,6 +28,9 @@ dark mode, phone layouts.
 5. **Content leads, controls follow.** A row shows what it is. The buttons that act on it are quiet
    until pointed at or focused. One filled button per view marks the next step.
 
+Presentation screens are the exception to the first: they are there to excite, so each has a look and
+a colour set ([LOOK-1 and LOOK-2](../specs/0017-themes.md)).
+
 ## Requirements and how each is checked
 
 `S` checks run in `checks/static.mjs`, `P` checks in `checks/page.mjs` (a real browser),
@@ -55,7 +58,8 @@ dark mode, phone layouts.
 | DS-18 | Every type style uses the bundled family, none is smaller than 12 px, `text.body` is at least 15 px, and the bundled font files have the optical size axis. | S |
 | DS-19 | An icon button has no border or fill until pointed at. | P |
 | DS-20 | A photo and the placeholder that stands in for it are the same size, and a photo fills its frame without being stretched. | P |
-| DS-21 | A highlight is marked by a star icon and words or an accessible name, never by colour alone. On a presentation its screen (`story-highlight`) lets the photo fill the screen, with its words on a solid card, not on the picture itself. | P |
+| DS-21 | A highlight is marked by a star icon and words or an accessible name, never by colour alone. On a presentation its screen (`story-highlight`) lets the photo fill the screen, with its words on a solid card, not on the picture itself, except as the Movie trailer and Postcards looks draw it ([LOOK-1](../specs/0017-themes.md)). | P |
+| DS-22 | Every colour set of [LOOK-2](../specs/0017-themes.md) is a group of tokens with the same names: `page`, `panel`, `text`, `muted`, `accent` and `accent-2`. Each of the last four has a contrast of at least 4.5:1 on both `page` and `panel`, and no `page` is lighter than a relative luminance of 0.2. | S |
 
 ## Typography
 
@@ -94,6 +98,9 @@ text about 1/27 and a screen's title at least 1/12. On a highlight's card, which
 be seen, the name is at least 1/18. [SHOW-18](../specs/0009-presenting.md) is the
 requirement, tested in the app.
 
+A presentation look may set titles in capitals, space them widely and use heavier weights of Inter
+(800 and 900).
+
 ## Photos
 
 Photos say where a row is at a glance. Rules:
@@ -101,7 +108,8 @@ Photos say where a row is at a glance. Rules:
 - One photo for each thing. Three sizes: on a stop's row (`photo-thumb`, row size), beside an item in a
   list (`photo-thumb`), and across the top of an opened place (`photo-banner`).
 - Cropped to fill its frame, never stretched. No filters or gradients over it, and text only on a
-  solid label (a presentation's names on photos).
+  solid label (a presentation's names on photos). The one exception is the Movie trailer look, which
+  darkens the foot of a photo and sets words on that.
 - No photo shows a quiet tile with an icon, so rows stay in line and nothing looks broken.
 - The name is always written beside it. The photo is decoration to a screen reader, and its button
   says what it does.

@@ -5,20 +5,21 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { join } from 'node:path';
 import { activityPhoto } from '../core/photos.ts';
 import { stepsOf } from '../present/steps.ts';
-import type { Job } from '../recorder/record.ts';
+import type { Job, Video } from '../recorder/record.ts';
 import type { Show } from './show.ts';
 import { pricedTrip } from './serve.ts';
 import { story, type Story } from './story.ts';
 import type { Store } from './store.ts';
 
 export type Choice = Pick<Show, 'version' | 'others' | 'costs'>;
-export type MakeVideo = (job: Job) => Promise<Buffer>;
+export type MakeVideo = (job: Job) => Promise<Video>;
 
 /** A video that nobody has wanted for this long is thrown away. */
 const KEPT_MS = 30 * 24 * 3600_000;
 /** After the recorder has failed, it is left alone this long. */
 const REST_AFTER_FAILURE_MS = 30_000;
-const NAME = /^[0-9a-f]{32}$/;
+/** A step's video, or with `.hd` its 1920 by 1080 copy. */
+const NAME = /^[0-9a-f]{32}(\.hd)?$/;
 
 export interface Settings {
   dir: string;
@@ -78,10 +79,15 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
       const next = waiting.shift()!;
       if (existsSync(fileOf(next.key))) continue;
       try {
-        const video = await record({ url: next.url, stamp: next.stamp, screen: next.screen, step: next.step });
+        const { video, hd } = await record({ url: next.url, stamp: next.stamp, screen: next.screen, step: next.step });
         if (stopped) break;
-        writeFileSync(`${fileOf(next.key)}.part`, video);
-        renameSync(`${fileOf(next.key)}.part`, fileOf(next.key));
+        const keep = (name: string, bytes: Buffer) => {
+          writeFileSync(`${fileOf(name)}.part`, bytes);
+          renameSync(`${fileOf(name)}.part`, fileOf(name));
+        };
+        // The 4K one last: a step counts as made once both are there.
+        if (hd) keep(`${next.key}.hd`, hd);
+        keep(next.key, video);
         ready();
       } catch (error) {
         // The same would happen to the rest. They are asked for again with the next presentation.
@@ -101,22 +107,24 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
       const url = pageFor(choice);
       const stamp = hash(all.map((s) => s.key));
       const now = new Date();
-      for (const { key } of all) if (existsSync(fileOf(key))) utimesSync(fileOf(key), now, now);
+      for (const name of all.flatMap(({ key }) => [key, `${key}.hd`])) if (existsSync(fileOf(name))) utimesSync(fileOf(name), now, now);
       const missing = all.filter((s) => !existsSync(fileOf(s.key))).map((s) => ({ ...s, url, stamp }));
       const first = [...missing.filter((s) => s.screen >= screen), ...missing.filter((s) => s.screen < screen)];
       waiting = [...first, ...waiting.filter((w) => !missing.some((m) => m.key === w.key))];
       void work();
     },
-    /** The videos for the step that is up and the one a press of next would bring, where made. */
-    keysFor(show: Show): { video?: string; next?: string } {
+    /** The videos for the step that is up and the one a press of next would bring, where made, and
+     * how many of the presentation's are made. */
+    keysFor(show: Show): { video?: string; next?: string; ready: { made: number; of: number } } {
       const all = steps(show);
       const at = all.findIndex((s) => s.screen === show.screen && s.step === show.step);
       const made = (found: Step | undefined) => (found && !unplayable.has(found.key) && existsSync(fileOf(found.key)) ? found.key : undefined);
-      return at < 0 ? {} : { video: made(all[at]), next: made(all[at + 1]) };
+      const ready = { made: all.filter(made).length, of: all.length };
+      return at < 0 ? { ready } : { video: made(all[at]), next: made(all[at + 1]), ready };
     },
     read: (key: string) => (NAME.test(key) && existsSync(fileOf(key)) ? readFileSync(fileOf(key)) : undefined),
-    cannotPlay(key: string) {
-      unplayable.add(key);
+    cannotPlay(name: string) {
+      unplayable.add(name.replace(/\.hd$/, ''));
     },
     stop() {
       stopped = true;

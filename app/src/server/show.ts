@@ -32,8 +32,10 @@ export interface ShowState {
   next?: string;
   /** Videos are made, and the one for this step is not ready or will not play. */
   live?: boolean;
+  /** With `live`: how many of the presentation's videos are ready. */
+  ready?: { made: number; of: number };
 }
-export type Picture = Pick<ShowState, 'video' | 'next' | 'live'>;
+export type Picture = Pick<ShowState, 'video' | 'next' | 'live' | 'ready'>;
 
 /** A still picture left long can burn into an OLED screen. */
 export const REST_MS = 300_000;
@@ -43,10 +45,11 @@ export function createShows(rest = REST_MS, cleared: () => void = () => {}, pict
   const watching = new Set<ServerResponse>();
   const tell = () => watching.forEach((res) => res.write(`data: ${JSON.stringify(state)}\n\n`));
   const look = () => {
-    const { video, next, live } = state.show ? picture(state.show) : {};
+    const { video, next, live, ready } = state.show ? picture(state.show) : {};
     state.video = video;
     state.next = next;
     state.live = live;
+    state.ready = ready;
   };
   return {
     state,
@@ -65,9 +68,10 @@ export function createShows(rest = REST_MS, cleared: () => void = () => {}, pict
     /** A video became ready, or turned out not to play. */
     refresh() {
       if (!state.show) return;
-      const before = `${state.video} ${state.next} ${state.live}`;
+      const seen = () => `${state.video} ${state.next} ${state.live} ${state.ready?.made}`;
+      const before = seen();
       look();
-      if (`${state.video} ${state.next} ${state.live}` !== before) tell();
+      if (seen() !== before) tell();
     },
     watch(req: IncomingMessage, res: ServerResponse) {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
