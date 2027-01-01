@@ -228,7 +228,8 @@
 .hp-story[data-look="postcards"] .hp-photo strong { right: 0; bottom: 0.1em; padding: 0 0.5em; border-radius: 0; background: var(--story-paper); color: var(--story-page); }
 .hp-story[data-look="postcards"] .hp-photo::after { position: absolute; top: -0.2em; left: 50%; width: 3em; height: 0.7em; margin-left: -1.5em; background: var(--story-accent-2); opacity: 0.8; content: ""; }
 .hp-story[data-look="postcards"] .hp-story__visual { border: 0.25em solid var(--story-paper); border-radius: 0; }
-.hp-story[data-look="postcards"] .hp-highlight:not(.hp-highlight--plain) .hp-highlight__photo { top: 4%; left: 5%; width: 90%; height: 90%; border: 0.35em solid var(--story-paper); box-shadow: var(--shadow-overlay); transform: rotate(-1deg); }
+.hp-story[data-look="postcards"] .hp-highlight:not(.hp-highlight--plain) .hp-highlight__photo,
+.hp-story[data-look="postcards"] .hp-highlight:not(.hp-highlight--plain) .hp-highlight__clip { top: 4%; left: 5%; width: 90%; height: 90%; border: 0.35em solid var(--story-paper); box-shadow: var(--shadow-overlay); transform: rotate(-1deg); }
 .hp-story[data-look="postcards"] .hp-highlight__card { --color-text-primary: var(--story-page); --color-text-muted: var(--story-page); border-radius: 0; background: var(--story-paper); color: var(--story-page); box-shadow: var(--shadow-overlay); transform: rotate(1.2deg); }
 .hp-stamp { display: flex; flex: none; flex-direction: column; align-items: center; align-self: flex-start; justify-content: center; width: 5.4em; height: 5.4em; border: 0.18em solid var(--color-accent-default); border-radius: 50%; color: var(--color-accent-default); font-weight: var(--font-weight-heavy); line-height: 1.1; text-transform: uppercase; transform: rotate(-10deg); }
 .hp-stamp strong { font-size: 1.5em; }

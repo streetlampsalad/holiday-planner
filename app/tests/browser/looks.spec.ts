@@ -129,6 +129,26 @@ test('LOOK-1: the cover shows up to three photos of the trip, and none where the
   }
 });
 
+test("LOOK-1: in postcards a highlight's video sits in the same frame as its photo", async ({ page, app }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const data = fixture('europe-2026.json');
+  data.options[0].versions[1].stops.find((s: any) => s.place === 'salzburg').activities = [{ name: 'Lake tour', days: 1, highlight: true }];
+  const id = await app.load(data);
+  await app.post('activity.set_photo', { trip: id, place: 'salzburg', activity: 'Lake tour', mime: 'image/jpeg', data_base64: picture('Lake') });
+  await app.post('trip.update', { trip: id, look: 'postcards' });
+  await open(page, app, id);
+  await start(page);
+  for (let i = 0; i < 40 && !(await screen(page, 'highlight').isVisible()); i += 1) await next(page);
+  // With reduced motion no video plays, so one is put where the page puts it.
+  const [photo, clip] = await screen(page, 'highlight').evaluate((box) => {
+    const video = document.createElement('video');
+    video.className = 'hp-highlight__clip';
+    box.insertBefore(video, box.querySelector('.hp-highlight__card'));
+    return [box.querySelector('.hp-highlight__photo')!, video].map((e) => JSON.stringify(e.getBoundingClientRect()));
+  });
+  expect(clip).toBe(photo);
+});
+
 test('LOOK-1: the boarding pass shows the code of a city it knows and no other', async ({ page, app }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const data = fixture('us-canada.json');
