@@ -19,6 +19,7 @@ the person ([AI-10](0007-assistant.md)).
 | Place | `place.add`, `place.update`, `place.remove` | No |
 | Place photo | `place.set_photo`, `place.remove_photo` | No |
 | Activity photo ([PIC-5](0014-photos.md)) | `activity.set_photo`, `activity.remove_photo` | No |
+| Highlight video ([CLIP-1](0016-videos.md)) | `activity.set_clip`, `activity.remove_clip` | No |
 | Shortlisted transport | `transport.add`, `transport.update`, `transport.remove` | No |
 | Trip note | `note.add`, `note.update`, `note.remove` | No |
 | Stop | `stop.add`, `stop.move`, `stop.update`, `stop.remove` | Yes |
@@ -41,9 +42,6 @@ the person ([AI-10](0007-assistant.md)).
 
 `draft.save` must say which kind: `iteration` ("Replace with this") or `option` ("Keep both"). There
 is no default.
-
-Actions not built yet: `activity.set_clip`, `activity.remove_clip`, which put a highlight's video on
-and take it off, outside a draft ([CLIP-1](0016-videos.md)).
 
 In a draft, a stop is addressed by its position, a leg by its number, and an activity by its stop and
 its position in that stop's list in the order added, counting from 1.

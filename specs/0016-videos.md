@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: CLIP-1, CLIP-2, CLIP-3, CLIP-4, CLIP-5
-
 ## Goal
 
 A highlight builds excitement: a few seconds of the real thing moving, sharp on a 4K TV, then the
