@@ -76,6 +76,16 @@ export interface ActivityPhoto {
   photo: Photo | null;
 }
 
+/** A highlight's short video (specs/0016), which goes with a place and name as its photo does. */
+export interface ActivityClip {
+  place: string;
+  activity: string;
+  /** The video itself is kept apart, by this id. */
+  clip: string;
+  /** How long it runs. */
+  seconds?: number;
+}
+
 // When to go (specs/0011). Conditions, dated entries and fares belong to the trip, like places.
 export type WeatherLevel = 'ideal' | 'fair' | 'poor';
 export type CrowdLevel = 'quiet' | 'moderate' | 'busy';
@@ -321,6 +331,8 @@ export interface Trip {
   holidays_checked?: HolidayCheck[];
   parks?: ParkHours[];
   activity_photos: ActivityPhoto[];
+  /** Left out until a highlight has one. Not exported (specs/0016). */
+  activity_clips?: ActivityClip[];
 }
 
 export const clone = <T>(value: T): T => structuredClone(value);

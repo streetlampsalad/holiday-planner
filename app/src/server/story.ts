@@ -1,6 +1,7 @@
 // The screens of a presentation (specs/0009, SHOW-2). The presentation draws only this.
 import { highlightOf, shownFeedback } from '../core/feedback.ts';
 import { stopActivities } from '../core/activities.ts';
+import { activityClip, CLIP_SECONDS } from '../core/clips.ts';
 import { journeys } from '../core/highlights.ts';
 import { activityPhoto } from '../core/photos.ts';
 import { addDays, summarise } from '../core/calc.ts';
@@ -60,6 +61,9 @@ export interface Highlight {
 }
 export interface HighlightScreen extends Highlight {
   screen: 'highlight';
+  /** The id of its video, which plays before the photo (specs/0016). */
+  clip?: string;
+  clip_seconds?: number;
   /** Set for a journey (LIST-10): where it goes from and to, and how. */
   journey?: { from: string; to: string; modes: Mode[] };
   date?: string;
@@ -127,7 +131,8 @@ export function story(trip: PricedTrip, id: string, { others = [], costs = true 
   };
   const show = (highlight: Highlight) => {
     found.push(highlight);
-    return { screen: 'highlight' as const, ...highlight };
+    const video = activityClip(trip, highlight.at, highlight.title);
+    return { screen: 'highlight' as const, ...highlight, ...(video ? { clip: video.clip, clip_seconds: video.seconds ?? CLIP_SECONDS } : {}) };
   };
   /** The journeys that set off on this leg. A leg's date is the day the stop before it is left. */
   const setOff = (leg: number) => {

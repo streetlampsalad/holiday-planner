@@ -19,6 +19,7 @@ the person ([AI-10](0007-assistant.md)).
 | Place | `place.add`, `place.update`, `place.remove` | No |
 | Place photo | `place.set_photo`, `place.remove_photo` | No |
 | Activity photo ([PIC-5](0014-photos.md)) | `activity.set_photo`, `activity.remove_photo` | No |
+| Highlight video ([CLIP-1](0016-videos.md)) | `activity.set_clip`, `activity.remove_clip` | No |
 | Shortlisted transport | `transport.add`, `transport.update`, `transport.remove` | No |
 | Trip note | `note.add`, `note.update`, `note.remove` | No |
 | Stop | `stop.add`, `stop.move`, `stop.update`, `stop.remove` | Yes |

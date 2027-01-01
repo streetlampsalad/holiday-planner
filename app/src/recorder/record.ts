@@ -5,6 +5,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright-core';
+import type { Clip } from '../web/record.ts';
+import { composeClip } from './compose.ts';
 
 export const FPS = 30;
 /** No movement lasts longer (SHOW-19). */
@@ -81,6 +83,8 @@ export function createRecorder() {
     const page = await pageFor(job);
     const length = Math.min(LONGEST_MS, await page.evaluate(([screen, step]) => window.hpRecording!.move(screen, step), [job.screen, job.step]));
     const picture = () => page.screenshot({ type: 'jpeg', quality: 95 });
+    const clip = await page.evaluate((screen) => window.hpRecording!.clip(screen), job.screen);
+    if (clip) return withClip(page, clip, length);
     async function* frames() {
       for (let at = 0; at * 1000 / FPS < length; at += 1) {
         await page.evaluate((ms) => window.hpRecording!.seek(ms), at * 1000 / FPS);
@@ -91,6 +95,26 @@ export function createRecorder() {
       for (let i = 0; i < LAST_FRAMES; i += 1) yield last;
     }
     return encode(frames());
+  }
+
+  /** A highlight with a clip: its card is drawn alone and laid over the clip (CLIP-4). */
+  async function withClip(page: Page, clip: Clip, length: number) {
+    const kept = await page.context().request.get(new URL(clip.url, page.url()).href);
+    if (!kept.ok()) throw new Error(`The clip answered ${kept.status()}`);
+    const card: Buffer[] = [];
+    const alone = async () => {
+      await page.evaluate(() => window.hpRecording!.cardOnly(true));
+      card.push(await page.screenshot({ type: 'png', omitBackground: true }));
+      await page.evaluate(() => window.hpRecording!.cardOnly(false));
+    };
+    for (let at = 0; at * 1000 / FPS < length; at += 1) {
+      await page.evaluate((ms) => window.hpRecording!.seek(ms), at * 1000 / FPS);
+      await alone();
+    }
+    await page.evaluate(() => window.hpRecording!.settle());
+    await alone();
+    const still = await page.screenshot({ type: 'jpeg', quality: 95 });
+    return composeClip({ clip: await kept.body(), card, still, photo: clip.photo, box: clip.box });
   }
 
   return {

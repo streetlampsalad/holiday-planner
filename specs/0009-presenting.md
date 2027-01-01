@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: SHOW-23, SHOW-24
-
 ## Goal
 
 Show a trip on the TV in a way that is good to look at, and keep what the second traveller thinks
@@ -407,7 +405,7 @@ own screens (SHOW-21) follow.
 5. TV setup.
 
 The design system needs: a story screen layout, large text sizes, a progress strip, a reaction
-control, remote buttons and a photo with credit, all drawable on Chromium 68.
+control, remote buttons and a photo, all drawable on Chromium 68.
 
 ## What casting needs
 

@@ -5,7 +5,7 @@ import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { runAction } from './actions/index.ts';
 import { ActionError } from './errors.ts';
-import { readBody, send, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { readBody, send, serveClip, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
 import { sendVideo } from '../cast/video.ts';
 import type { Caster } from './caster.ts';
 import type { Videos } from './videos.ts';
@@ -107,6 +107,7 @@ export function createPresentingApp(store: Store, { announce, shows, caster, vid
           if (!video) throw new ActionError('There is no such video', 404);
           return sendVideo(req, res, video);
         }
+        if (first === 'api' && second === 'clips' && third && !fourth) return serveClip(req, res, store, third);
         if (url.pathname === '/api/show') return send(res, 200, shows.state);
         if (url.pathname === '/api/show/events') return shows.watch(req, res);
         if (first === 'api' && second === 'versions' && third && fourth === 'story' && !rest.length) return serveStory(res, store, third, url);

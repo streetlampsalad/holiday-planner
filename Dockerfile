@@ -44,6 +44,7 @@ ENV NODE_ENV=production
 WORKDIR /repo/app
 COPY app/package.json app/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
+COPY app/src/core ./src/core
 COPY app/src/recorder ./src/recorder
 USER pwuser
 EXPOSE 8091

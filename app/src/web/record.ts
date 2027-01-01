@@ -11,12 +11,23 @@ import type { Outline } from '../present/map.ts';
 import { createPresentation, type Presentation } from '../present/render.ts';
 import type { Story } from '../server/story.ts';
 
+export interface Clip {
+  url: string;
+  /** With no photo, the clip's last picture stays. */
+  photo: boolean;
+  box: { x: number; y: number; width: number; height: number };
+}
+
 export interface Recording {
   /** Starts the movement that ends at this step, holds it at its start, and says how long it lasts. */
   move(screen: number, step: number): Promise<number>;
   seek(ms: number): void;
   /** Ends the movement: the page as it stays. */
   settle(): void;
+  /** The clip of the screen that is up, and where its photo is, in pictures' pixels (specs/0016). */
+  clip(screen: number): Clip | null;
+  /** Leaves only the highlight's card to be seen, to be laid over the clip. */
+  cardOnly(on: boolean): void;
 }
 declare global {
   interface Window { hpRecording?: Recording }
@@ -34,7 +45,7 @@ const get = async <T>(path: string): Promise<T> => {
 const movements = () => document.getAnimations();
 const pictures = () => Promise.all(Array.from(document.images, (image) => image.decode().catch(() => {})));
 
-function recording(presentation: Presentation): Recording {
+function recording(presentation: Presentation, story: Story): Recording {
   return {
     async move(screen, step) {
       // From the step before, or for a title from another screen, so that the movement is the one seen.
@@ -58,6 +69,19 @@ function recording(presentation: Presentation): Recording {
       });
     },
     settle: () => presentation.finish(),
+    clip(screen) {
+      const told = story.screens[screen];
+      const box = document.querySelector('.hp-highlight');
+      if (!box || told.screen !== 'highlight' || !told.clip) return null;
+      const { left, top, width, height } = box.getBoundingClientRect();
+      const ratio = window.devicePixelRatio;
+      // Even sizes, which the video needs.
+      const even = (n: number) => 2 * Math.round((n * ratio) / 2);
+      return { url: `/api/clips/${told.clip}.mp4`, photo: Boolean(told.photo), box: { x: even(left), y: even(top), width: even(width), height: even(height) } };
+    },
+    cardOnly(on) {
+      document.documentElement.classList.toggle('is-card-only', on);
+    },
   };
 }
 
@@ -74,7 +98,7 @@ async function start() {
     held: true,
     // The page is drawn at two pixels for one, so this asks for the copy a 4K picture needs (SHOW-15).
     photoUrl: (place, activity, width) => `/api/photos/${encodeURIComponent(trip)}/${encodeURIComponent(place)}?w=${width}${activity ? `&activity=${encodeURIComponent(activity)}` : ''}`,
-  }));
+  }), story);
 }
 
 void start();

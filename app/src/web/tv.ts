@@ -103,7 +103,11 @@ async function follow(state: ShowState) {
   };
   const ending = (show.finish ?? 0) > finished;
   finished = show.finish ?? 0;
-  if (fresh) go();
+  if (fresh) {
+    go();
+    // Under a video nothing of the page is seen, so its clip is not played as well.
+    if (state.video) up.finish();
+  }
   player.follow(state, show.screen, show.step, (still) => {
     // A video may end after the presentation it covered has gone.
     if (presentation !== up) return;

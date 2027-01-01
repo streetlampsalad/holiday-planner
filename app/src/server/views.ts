@@ -6,6 +6,7 @@ import { activityCost, addDays, difference, summarise, type Summary } from '../c
 import { brokenTickets, chain } from '../core/chain.ts';
 import { compare } from '../core/compare.ts';
 import { compareMapData, mapData } from '../core/mapdata.ts';
+import { activityClip } from '../core/clips.ts';
 import { activityPhoto } from '../core/photos.ts';
 import { convert, dailySpendPrice, fromSaved, isForeign, isOld, type Rates } from '../core/money.ts';
 import type { Option, Photo, Plan, Priced, SavedRates, Stop, Trip } from '../core/types.ts';
@@ -98,7 +99,7 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
       days: activities ? {
         ...activities,
         /** Each with what its price comes to in the trip's currency (LIST-9). */
-        list: activities.list.map((a) => ({ ...a, photo: shown(activityPhoto(trip, stop.place, a.name)?.photo), ...converted(trip, a, a.price), cost: activityCost(trip, a)?.toFixed(2) ?? null })),
+        list: activities.list.map((a) => ({ ...a, photo: shown(activityPhoto(trip, stop.place, a.name)?.photo), clip: activityClip(trip, stop.place, a.name)?.clip, ...converted(trip, a, a.price), cost: activityCost(trip, a)?.toFixed(2) ?? null })),
         words: dayWords(stop.nights, activities),
       } : null,
     };
@@ -110,7 +111,7 @@ export function planView(trip: PricedTrip, plan: Plan & { saved_rates?: SavedRat
     return {
       ...leg,
       /** Where the journey highlight's photo is kept, and the photo (PIC-9). */
-      ...(journey ? { highlight_place: journey.place, highlight_photo: shown(activityPhoto(trip, journey.place, journey.name)?.photo) } : {}),
+      ...(journey ? { highlight_place: journey.place, highlight_photo: shown(activityPhoto(trip, journey.place, journey.name)?.photo), highlight_clip: activityClip(trip, journey.place, journey.name)?.clip } : {}),
       ...converted(trip, leg, leg.price_per_person),
       number: i + 1,
       from,
