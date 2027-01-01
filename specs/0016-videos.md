@@ -1,6 +1,8 @@
 # 0016 Short video clips for highlights
 
-Status: Draft
+Status: Approved
+
+Not built yet: CLIP-1, CLIP-2, CLIP-3, CLIP-4, CLIP-5
 
 ## Goal
 
@@ -8,7 +10,8 @@ A highlight builds excitement: a few seconds of the real thing moving, sharp on 
 still photo. Disneyland shows its fireworks or its parade, not only a picture of the castle.
 
 The owner asked for this on 31 December 2026, after a first presentation, and asked for it to be
-thought through before it is built.
+thought through before it is built. On 1 January 2027 the owner chose adding clips from Pexels'
+website by hand, which approves this spec.
 
 ## Terms
 

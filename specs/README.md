@@ -21,7 +21,7 @@ This app is built spec first. Nothing is built or changed unless a spec says so.
 | [0013-currencies.md](0013-currencies.md) | Prices in their own currency, totals in one, exchange rates | Approved |
 | [0014-photos.md](0014-photos.md) | Photos of places and activities in the plan | Approved |
 | [0015-travel-and-time-in-places.md](0015-travel-and-time-in-places.md) | How much of a trip is travelling and how much is in places | Approved |
-| [0016-videos.md](0016-videos.md) | Short video clips for highlights | Draft |
+| [0016-videos.md](0016-videos.md) | Short video clips for highlights | Approved |
 
 ## Build order [Decided]
 
