@@ -21,13 +21,21 @@ export interface Job {
   step: number;
 }
 
-async function encode(frames: AsyncIterable<Buffer>): Promise<Buffer> {
+/** The 4K video of a step, and its 1920 by 1080 copy for a screen that cannot play that (SHOW-20). */
+export interface Video {
+  video: Buffer;
+  hd?: Buffer;
+}
+
+async function encode(frames: AsyncIterable<Buffer>): Promise<Video> {
   const dir = await mkdtemp(join(tmpdir(), 'hp-video-'));
   const file = join(dir, 'step.mp4');
+  const small = join(dir, 'step.hd.mp4');
+  const h264 = (level: string, to: string) => ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-profile:v', 'high', '-level', level, '-color_range', 'tv', '-movflags', '+faststart', to];
   try {
     const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-      '-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18',
-      '-profile:v', 'high', '-level', '5.1', '-color_range', 'tv', '-movflags', '+faststart', file], { stdio: ['pipe', 'ignore', 'pipe'] });
+      '-filter_complex', '[0:v]scale=in_range=pc:out_range=tv,format=yuv420p,split[uhd][full];[full]scale=1920:1080:flags=lanczos[hd]',
+      '-map', '[uhd]', ...h264('5.1', file), '-map', '[hd]', ...h264('4.1', small)], { stdio: ['pipe', 'ignore', 'pipe'] });
     let said = '';
     ffmpeg.stderr.on('data', (chunk) => {
       said = `${said}${String(chunk)}`.slice(-500);
@@ -43,7 +51,7 @@ async function encode(frames: AsyncIterable<Buffer>): Promise<Buffer> {
     }
     ffmpeg.stdin.end();
     if ((await ended) !== 0) throw new Error(`ffmpeg failed: ${said}`);
-    return await readFile(file);
+    return { video: await readFile(file), hd: await readFile(small) };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

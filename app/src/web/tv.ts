@@ -54,11 +54,23 @@ function wake(after: number) {
   resting = window.setTimeout(() => root.classList.add('tv--resting'), after);
 }
 
+// A video becoming ready is not a press, so it does not keep a still picture lit.
+let pressed = '';
+let pictures = '';
+function told(state: ShowState) {
+  const now = `${JSON.stringify(state.show)} ${state.rev}`;
+  const what = `${state.video} ${state.next} ${state.live} ${state.ready && state.ready.made}`;
+  if (now !== pressed || what === pictures) wake(state.rest);
+  pressed = now;
+  pictures = what;
+}
+
 async function follow(state: ShowState) {
   const show = state.show;
   if (!show) return say('Press "Show on the TV" on your phone.');
   const query = show.others.map((id) => `with=${encodeURIComponent(id)}`).concat(show.costs ? [] : ['costs=off']).join('&');
   const path = `/api/versions/${encodeURIComponent(show.version)}/story?${query}`;
+  let fresh = false;
   if (path !== shown || state.rev !== revision) {
     const story = await get<Story>(path);
     if (!outline) outline = await get<Outline>('/data/outline.geojson');
@@ -69,6 +81,7 @@ async function follow(state: ShowState) {
       player.stop();
       root.textContent = '';
       const trip = show.version.split('.')[0];
+      fresh = true;
       presentation = createPresentation(root, story, {
         outline,
         reducedMotion: false,
@@ -78,15 +91,24 @@ async function follow(state: ShowState) {
     shown = path;
     revision = state.rev;
   }
-  const at = presentation!.position();
-  if (at.screen !== show.screen || (at.steps > 0 && at.step !== show.step)) presentation!.goTo(show.screen, show.step);
-  else if ((show.finish ?? 0) > finished) {
-    presentation!.finish();
+  const up = presentation!;
+  const go = () => {
+    const at = up.position();
+    if (at.screen !== show.screen || (at.steps > 0 && at.step !== show.step)) up.goTo(show.screen, show.step);
+  };
+  const ending = (show.finish ?? 0) > finished;
+  finished = show.finish ?? 0;
+  if (fresh) go();
+  player.follow(state, show.screen, show.step, (still) => {
+    // A video may end after the presentation it covered has gone.
+    if (presentation !== up) return;
+    go();
+    if (still) up.finish();
+  });
+  if (ending) {
+    up.finish();
     player.finish();
   }
-  finished = show.finish ?? 0;
-  const now = presentation!.position();
-  player.follow(state, now.screen, now.steps > 0 ? now.step : 0);
 }
 
 say('Waiting for your phone…');
@@ -95,7 +117,7 @@ const events = new EventSource('/api/show/events');
 let queue: Promise<unknown> = Promise.resolve();
 events.onmessage = (event) => {
   const state = JSON.parse(event.data as string) as ShowState;
-  wake(state.rest);
+  told(state);
   queue = queue.then(() => follow(state)).catch((error: unknown) => {
     console.error(String(error));
     say('This could not be shown. Press "Show on the TV" again.');

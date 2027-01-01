@@ -16,7 +16,7 @@ async function presentSalzburg(page: Page, url: string, id: string) {
   await page.goto(`${url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
-  const here = page.locator('.hp-story [data-screen="stop"]').filter({ has: page.getByRole('heading', { name: 'Salzburg' }) });
+  const here = page.locator('.hp-story:not(.is-before) [data-screen="stop"]').filter({ has: page.getByRole('heading', { name: 'Salzburg' }) });
   for (let i = 0; i < 60 && !(await here.isVisible()); i += 1) await page.keyboard.press('ArrowRight');
   await expect(here).toBeVisible();
   return here;
@@ -46,7 +46,7 @@ test('SHOW-5: a photo from a Commons page is shown without its credit, and a pla
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.hp-board .hp-photo img')).toBeVisible();
-  await expect(page.locator('.hp-story')).not.toContainText('Ann Example');
+  await expect(page.locator('.hp-story:not(.is-before)')).not.toContainText('Ann Example');
   // It is kept all the same.
   const trip = await app.get(`/api/trips/${id}/export`);
   expect(JSON.stringify(trip)).toContain('Photo: Ann Example, CC BY 4.0, Wikimedia Commons');
@@ -80,7 +80,7 @@ test.describe('on a 4K screen', () => {
     const salzburg = await presentSalzburg(page, app.url, id);
     const map = salzburg.locator('.hp-story__visual > svg');
     await expect(map).toBeVisible();
-    await expect(page.locator('.hp-story canvas, .hp-story svg image')).toHaveCount(0);
+    await expect(page.locator('.hp-story:not(.is-before) canvas, .hp-story:not(.is-before) svg image')).toHaveCount(0);
 
     const image = page.locator('.hp-board .hp-photo img');
     for (let i = 0; i < 4 && !(await image.isVisible()); i += 1) await page.keyboard.press('ArrowRight');

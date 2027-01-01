@@ -1,9 +1,9 @@
 // The recorder's own small service. Like the reader, it has no volume and no published port: the app
 // gives it the address of a page, and gets a video back.
 import { createServer } from 'node:http';
-import type { Job } from './record.ts';
+import type { Job, Video } from './record.ts';
 
-export function createRecorderServer(record: (job: Job) => Promise<Buffer>) {
+export function createRecorderServer(record: (job: Job) => Promise<Video>) {
   return createServer((req, res) => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -20,9 +20,11 @@ export function createRecorderServer(record: (job: Job) => Promise<Buffer>) {
         }
         const job = JSON.parse(body) as Partial<Job>;
         if (typeof job.url !== 'string' || !job.url.startsWith('http://') || typeof job.stamp !== 'string' || !Number.isInteger(job.screen) || !Number.isInteger(job.step)) return send(400, { error: 'Say which step of which page' });
-        const video = await record(job as Job);
-        res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': video.length });
-        res.end(video);
+        // The two sizes go one after the other, and the header says where the second starts.
+        const { video, hd } = await record(job as Job);
+        res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': video.length + (hd?.length ?? 0), ...(hd ? { 'x-hd-length': hd.length } : {}) });
+        res.write(video);
+        res.end(hd);
       } catch (error) {
         send(502, { error: (error as Error).message.split('\n')[0] });
       }

@@ -6,7 +6,7 @@ import { expect, fixture, test, type TestApp } from './fixtures.ts';
 
 test.use({ launchOptions: { args: [] } });
 
-const screen = (page: Page, name: string) => page.locator(`.hp-story [data-screen="${name}"]`);
+const screen = (page: Page, name: string) => page.locator(`.hp-story:not(.is-before) [data-screen="${name}"]`);
 const next = (page: Page) => page.keyboard.press('ArrowRight');
 
 /** Europe 2026 with made-up highlights in Salzburg and a highlight journey to it. */
@@ -46,10 +46,10 @@ async function goTo(page: Page, ready: () => Promise<boolean>) {
 const problems = (page: Page) => page.evaluate(() => {
   const found: string[] = [];
   const stage = document.querySelector('.present__stage')!.getBoundingClientRect();
-  for (const box of document.querySelectorAll('.hp-story, .hp-story__screen, .hp-highlights li')) {
+  for (const box of document.querySelectorAll('.hp-story:not(.is-before), .hp-story:not(.is-before) .hp-story__screen, .hp-story:not(.is-before) .hp-highlights li')) {
     if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) found.push(`${box.className} does not fit`);
   }
-  for (const text of document.querySelectorAll('.hp-story h1, .hp-story p, .hp-story strong, .hp-highlights span')) {
+  for (const text of document.querySelectorAll('.hp-story:not(.is-before) h1, .hp-story:not(.is-before) p, .hp-story:not(.is-before) strong, .hp-story:not(.is-before) .hp-highlights span')) {
     const r = text.getBoundingClientRect();
     if (r.width && (r.right > stage.right + 1 || r.bottom > stage.bottom + 1 || r.left < stage.left - 1 || r.top < stage.top - 1)) found.push(`cut off: ${text.textContent}`);
     // A phone held sideways is mirrored, so couch sizes are judged at TV sizes (SHOW-18).
@@ -58,7 +58,7 @@ const problems = (page: Page) => page.evaluate(() => {
   const photo = document.querySelector('.hp-highlight > .hp-highlight__photo');
   if (photo) {
     const r = photo.getBoundingClientRect();
-    const progress = document.querySelector('.hp-progress')!.getBoundingClientRect();
+    const progress = document.querySelector('.hp-story:not(.is-before) .hp-progress')!.getBoundingClientRect();
     if (r.left > stage.left + 1 || r.right < stage.right - 1 || r.top > stage.top + 1 || progress.top - r.bottom > progress.height * 6) found.push(`the photo does not fill the screen: ${r.left} ${r.top} ${r.right} ${r.bottom}`);
   }
   return found;

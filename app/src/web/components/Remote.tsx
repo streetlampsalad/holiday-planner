@@ -33,6 +33,7 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
   const [error, setError] = useState('');
   /** The TV is drawing the page, for want of a 4K video of this step (SHOW-20). */
   const [live, setLive] = useState(false);
+  const [ready, setReady] = useState<ShowState['ready']>();
   const [traveller, setTraveller] = useState('');
   const [history, setHistory] = useState(feedback);
   const timer = useRef<number | undefined>(undefined);
@@ -53,6 +54,7 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     tell({ ...choice, ...to, ...(finish ? { finish } : {}) }).then((state) => {
       setError('');
       setLive(Boolean(state.live));
+      setReady(state.ready);
     }, (e: Error) => setError(e.message));
   };
 
@@ -73,6 +75,7 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
           if (!isShowing(next, choice)) return;
           setAt({ screen: next.show!.screen, step: next.show!.step });
           setLive(Boolean(next.live));
+          setReady(next.ready);
         };
       })
       .catch((e: Error) => setError(e.message));
@@ -147,7 +150,7 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
         <>
           <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
           <p className="hp-muted">Screen {at.screen + 1} of {story.screens.length}</p>
-          {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.</p>}
+          {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.{ready && ` ${ready.made} of ${ready.of} videos are ready.`}</p>}
           {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={play}>Play the route</button></div>}
           <div className="remote__buttons">
             <button type="button" className="hp-button" disabled={!moved(story, at, -1)} onClick={() => press(-1)}>Back</button>

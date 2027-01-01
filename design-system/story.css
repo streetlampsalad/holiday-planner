@@ -50,6 +50,13 @@
    Everything is drawn as it will stay, and animations only bring it there, so ending a movement is
    taking its class away. Nothing lasts longer than twice the story duration. */
 .hp-story .is-waiting { visibility: hidden; }
+/* A page drawn live keeps the screen before in view until the new screen's photos are there, then
+   fades the new one in over it. Its movements wait until then. */
+.hp-story.is-before { position: absolute; top: 0; left: 0; z-index: 0; }
+.hp-story.is-coming, .hp-story.is-over { z-index: 1; }
+.hp-story.is-coming { opacity: 0; }
+.hp-story.is-coming * { animation-play-state: paused !important; }
+.hp-story.is-over { animation: hp-enter var(--motion-duration-story) var(--motion-easing-standard); }
 .hp-story__screen.is-entering { animation: hp-enter var(--motion-duration-story) var(--motion-easing-standard); }
 .is-entering .hp-story__title,
 .is-entering .hp-story__lead,

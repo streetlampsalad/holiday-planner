@@ -28,7 +28,7 @@ async function toSalzburg(page: Page, app: TestApp, id: string) {
   await page.goto(`${app.url}/#/trip/${id}`);
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
-  const title = page.locator('.hp-story h1');
+  const title = page.locator('.hp-story:not(.is-before) h1');
   await expect(title).toHaveText('Europe 2026');
   for (let i = 0; i < 40 && (await title.textContent()) !== 'Salzburg'; i += 1) {
     await settled(page);
@@ -39,7 +39,7 @@ async function toSalzburg(page: Page, app: TestApp, id: string) {
 }
 
 const parts = (page: Page) => ({
-  title: page.locator('.hp-story h1'),
+  title: page.locator('.hp-story:not(.is-before) h1'),
   travel: page.getByText('Train from Krakow to Salzburg'),
   place: page.locator('.hp-photo img[alt="Salzburg"]'),
   activity: page.locator(`.hp-photo img[alt="${ACTIVITY}"]`),
@@ -48,10 +48,10 @@ const parts = (page: Page) => ({
 /** What runs past its box or is too small to read on the screen now showing (SHOW-6, SHOW-18). */
 const problems = (page: Page) => page.evaluate(() => {
   const found: string[] = [];
-  for (const box of document.querySelectorAll('.hp-story, .hp-story__screen, .hp-story__words, .hp-board, .hp-collage')) {
+  for (const box of document.querySelectorAll('.hp-story:not(.is-before), .hp-story:not(.is-before) .hp-story__screen, .hp-story:not(.is-before) .hp-story__words, .hp-story:not(.is-before) .hp-board, .hp-story:not(.is-before) .hp-collage')) {
     if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) found.push(`${box.className} does not fit`);
   }
-  for (const text of document.querySelectorAll('.hp-story h1, .hp-story h2, .hp-story p, .hp-story li, .hp-story strong')) {
+  for (const text of document.querySelectorAll('.hp-story:not(.is-before) h1, .hp-story:not(.is-before) h2, .hp-story:not(.is-before) p, .hp-story:not(.is-before) li, .hp-story:not(.is-before) strong')) {
     if (parseFloat(getComputedStyle(text).fontSize) < window.innerHeight / 36 - 0.5) found.push(`too small: ${text.textContent}`);
   }
   return found;
@@ -142,7 +142,7 @@ test('SHOW-24: one press fills the screen with the place and what is there, the 
   for (const other of others) expect(placeArea).toBeGreaterThan(other);
   // On from the collage is the highlight's own screen.
   await next(page);
-  await expect(page.locator('.hp-story__screen[data-screen="highlight"]')).toBeVisible();
+  await expect(page.locator('.hp-story:not(.is-before) .hp-story__screen[data-screen="highlight"]')).toBeVisible();
   await expect(page.locator('.hp-board')).toHaveCount(0);
 });
 
@@ -158,7 +158,7 @@ test('SHOW-24: with 12 photos, 9 are shown and the rest are counted, at TV and p
   await expect(page.locator('.hp-board')).toContainText('and 3 more');
   for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390]]) {
     await page.setViewportSize({ width, height });
-    await expect(page.locator('.hp-story h1')).toHaveText('Salzburg');
+    await expect(page.locator('.hp-story:not(.is-before) h1')).toHaveText('Salzburg');
     // A resized screen is drawn again a moment later, at the same step.
     await expect(page.locator('.hp-board .hp-photo').first()).toBeVisible();
     await expect.poll(() => problems(page), `${width}x${height}`).toEqual([]);
@@ -169,4 +169,48 @@ test('SHOW-24: with 12 photos, 9 are shown and the rest are counted, at TV and p
     expect(outside).toBe(0);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/collage-${width}.png` });
   }
+});
+
+/** Presents up to Salzburg with its photos held back, and says how to let them through. */
+async function intoSalzburgWithSlowPhotos(page: Page, app: TestApp) {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/api\/photos\/[^/]+\/salzburg/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`${app.url}/#/trip/${await withPhotos(app)}`);
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await page.getByRole('button', { name: 'Start presenting' }).click();
+  const title = page.locator('.hp-story:not(.is-before) h1');
+  await expect(title).toHaveText('Europe 2026');
+  for (let i = 0; i < 40 && (await title.textContent()) !== 'Salzburg'; i += 1) {
+    await settled(page);
+    await next(page);
+  }
+  await expect(title).toHaveText('Salzburg');
+  return release;
+}
+const coming = (page: Page) => page.locator('.hp-story.is-coming');
+const before = (page: Page) => page.locator('.hp-story.is-before');
+
+test('SHOW-19: the screen before stays in view until the new screen has its photos', async ({ page, app }) => {
+  const release = await intoSalzburgWithSlowPhotos(page, app);
+  await expect(coming(page)).toHaveCSS('opacity', '0');
+  await expect(before(page)).toBeVisible();
+  release();
+  await expect(coming(page)).toHaveCount(0, { timeout: 1000 });
+  await expect(page.locator('.hp-story.is-over')).toHaveCount(1);
+  await expect(before(page)).toHaveCount(0);
+  await expect(page.locator('.hp-story')).toHaveCount(1);
+});
+
+test('SHOW-19: photos that do not come hold the new screen back for 2 seconds only', async ({ page, app }) => {
+  const release = await intoSalzburgWithSlowPhotos(page, app);
+  const from = Date.now();
+  await expect(coming(page)).toHaveCount(1);
+  await expect(coming(page)).toHaveCount(0, { timeout: 4000 });
+  expect(Date.now() - from).toBeGreaterThan(1200);
+  await expect(before(page)).toHaveCount(0);
+  release();
 });

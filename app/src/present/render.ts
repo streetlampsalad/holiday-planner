@@ -46,6 +46,8 @@ const span = (from: string, to: string, year = false) => `${date(from)} to ${dat
 const days = (n: number) => plural(n, 'day');
 /** The most photos in a stop's collage (SHOW-24). */
 const IN_A_COLLAGE = 9;
+/** The longest the screen before stays in view while a new one's photos load (SHOW-19). */
+const PHOTOS_WAIT_MS = 2000;
 /** One photo of a collage, or a star where there is none. */
 interface Tile {
   place: string;
@@ -76,8 +78,11 @@ export function createPresentation(container: HTMLElement, story: Story, options
   let settling: number | undefined;
   /** Draws the route map again for another step of it. */
   let redrawRoute: (() => void) | undefined;
-  const root = el('div', 'hp-story');
+  let root = el('div', 'hp-story');
   container.appendChild(root);
+  /** The screen before, in view under the new one until that is ready to fade in over it. */
+  let before: HTMLElement | undefined;
+  let draws = 0;
 
   const stepsHere = () => stepsOf(story, screens[current]);
   const position = (): Position => ({
@@ -385,7 +390,11 @@ export function createPresentation(container: HTMLElement, story: Story, options
   /** Ends any movement: everything is as it will stay. */
   function settle() {
     window.clearTimeout(settling);
-    root.classList.remove('is-moving');
+    root.classList.remove('is-moving', 'is-coming', 'is-over');
+    if (before) {
+      container.removeChild(before);
+      before = undefined;
+    }
     within(root, '.is-new').forEach((part) => part.classList.remove('is-new'));
     within(root, '.is-entering').forEach((part) => part.classList.remove('is-entering'));
     within(root, 'g[mask]').forEach((group) => group.removeAttribute('mask'));
@@ -397,10 +406,34 @@ export function createPresentation(container: HTMLElement, story: Story, options
     if (!options.held) settling = window.setTimeout(settle, MOVING_MS);
   }
 
+  /** Starts the movement once the new screen's photos are there, or it has waited long enough. */
+  function bringIn() {
+    const mine = draws;
+    const images = within(root, 'img[data-place]') as HTMLImageElement[];
+    const loaded = Promise.all(images.map((image) => image.decode().catch(() => {})));
+    const late = new Promise((done) => window.setTimeout(done, PHOTOS_WAIT_MS));
+    void Promise.race([loaded, late]).then(() => {
+      // A press, or another screen, has already ended the wait.
+      if (mine !== draws || !root.classList.contains('is-coming')) return;
+      root.classList.remove('is-coming');
+      root.classList.add('is-over');
+      moving();
+    });
+  }
+
   function draw(entering = false) {
     settle();
+    draws += 1;
     redrawRoute = undefined;
-    root.textContent = '';
+    // A page drawn live keeps the screen before in view while the new one gets ready (SHOW-19).
+    const waits = entering && !options.reducedMotion && !options.held && root.firstChild !== null;
+    if (waits) {
+      before = root;
+      before.classList.add('is-before');
+      before.setAttribute('aria-hidden', 'true');
+      root = el('div', 'hp-story is-coming');
+      container.insertBefore(root, before);
+    } else root.textContent = '';
     const box = el('div', 'hp-story__screen');
     box.setAttribute('data-screen', screens[current].screen);
     root.appendChild(box);
@@ -417,7 +450,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
     if (entering && !options.reducedMotion) {
       box.classList.add('is-entering');
       within(root, '.hp-board').forEach((part) => part.classList.add('is-entering'));
-      moving();
+      if (waits) {
+        root.classList.add('is-moving');
+        bringIn();
+      } else moving();
     }
     options.onChange?.(position());
   }
@@ -498,7 +534,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     },
     destroy() {
       stopPlaying();
-      window.clearTimeout(settling);
+      settle();
       window.removeEventListener('resize', resized);
       container.removeChild(root);
     },

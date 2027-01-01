@@ -60,8 +60,8 @@ export function createApp(store: Store, settings: Settings) {
     if (!videos) return {};
     try {
       videos.want(show, show.screen);
-      const { video, next } = videos.keysFor(show);
-      return { ...(video ? { video: address(video) } : { live: true }), ...(next ? { next: address(next) } : {}) };
+      const { video, next, ready } = videos.keysFor(show);
+      return { ...(video ? { video: address(video) } : { live: true, ready }), ...(next ? { next: address(next) } : {}) };
     } catch (error) {
       // What was up may have been deleted since.
       if (error instanceof ActionError) return {};
