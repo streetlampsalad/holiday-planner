@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sendVideo } from '../cast/video.ts';
 import { ratesTo } from '../core/money.ts';
 import type { Trip } from '../core/types.ts';
 import { ActionError } from './errors.ts';
@@ -22,6 +23,25 @@ const MAX_BODY = 30 * 1024 * 1024;
 export function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
   res.end(JSON.stringify(body));
+}
+
+/** A video being added (specs/0016). Only a video type, which another website cannot send here without permission. */
+export async function readVideoBody(req: IncomingMessage, largest: number): Promise<Buffer> {
+  if (!req.headers['content-type']?.startsWith('video/')) throw new ActionError('Send a video file', 415);
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > largest) throw new ActionError('That video is too large. Use one under 400 MB.', 413);
+    chunks.push(chunk as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
+
+export function serveClip(req: IncomingMessage, res: ServerResponse, store: Store, name: string) {
+  const clip = store.clip(name.replace(/\.mp4$/, ''));
+  if (!clip) throw new ActionError('There is no such video', 404);
+  sendVideo(req, res, clip);
 }
 
 export async function readBody(req: IncomingMessage): Promise<unknown> {

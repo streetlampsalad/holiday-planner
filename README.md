@@ -106,6 +106,14 @@ often busy and it limits programs that do not say how to reach their owner. Two 
   those faster.
 - `PHOTO_LOOKUP=off` stops looking for photos.
 
+## Video clips
+
+A highlight can also have a short video. Open its photo, then **Add a video file**. The app keeps up
+to 5 seconds of it, from the second you choose, with no sound. **Search Pexels for videos** opens a
+search there for the highlight's name, to download one yourself. The app asks Pexels for nothing.
+When presenting, the clip plays once where the photo is, then fades to the photo. Next during a
+clip goes straight to the photo. With reduced motion only the photo is shown.
+
 ## Present from your phone
 
 The app is only reachable from the computer it runs on. To open a presentation on your phone or

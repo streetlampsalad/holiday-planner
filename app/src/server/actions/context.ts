@@ -11,6 +11,9 @@ export interface Ctx {
   /** The user asked for a figure they typed to change (AI-12). */
   replace_typed?: boolean;
   now: Date;
+  /** Whether a video has been kept under this id (specs/0016). */
+  /** A kept video, and how long it runs. */
+  clip(id: string): { seconds?: number } | undefined;
   /** The newest exchange rates, which a save records (FX-6). */
   rates: RateTable | null;
 }

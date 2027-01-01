@@ -101,6 +101,8 @@ const version = z.strictObject({
 /** Each kind of picture the app takes, by the bytes it starts with. */
 const PICTURES = { 'image/jpeg': /^\xff\xd8\xff/, 'image/png': /^\x89PNG/, 'image/webp': /^RIFF[^]{4}WEBP/ };
 export const mime = z.enum(['image/jpeg', 'image/png', 'image/webp'], 'must be a JPEG, PNG or WebP picture');
+/** A kept video's id (specs/0016). */
+export const clipId = z.string().regex(/^[0-9a-f]{32}$/, 'is not a clip');
 export const base64 = z.base64().max(12_000_000, 'is too large: use a picture under 9 MB');
 export const isPicture = (type: z.infer<typeof mime>, data: string) => PICTURES[type].test(Buffer.from(data.slice(0, 24), 'base64').toString('latin1'));
 export const photo = z.strictObject({

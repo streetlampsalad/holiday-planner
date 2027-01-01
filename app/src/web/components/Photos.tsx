@@ -4,6 +4,7 @@ import { suggestions } from '../../core/photo-words.ts';
 import type { Choice } from '../../server/photos/wikimedia.ts';
 import type { PhotoView, PlanView } from '../../server/views.ts';
 import { act, get } from '../api.ts';
+import { ClipSection } from './Clips.tsx';
 import { Dialog, Icon, Message } from './ui.tsx';
 
 /** What a photo is of: a place, or an activity there. */
@@ -36,7 +37,11 @@ const base64 = (file: File) => new Promise<string>((done, failed) => {
 
 export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; target: PhotoTarget; plan: PlanView; onClose(): void }) {
   const stop = plan.stops.find((s) => s.place === target.place);
-  const photo = (target.activity === undefined ? stop?.photo : stop?.days?.list.find((a) => a.name === target.activity)?.photo) ?? null;
+  const activity = stop?.days?.list.find((a) => a.name === target.activity);
+  const photo = (target.activity === undefined ? stop?.photo : activity?.photo) ?? null;
+  // Only a highlight has a clip (CLIP-1): a marked activity, or a named journey.
+  const journey = plan.legs.find((l) => l.highlight_place === target.place && l.highlight === target.activity);
+  const highlight = Boolean(journey || activity?.highlight);
   const offered = target.activity === undefined ? suggestions(target.name) : suggestions(target.name, stop?.name ?? '');
   const [words, setWords] = useState(offered[0]);
   const [choices, setChoices] = useState<Choice[] | null>(null);
@@ -74,6 +79,7 @@ export function PhotoDialog({ trip, target, plan, onClose }: { trip: string; tar
     <Dialog title={target.name} wide onClose={onClose}>
       <div className="dialog-body">
         {photo && <div className="hp-banner hp-banner--large"><img src={photo.url} alt={`The photo of ${target.name}`} /></div>}
+        {highlight && <ClipSection trip={trip} place={target.place} name={target.activity!} clip={journey ? journey.highlight_clip : activity!.clip} />}
         <form onSubmit={(e) => { e.preventDefault(); search(words); }} className="stack">
           <label className="hp-field">
             <span className="hp-field__label">{photo ? 'Find another, by words or a Wikimedia Commons link' : 'Find one, by words or a Wikimedia Commons link'}</span>

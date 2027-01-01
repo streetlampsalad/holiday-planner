@@ -5,6 +5,7 @@ import { chain, relink } from '../../core/chain.ts';
 import { emptyLeg, emptyPlan, type Leg, type Photo, type Plan, type Priced, type TransportOption, type Trip } from '../../core/types.ts';
 import { fail } from '../errors.ts';
 import { extraProblem, nextId, transportValues } from '../exchange.ts';
+import { setActivityClip } from '../../core/clips.ts';
 import { setActivityPhoto } from '../../core/photos.ts';
 import * as s from '../schemas.ts';
 import { addPlace, at, changeFigure, getOption, getPlace, keepTyped, placeRef, pricedShape, resolvePlace, reworksPrice, setDailySpendPrice, setPrice, type Ctx } from './context.ts';
@@ -243,6 +244,7 @@ export const tripActions: Record<string, TripAction> = {
       if (trip[key]) Object.assign(trip, { [key]: trip[key].filter((item) => item.place !== place.id) });
     }
     trip.activity_photos = trip.activity_photos.filter((a) => a.place !== place.id);
+    if (trip.activity_clips) trip.activity_clips = trip.activity_clips.filter((c) => c.place !== place.id);
   }),
   // Words and links are turned into the picture before these run (see photos/choose.ts).
   'place.set_photo': action({ place: s.name, ...photoShape }, (_ctx, trip, input) => { getPlace(trip, input.place).photo = chosen(input); }),
@@ -254,6 +256,18 @@ export const tripActions: Record<string, TripAction> = {
   'activity.remove_photo': action({ place: s.name, activity: s.name }, (_ctx, trip, input) => {
     getPlace(trip, input.place);
     setActivityPhoto(trip, input.place, input.activity, null);
+  }),
+
+  // The video is sent and shortened first (see clips.ts), and this puts it on the highlight.
+  'activity.set_clip': action({ place: s.name, activity: s.name.describe('The name of the highlight at that place'), clip: s.clipId }, (ctx, trip, input) => {
+    getPlace(trip, input.place);
+    const video = ctx.clip(input.clip);
+    if (!video) fail('There is no such clip. Add the video file again.');
+    setActivityClip(trip, input.place, input.activity, input.clip, video?.seconds);
+  }),
+  'activity.remove_clip': action({ place: s.name, activity: s.name }, (_ctx, trip, input) => {
+    getPlace(trip, input.place);
+    setActivityClip(trip, input.place, input.activity, null);
   }),
 
   'transport.add': action({ id: s.name.optional(), ...transportShape, segments: z.array(s.segment).min(1) }, (ctx, trip, input) => {

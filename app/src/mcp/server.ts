@@ -42,6 +42,8 @@ const DESCRIPTIONS: Record<string, string> = {
   'place.remove_photo': 'Remove the photo of a place, so it shows none.',
   'activity.set_photo': 'Choose the photo of an activity, by its place id and name. Useful when its name does not say what will be seen: for "See the game", search for "Toronto Raptors".',
   'activity.remove_photo': 'Remove the photo of an activity, so it shows none.',
+  'activity.set_clip': 'Put a video on a highlight. The user adds video files in the planner, so only use this with the id of a clip that a trip already has.',
+  'activity.remove_clip': 'Take the video off a highlight.',
   'transport.add': 'Shortlist a way to get from one place to another, as segments of flight, train, bus, car or boat between place ids, with door-to-door minutes, how many of them are extra time, and price per person.',
   'transport.update': 'Change a shortlisted way of getting somewhere. Draft legs that chose it follow.',
   'transport.remove': 'Remove a shortlisted way of getting somewhere.',

@@ -2,8 +2,12 @@
 // gives it the address of a page, and gets a video back.
 import { createServer } from 'node:http';
 import type { Job, Video } from './record.ts';
+import { NotAVideo } from './trim.ts';
 
-export function createRecorderServer(record: (job: Job) => Promise<Video>) {
+/** The largest video taken to be shortened. */
+export const LARGEST_VIDEO = 400 * 1024 * 1024;
+
+export function createRecorderServer(record: (job: Job) => Promise<Video>, trim?: (video: Buffer, start: number) => Promise<Buffer>) {
   return createServer((req, res) => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' });
@@ -12,6 +16,19 @@ export function createRecorderServer(record: (job: Job) => Promise<Video>) {
     void (async () => {
       try {
         if (req.method === 'GET' && req.url === '/health') return send(200, { ok: true });
+        const url = new URL(req.url ?? '/', 'http://recorder');
+        if (trim && req.method === 'POST' && url.pathname === '/trim' && req.headers['content-type']?.startsWith('video/')) {
+          const chunks: Buffer[] = [];
+          let size = 0;
+          for await (const chunk of req) {
+            size += (chunk as Buffer).length;
+            if (size > LARGEST_VIDEO) return send(413, { error: 'That video is too large' });
+            chunks.push(chunk as Buffer);
+          }
+          const clip = await trim(Buffer.concat(chunks), Number(url.searchParams.get('start')) || 0);
+          res.writeHead(200, { 'content-type': 'video/mp4', 'content-length': clip.length });
+          return void res.end(clip);
+        }
         if (req.method !== 'POST' || req.url !== '/record' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Not found' });
         let body = '';
         for await (const chunk of req) {
@@ -26,7 +43,7 @@ export function createRecorderServer(record: (job: Job) => Promise<Video>) {
         res.write(video);
         res.end(hd);
       } catch (error) {
-        send(502, { error: (error as Error).message.split('\n')[0] });
+        send(error instanceof NotAVideo ? 400 : 502, { error: (error as Error).message.split('\n')[0] });
       }
     })();
   });

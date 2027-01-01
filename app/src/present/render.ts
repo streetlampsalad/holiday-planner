@@ -76,6 +76,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
   let step = 0;
   let timer: number | undefined;
   let settling: number | undefined;
+  /** The screen being drawn is one to play a clip on. */
+  let clipDue = false;
   /** Draws the route map again for another step of it. */
   let redrawRoute: (() => void) | undefined;
   let root = el('div', 'hp-story');
@@ -83,6 +85,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
   /** The screen before, in view under the new one until that is ready to fade in over it. */
   let before: HTMLElement | undefined;
   let draws = 0;
+  /** The video playing over a highlight's photo (specs/0016). */
+  let playing: HTMLVideoElement | undefined;
 
   const stepsHere = () => stepsOf(story, screens[current]);
   const position = (): Position => ({
@@ -224,6 +228,49 @@ export function createPresentation(container: HTMLElement, story: Story, options
     return list;
   }
 
+  /** A highlight's clip. It is seen only while it has pictures to show, then the photo under it is. */
+  function video(clip: string, photo: boolean) {
+    const element = el('video', 'hp-highlight__clip') as HTMLVideoElement;
+    element.muted = true;
+    element.setAttribute('playsinline', '');
+    element.preload = 'auto';
+    element.src = `/api/clips/${clip}.mp4`;
+    element.addEventListener('playing', () => element.classList.add('is-playing'));
+    const done = () => {
+      if (playing === element) playing = undefined;
+      // With no photo the last picture stays.
+      if (photo) element.classList.remove('is-playing');
+    };
+    element.addEventListener('ended', done);
+    element.addEventListener('error', () => {
+      if (playing === element) playing = undefined;
+      element.classList.remove('is-playing');
+    });
+    playing = element;
+    return element;
+  }
+
+  /** A press during a clip goes to how it ends: the photo, or its own last picture. */
+  function endClip() {
+    const element = playing;
+    if (!element) return;
+    playing = undefined;
+    element.pause();
+    if (!element.parentNode) return;
+    if (element.parentNode.querySelector('.hp-highlight__photo') || !element.duration) element.classList.remove('is-playing');
+    else {
+      element.currentTime = element.duration;
+      element.classList.add('is-playing');
+    }
+  }
+
+  function startClip() {
+    const element = playing;
+    if (!element) return;
+    const started = element.play();
+    if (started) started.catch(() => { if (playing === element) endClip(); });
+  }
+
   /** One big thing: its photo over the whole screen, and a card saying what and where (SHOW-21). */
   function highlight(screen: HighlightScreen, box: HTMLElement) {
     const { journey } = screen;
@@ -232,6 +279,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
     box.className += ' hp-highlight';
     box.appendChild(photograph({ place: screen.at, activity: screen.title, photo: Boolean(screen.photo), alt: screen.title }, 'hp-highlight__photo'));
     if (!screen.photo) box.className += ' hp-highlight--plain';
+    // Only coming to the screen from before plays it. A recording is given the video by the recorder.
+    if (screen.clip && clipDue) box.appendChild(video(screen.clip, Boolean(screen.photo)));
     box.appendChild(el('div', 'hp-highlight__card',
       el('p', 'hp-highlight__kicker', icon('star-filled'), 'Highlight'),
       el('h1', 'hp-story__title', screen.title),
@@ -418,11 +467,14 @@ export function createPresentation(container: HTMLElement, story: Story, options
       root.classList.remove('is-coming');
       root.classList.add('is-over');
       moving();
+      startClip();
     });
   }
 
-  function draw(entering = false) {
+  function draw(entering = false, onwards = true) {
     settle();
+    endClip();
+    clipDue = entering && onwards && !options.reducedMotion && !options.held;
     draws += 1;
     redrawRoute = undefined;
     // A page drawn live keeps the screen before in view while the new one gets ready (SHOW-19).
@@ -453,7 +505,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
       if (waits) {
         root.classList.add('is-moving');
         bringIn();
-      } else moving();
+      } else {
+        moving();
+        startClip();
+      }
     }
     options.onChange?.(position());
   }
@@ -478,11 +533,12 @@ export function createPresentation(container: HTMLElement, story: Story, options
   /** Puts a screen at a step, moving there if it is the one that follows. */
   function show(screen: number, at: number) {
     const another = screen !== current;
+    const onwards = screen > current;
     current = screen;
     const to = options.reducedMotion && screens[current].screen === 'route' ? legs : Math.max(0, Math.min(at, stepsHere()));
     if (!another) return toStep(to);
     step = to;
-    draw(true);
+    draw(true, onwards);
   }
 
   function stopPlaying() {
@@ -502,11 +558,17 @@ export function createPresentation(container: HTMLElement, story: Story, options
   return {
     next() {
       stopPlaying();
-      // A press during a movement ends it and goes no further (SHOW-19).
-      if (root.classList.contains('is-moving')) return settle();
+      // A press during a movement or a clip ends it and goes no further (SHOW-19, CLIP-4).
+      if (root.classList.contains('is-moving') || playing) {
+        settle();
+        return endClip();
+      }
       move(1);
     },
-    finish: settle,
+    finish() {
+      settle();
+      endClip();
+    },
     back() {
       stopPlaying();
       move(-1);
@@ -535,6 +597,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     destroy() {
       stopPlaying();
       settle();
+      endClip();
       window.removeEventListener('resize', resized);
       container.removeChild(root);
     },
