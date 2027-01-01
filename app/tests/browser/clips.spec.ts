@@ -1,6 +1,6 @@
 // Short video clips for highlights (specs/0016): added from a file where the photo is changed, and
 // played when presenting, by the page and in the 4K videos.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -67,6 +67,30 @@ test('CLIP-2: a highlight gets a video from a file, which can be replaced and re
   await clips.getByRole('button', { name: 'Remove video' }).click();
   await expect(shown).toHaveCount(0);
   await expect(clips.getByText('Add a video file')).toBeVisible();
+});
+
+test('UX-14: the start box and the video buttons are one row, level with each other', async ({ page, app }) => {
+  const data = fixture('europe-2026.json');
+  data.options[0].versions[1].stops.find((s: { place: string }) => s.place === 'salzburg').activities = [{ name: 'Fortress', days: 1, highlight: true }];
+  const id = await app.load(data);
+  await page.goto(`${app.url}/#/plan/${id}/A`);
+  await page.getByRole('listitem', { name: /^Stop \d+, Salzburg$/ }).getByRole('button', { name: /^Salzburg/ }).click();
+  await page.getByRole('button', { name: /photo of Fortress$/i }).click();
+  const clips = page.getByRole('dialog').getByRole('region', { name: 'Video clip' });
+  const edges = async (...parts: Locator[]) => {
+    const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+    return boxes.map((b) => [Math.round(b.y), Math.round(b.y + b.height)]);
+  };
+  const start = clips.getByLabel('Start at (seconds)');
+  const [box, add] = await edges(start, clips.locator('.file-button'));
+  expect(add).toEqual(box);
+
+  await clips.locator('input[type=file]').setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: video });
+  await expect(clips.locator('video')).toBeVisible();
+  await expect(async () => {
+    const [level, replace, remove] = await edges(start, clips.locator('.file-button'), clips.getByRole('button', { name: 'Remove video' }));
+    expect([replace, remove]).toEqual([level, level]);
+  }).toPass();
 });
 
 /** Europe 2026 with a highlight in Salzburg that has a photo and a video. */

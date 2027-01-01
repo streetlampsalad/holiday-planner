@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 export const Icon = ({ name, small = true }: { name: string; small?: boolean }) => (
   <span className={`hp-icon${small ? ' hp-icon--small' : ''} hp-icon--${name}`} aria-hidden="true" />
@@ -9,6 +9,30 @@ export function IconButton({ icon, label, ...rest }: { icon: string; label: stri
     <button type="button" className="hp-icon-button" aria-label={label} title={label} {...rest}>
       <Icon name={icon} />
     </button>
+  );
+}
+
+/** Long text cut to three lines, with a button to read the rest. Shorter text has no button (UX-13). */
+export function Clamped({ children }: { children: ReactNode }) {
+  const text = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  // Measured after every change, and again when the width changes. Open text has nothing cut to measure.
+  const measure = () => {
+    const box = text.current!;
+    if (box.classList.contains('is-cut')) setLong(box.scrollHeight > box.clientHeight + 1);
+  };
+  useLayoutEffect(measure);
+  useEffect(() => {
+    const watch = new ResizeObserver(measure);
+    watch.observe(text.current!);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <span className="clamped">
+      <span ref={text} className={`clamped__text${open ? '' : ' is-cut'}`}>{children}</span>
+      {long && <button type="button" className="hp-button hp-button--compact hp-button--quiet" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show less' : 'Show more'}</button>}
+    </span>
   );
 }
 

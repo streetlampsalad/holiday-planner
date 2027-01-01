@@ -384,7 +384,8 @@ textarea.hp-input { padding: var(--space-2) var(--space-3); resize: vertical; }
 }
 .hp-activity__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .hp-activity > .hp-thumb { grid-row: 1 / span 2; align-self: start; }
-.hp-activity__actions { display: flex; }
+.hp-activity__actions { display: flex; align-self: start; }
+.hp-activity__about { display: grid; grid-column: 2 / -1; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); min-width: 0; }
 .hp-activity__controls { display: flex; grid-column: 2 / -1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .hp-activity .hp-select { width: auto; min-height: var(--size-control-compact); font: var(--text-small); }
 .hp-activity-add { display: flex; gap: var(--space-2); }

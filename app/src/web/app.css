@@ -61,6 +61,14 @@
 .details h2 { font: var(--text-body-strong); letter-spacing: var(--text-body-strong-tracking); }
 .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .section .hp-field { width: 100%; }
+/* Long text stays in its own column, web addresses too (UX-13). */
+.hp-activity__name, .hp-activity__about, .about-note, .plan .section .row > .grow, .hp-stop__name, .details .hp-caption, .draft__changes { overflow-wrap: anywhere; }
+.clamped { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; min-width: 0; }
+.clamped__text.is-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.clamped .hp-button { margin-left: calc(-1 * var(--space-3)); }
+.one-line { justify-self: stretch; min-width: 0; }
+.one-line a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about-note { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
 .draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-subtle); font: var(--text-small); }
 .draft__changes ol { max-height: calc(var(--size-control) * 3); overflow: auto; padding-top: var(--space-2); }
 .conversation-text { max-height: var(--size-panel); overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-small); }
@@ -94,7 +102,7 @@
 
 /* The file box is out of sight, so its label shows the focus ring. */
 .clip-preview { display: block; width: 100%; max-height: calc(var(--size-photo-banner) * 2); border-radius: var(--radius-md); background: var(--color-surface-subtle); }
-.clip-start { max-width: 10em; }
+.clip-start { max-width: 8em; }
 .file-button { position: relative; }
 .file-button:focus-within { outline: var(--size-focus-width) solid var(--color-focus); outline-offset: var(--size-focus-offset); }
 

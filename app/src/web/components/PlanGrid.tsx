@@ -9,7 +9,7 @@ import { STYLES } from '../../core/types.ts';
 import { coded, duration, day as dayText, MODE_ICONS, MODE_NAMES, money, nights, plural, price as priceText } from '../format.ts';
 import { activityForm, costForm, dailySpendForm, journeyForm, legForm, noteForm, stopForm, stopSpendForm, ticketForm, timesForm, transportForm, type Edit } from '../forms.ts';
 import type { FormSpec } from './Form.tsx';
-import { Badge, Icon, IconButton, Message } from './ui.tsx';
+import { Badge, Clamped, Icon, IconButton, Message } from './ui.tsx';
 
 export type Selection = { kind: 'leg' | 'stop'; n: number } | null;
 type Stop = PlanView['stops'][number];
@@ -36,8 +36,10 @@ function Origin({ figure, onConfirm }: { figure?: { basis?: string; source?: str
       {figure.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
       {figure.basis === 'sourced' && <Badge kind="info" icon="info">Found by the assistant</Badge>}
       <span className="hp-caption">
-        {figure.source && (link ? <a href={figure.source} target="_blank" rel="noreferrer">Source</a> : figure.made_by ? figure.source : `From ${figure.source}`)}
-        {figure.checked_on && ` · checked ${dayText(figure.checked_on)}`}
+        <Clamped>
+          {figure.source && (link ? <a href={figure.source} target="_blank" rel="noreferrer">Source</a> : figure.made_by ? figure.source : `From ${figure.source}`)}
+          {figure.checked_on && ` · checked ${dayText(figure.checked_on)}`}
+        </Clamped>
       </span>
       {onConfirm && figure.basis && figure.basis !== 'typed' && <button type="button" className="hp-button hp-button--compact" onClick={onConfirm}>Confirm</button>}
     </span>
@@ -202,6 +204,14 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
           const at = { stop: stop.position, activity: a.position };
           const tooFull = covers(a);
           const date = (d: number) => (stop.arrive ? `Day ${d}, ${dayText(addDay(stop.arrive, d - 1))}` : `Day ${d}`);
+          // What can run long goes under the name and its buttons, across the row (UX-13).
+          const about = (a.price !== undefined && a.provenance?.price || a.link || a.note) && (
+            <span className="hp-activity__about">
+              {a.link && <span className="one-line" title={a.link}>{linked(a.link)}</span>}
+              {a.note && <span className="hp-caption"><Clamped>{a.note}</Clamped></span>}
+              {a.price !== undefined && <Origin figure={a.provenance?.price} onConfirm={edit && run && (() => run(() => edit('activity.update', { ...at, price: a.price })))} />}
+            </span>
+          );
           return (
             <li key={a.position} className="hp-activity">
               <PhotoButton photo={a.photo} name={a.name} icon="image" onOpen={openPhoto && (() => openPhoto({ place: stop.place, activity: a.name, name: a.name }))} />
@@ -212,12 +222,9 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
                   <span className="hp-caption">{priceText(a.price, a, trip.currency, a.provenance?.price?.basis === 'estimate')}{a.per_person === false ? '' : ' each'}</span>
                 )}
                 <Settled item={a} currency={trip.currency} />
-                {a.price !== undefined && <Origin figure={a.provenance?.price} onConfirm={edit && run && (() => run(() => edit('activity.update', { ...at, price: a.price })))} />}
                 {tooFull ? <Badge kind="warning">Day {tooFull} is too full</Badge> : null}
                 {!a.fits && <Badge kind="warning" icon="triangle-alert">No longer fits</Badge>}
                 {a.provenance?.days?.basis === 'estimate' && <Badge kind="estimate">~ Estimate</Badge>}
-                {a.link && linked(a.link)}
-                {a.note && <span className="hp-caption">{a.note}</span>}
               </span>
               {edit && openForm && run ? (
                 <>
@@ -227,6 +234,7 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
                     <IconButton icon="pencil" label={`Change ${a.name}`} onClick={() => openForm(activityForm(trip, plan, stop, a, edit))} />
                     <IconButton icon="trash-2" label={`Remove ${a.name}`} onClick={() => run(() => edit('activity.remove', at))} />
                   </span>
+                  {about}
                   <span className="hp-activity__controls">
                     <select className="hp-select" aria-label={`Day for ${a.name}`} value={a.day ?? ''}
                       onChange={(e) => run(() => edit('activity.update', { ...at, day: e.target.value ? Number(e.target.value) : null }))}>
@@ -243,7 +251,10 @@ function Activities({ trip, stop, plan, edit, openForm, openPhoto, run }: Props 
                   </span>
                 </>
               ) : (
-                <span className="hp-activity__controls">{a.day ? `${date(a.day)} · ` : ''}{plural(a.days, 'day')}</span>
+                <>
+                  {about}
+                  <span className="hp-activity__controls">{a.day ? `${date(a.day)} · ` : ''}{plural(a.days, 'day')}</span>
+                </>
               )}
             </li>
           );
@@ -364,7 +375,10 @@ function StopRow(props: Props & { stop: Stop; number: number | null }) {
           <div className="section" role="group" aria-label={`Notes on ${stop.name}`}>
             {(stop.notes ?? []).map((note, i) => (
               <div key={i} className="row">
-                <span className="grow">{linked(note.text)} {note.author === 'assistant' && <Badge kind="info">Assistant</Badge>}</span>
+                <span className="grow about-note">
+                  <Clamped>{linked(note.text)}</Clamped>
+                  {note.author === 'assistant' && <Badge kind="info">Assistant</Badge>}
+                </span>
                 {edit && openForm && run && (
                   <>
                     <IconButton icon="pencil" label={`Change note ${i + 1}`} onClick={() => openForm(noteForm(`Note on ${stop.name}`, note.text, (text) => edit('stop.note_update', { stop: stop.position, note: i + 1, text })))} />
