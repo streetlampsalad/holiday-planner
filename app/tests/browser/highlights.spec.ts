@@ -89,11 +89,15 @@ test('SHOW-21: each highlight fills a screen of its own, readable at TV and phon
   for (const [width, height] of [[1920, 1080], [1280, 720], [844, 390]]) {
     await page.setViewportSize({ width, height });
     await expect(tour.locator('.hp-highlight__photo')).toBeVisible();
-    expect(await problems(page), `${width}x${height}`).toEqual([]);
+    // A resized screen is drawn again a moment later, so these wait for it.
+    await expect.poll(() => problems(page), `${width}x${height}`).toEqual([]);
     // The card leaves the photo to be seen.
     if (width > 1000) {
-      const card = (await tour.locator('.hp-highlight__card').boundingBox())!;
-      expect(card.width * card.height, `${width}x${height}`).toBeLessThanOrEqual((width * height) / 4);
+      const share = async () => {
+        const card = await tour.locator('.hp-highlight__card').boundingBox();
+        return card ? (card.width * card.height) / (width * height) : 1;
+      };
+      await expect.poll(share, `${width}x${height}`).toBeLessThanOrEqual(0.25);
     }
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/highlight-${width}.png` });
   }
