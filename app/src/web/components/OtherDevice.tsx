@@ -20,7 +20,7 @@ export const phoneLink = (sharing: Sharing, choice: Choice) =>
 export const QrCode = ({ link, label }: { link: string; label: string }) =>
   <img className="present__qr" alt={label} src={`data:image/svg+xml,${encodeURIComponent(renderSVG(link, { border: 2 }))}`} />;
 
-export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): void }) {
+export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [sharing, setSharing] = useState<Sharing | null>(null);
   const [error, setError] = useState('');
@@ -34,10 +34,16 @@ export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): 
     else setError('The link could not be changed');
   };
   const link = sharing && phoneLink(sharing, choice);
+  const [failed, setFailed] = useState('');
+  const remote = () => {
+    setFailed('');
+    void onRemote().catch((e: Error) => setFailed(e.message));
+  };
 
   return (
     <>
-      <CastToTv onCast={onRemote} />
+      <CastToTv onCast={remote} />
+      {failed && <p role="alert">{failed}</p>}
       <details onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>Open on a phone, a TV or another device at home</summary>
         <div className="stack">
@@ -56,7 +62,7 @@ export function OtherDevice({ choice, onRemote }: { choice: Choice; onRemote(): 
               <button type="button" className="hp-button hp-button--compact hp-button--quiet" onClick={() => void replace()}>Make new addresses, and stop the old ones working</button>
             </>
           )}
-          <div><button type="button" className="hp-button hp-button--compact" onClick={onRemote}>Use this computer as the TV's remote</button></div>
+          <div><button type="button" className="hp-button hp-button--compact" onClick={remote}>Use this computer as the TV's remote</button></div>
         </div>
       </details>
     </>

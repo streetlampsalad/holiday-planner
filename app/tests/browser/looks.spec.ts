@@ -220,6 +220,20 @@ test('LOOK-3: a pick that fails to save is said, and does not stop presenting', 
   await expect(page.locator('.hp-story')).toHaveAttribute('data-look', 'trailer');
 });
 
+test("LOOK-3: a pick that fails to save is said before the TV's remote is opened", async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  await page.route('**/api/actions/trip.update', (route) => route.fulfill({ status: 500, json: { error: 'The disk is full' } }), { times: 1 });
+  await open(page, app, id);
+  await page.getByLabel('Look').selectOption('pass');
+  await page.getByText('Open on a phone, a TV or another device at home').click();
+  const use = page.getByRole('button', { name: "Use this computer as the TV's remote" });
+  await use.click();
+  await expect(page.getByRole('alert')).toContainText('The disk is full');
+  await expect(page.getByRole('dialog', { name: 'TV remote' })).toHaveCount(0);
+  await use.click();
+  await expect(page.getByRole('dialog', { name: 'TV remote' })).toBeVisible();
+});
+
 test.describe('with home network sharing on', () => {
   test.use({ presentBind: '192.168.1.9' });
 

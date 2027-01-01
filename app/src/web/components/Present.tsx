@@ -59,7 +59,7 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
               options: [{ value: '', label: suggested ? `Suggested: ${suggested}` : 'Suggested for this trip' }, ...COLOUR_SETS.map((c) => ({ value: c.id, label: c.name }))],
             },
           ],
-          extra: (v) => <OtherDevice choice={choiceOf(v)} onRemote={() => void kept().catch(() => {}).then(() => { setAsking(false); setRemote(choiceOf(v)); })} />,
+          extra: (v) => <OtherDevice choice={choiceOf(v)} onRemote={() => kept().then(() => { setAsking(false); setRemote(choiceOf(v)); })} />,
           run: async (v) => {
             const { version, others, costs } = choiceOf(v);
             if (others.length > 3) throw new Error('Compare with three other versions at most');
