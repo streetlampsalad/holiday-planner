@@ -2,6 +2,8 @@
 
 Status: Approved
 
+Not built yet: UX-13, UX-14
+
 ## Goal
 
 The screens feel modern and simple to use: the thing being decided is easy to see, and everything
@@ -113,6 +115,37 @@ No screen scrolls sideways or has accessibility violations that an automated che
 
 - **Accept (person):** the owner looks at before and after pictures of each screen and says the app
   feels modern and simple to use.
+
+### UX-13 Long text stays in its place [Decided]
+
+The owner found on 1 January 2027 that an activity with a long note broke its row in the plan: the
+text ran under the buttons that act on the row.
+
+- In the plan, no text lies under or over a button. A long web address breaks or is cut to fit, and
+  the plan's side panel does not scroll sideways.
+- A note, on an activity or a stop, and what the assistant says a figure was found from, show at most
+  three lines, with "Show more" to read the rest and "Show less" to cut it again. Shorter text has
+  neither.
+- An activity's web address on its own is one line, cut with "…" where it is too long.
+- An activity's note, link and source go under its name and buttons, across the width of the row.
+
+- **Accept:** at 1440×900, with an activity and a stop note holding long text and long web addresses,
+  no text in the opened stop overlaps a button, and the plan's side panel has no sideways scrolling.
+- **Accept:** a long note shows three lines and "Show more", pressing it shows all of it, and a short
+  note has no such button.
+
+### UX-14 Controls that share a row line up [Decided]
+
+The owner found on 1 January 2027 that the video buttons did not line up with the box beside them.
+
+- Where a box with a label above it shares a row with buttons, the buttons are as tall as the box
+  and level with it.
+- Where a highlight's video is changed, the start box, the button that adds or replaces the video
+  and the button that removes it are on one row.
+
+- **Accept:** for a highlight with a video, in the window where its photo is changed, the start box,
+  "Replace the video" and "Remove video" have the same top and bottom edges. Without a video, the box
+  and "Add a video file" do.
 
 ## Not included
 
