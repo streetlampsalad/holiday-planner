@@ -19,11 +19,12 @@ export function Clamped({ children }: { children: ReactNode }) {
   const [long, setLong] = useState(false);
   // Measured after every change, and again when the width changes. Open text has nothing cut to measure.
   const measure = () => {
-    const box = text.current!;
-    if (box.classList.contains('is-cut')) setLong(box.scrollHeight > box.clientHeight + 1);
+    const box = text.current;
+    // None once its row has been removed, which the size watcher can still report.
+    if (box?.classList.contains('is-cut')) setLong(box.scrollHeight > box.clientHeight + 1);
   };
   useLayoutEffect(measure);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const watch = new ResizeObserver(measure);
     watch.observe(text.current!);
     return () => watch.disconnect();

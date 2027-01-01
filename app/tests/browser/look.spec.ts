@@ -225,3 +225,18 @@ test('UX-13: a long note shows three lines until asked for the rest, and a short
   expect(await link.evaluate((e) => e.getClientRects().length === 1 && e.scrollWidth > e.clientWidth)).toBe(true);
   await expect(stop.locator('.hp-activity', { hasText: 'Salt mine' }).getByRole('button', { name: /Show (more|less)/ })).toHaveCount(0);
 });
+
+// The fixtures fail a test on any error the page raises.
+test('UX-13: removing rows that hold long notes raises no error', async ({ page, app }) => {
+  const id = await app.load('europe-2026.json');
+  const rows = 20;
+  for (let i = 0; i < rows; i += 1) await app.post('activity.add', { trip: id, option: 'A', revision: i, stop: 2, name: `Sight ${i + 1}`, note: LONG });
+  await open(page, app, `plan/${id}/A`);
+  await page.locator('[data-testid="stop-2"] button[aria-expanded]').first().click();
+  const remove = page.getByRole('button', { name: /^Remove Sight/ });
+  await expect(remove).toHaveCount(rows);
+  for (let left = rows - 1; left >= 0; left -= 1) {
+    await remove.first().click();
+    await expect(remove).toHaveCount(left);
+  }
+});
