@@ -79,8 +79,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
   let settling: number | undefined;
   /** The screen being drawn is one to play a clip on. */
   let clipDue = false;
-  /** Draws the route map again for another step of it. */
-  let redrawRoute: (() => void) | undefined;
+  /** The route screen is up: its steps bring legs onto a map that is drawn once (SHOW-3). */
+  let onRoute = false;
   let root = el('div', 'hp-story');
   container.appendChild(root);
   let theme = story.theme;
@@ -124,13 +124,15 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const stops = boundsOf(points.filter((f) => (f.properties as PointProps).kind !== 'home').map(at));
     // Home is often far from everywhere else: then the stops fill the map, and a corner shows it all.
     const far = stops[0] !== Infinity && all[2] - all[0] > 2.5 * Math.max(stops[2] - stops[0], 6);
-    const drawn = (number: number) => (number <= step ? ('mode' as const) : null);
+    const drawn = () => 'mode' as const;
     box.textContent = '';
     box.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(box), box: far ? stops : all, leg: drawn, text: textOf(box) }));
-    if (!far) return;
-    const inset = el('div', 'hp-story__inset');
-    box.appendChild(inset);
-    inset.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(inset), box: all, leg: drawn, labels: false }));
+    if (far) {
+      const inset = el('div', 'hp-story__inset');
+      box.appendChild(inset);
+      inset.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(inset), box: all, leg: drawn, labels: false }));
+    }
+    within(box, 'g[data-leg]').forEach((g) => from(Number(g.getAttribute('data-leg')), g));
   }
 
   function stopMap(box: HTMLElement, screen: StopScreen) {
@@ -370,8 +372,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
       const visual = el('div', 'hp-story__visual');
       visual.style.flex = '1';
       add(el('h1', 'hp-story__title', 'The route'), visual);
-      redrawRoute = () => routeMap(visual);
-      return redrawRoute;
+      onRoute = true;
+      return () => routeMap(visual);
     } else if (screen.screen === 'stop') {
       const visual = el('div', 'hp-story__visual');
       const list = from(1, el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`))));
@@ -528,7 +530,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     endClip();
     clipDue = entering && onwards && !options.reducedMotion && !options.held;
     draws += 1;
-    redrawRoute = undefined;
+    onRoute = false;
     // A page drawn live keeps the screen before in view while the new one gets ready (SHOW-19).
     const waits = entering && !options.reducedMotion && !options.held && root.firstChild !== null;
     if (waits) {
@@ -571,11 +573,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
     settle();
     const forward = to === step + 1 && !options.reducedMotion;
     step = to;
-    redrawRoute?.();
     showStep(forward);
     if (forward) {
       // The leg this step brings: the next of the route, or the way to this stop.
-      trace(redrawRoute
+      trace(onRoute
         ? within(root, `.hp-story__visual > svg g[data-leg="${step}"]`)
         : within(root, 'g[data-leg].is-new'));
       moving();

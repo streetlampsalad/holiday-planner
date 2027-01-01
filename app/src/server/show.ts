@@ -17,6 +17,8 @@ const showSchema = z.strictObject({
     step: z.int().min(0),
     /** Goes up when next is pressed during a movement, which ends it (SHOW-19). */
     finish: z.int().min(0).optional(),
+    /** The route is played from leg `from` to `step`; `count` tells one press from another (SHOW-3). */
+    play: z.strictObject({ from: z.int().min(0), count: z.int().min(0) }).optional(),
   }).nullable(),
 });
 export type Show = NonNullable<z.infer<typeof showSchema>['show']>;

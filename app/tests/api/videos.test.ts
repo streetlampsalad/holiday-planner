@@ -54,14 +54,26 @@ test('SHOW-20: every step of every screen gets a video, from the screen that is 
   const story = await app.get(`/api/versions/${id}.A.2/story`);
   const all = story.screens.flatMap((screen: Parameters<typeof stepsOf>[1], i: number) => Array.from({ length: stepsOf(story, screen) + 1 }, (_, step) => `${i}.${step}`));
   await show(3, 0);
-  await expect.poll(() => jobs.length).toBe(all.length);
-  const made = jobs.map((j) => `${j.screen}.${j.step}`);
+  // And one more: the whole route being drawn (SHOW-3).
+  await expect.poll(() => jobs.length).toBe(all.length + 1);
+  expect(jobs.filter((j) => j.through)).toHaveLength(1);
+  const made = jobs.filter((j) => !j.through).map((j) => `${j.screen}.${j.step}`);
   expect([...made].sort()).toEqual([...all].sort());
   expect(made[0]).toBe('3.0');
   expect(jobs[0].url).toBe(`http://app:8081/record?code=${presentCode(app.store)}#${id}.A.2?`);
   // And once made they are not made again.
   await show(0, 0);
-  expect(jobs.length).toBe(all.length);
+  expect(jobs.length).toBe(all.length + 1);
+});
+
+test('SHOW-3: playing the route asks for the video of the whole of it, fetched ahead on arriving', async () => {
+  const route = keys(`${id}.A.2`).find((s) => s.through)!;
+  const address = `/api/videos/${route.key}.mp4`;
+  expect((await show(route.screen, 0)).next).toBe(address);
+  const played = (await (await fetch(`${url}/api/show`, { method: 'POST', headers: phone(), body: JSON.stringify({ show: { version: `${id}.A.2`, others: [], costs: true, screen: route.screen, step: route.step, play: { from: 0, count: 1 } } }) })).json()) as ShowState;
+  expect(played.video).toBe(address);
+  // Stepped to, the last leg is still a video of its own.
+  expect((await show(route.screen, route.step)).video).not.toBe(address);
 });
 
 test('SHOW-20: the TV is given the video of its step and the next, and fetches it in pieces', async () => {
