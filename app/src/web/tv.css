@@ -7,3 +7,7 @@ html, body { margin: 0; height: 100%; }
 /* A video stays unseen until it has a picture to show. */
 .tv__video { position: absolute; top: 0; left: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; }
 .tv__video.is-up { z-index: 2; opacity: 1; }
+/* Recording a highlight that has a clip (specs/0016): its card alone, on nothing. */
+.is-card-only body, .is-card-only .tv, .is-card-only .hp-story { background: transparent; }
+.is-card-only .hp-story * { visibility: hidden; }
+.is-card-only .hp-story .hp-highlight__card, .is-card-only .hp-story .hp-highlight__card * { visibility: visible; }

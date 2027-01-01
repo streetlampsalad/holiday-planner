@@ -3,8 +3,9 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { chain, relink } from '../../core/chain.ts';
+import { activityClip, setActivityClip } from '../../core/clips.ts';
 import { activityPhoto } from '../../core/photos.ts';
-import { clone, type ActivityPhoto, type Change, type Draft, type Leg, type Note, type Photo, type Place, type Plan, type Trip } from '../../core/types.ts';
+import { clone, type ActivityClip, type ActivityPhoto, type Change, type Draft, type Leg, type Note, type Photo, type Place, type Plan, type Trip } from '../../core/types.ts';
 import { ActionError, fail } from '../errors.ts';
 import { nextId, sameTransport } from '../exchange.ts';
 import type { Store } from '../store.ts';
@@ -26,6 +27,7 @@ type Part =
   | { kind: 'item'; list: List; index: number; before: Item; after: Item | null }
   | { kind: 'note'; index: number; before: Note; after: Note | null }
   | { kind: 'activity_photo'; before: ActivityPhoto; after: ActivityPhoto | null }
+  | { kind: 'activity_clip'; before: ActivityClip; after: ActivityClip | null }
   | { kind: 'option_name'; label: string; before: string; after: string }
   | { kind: 'leg'; label: string; index: number; pair: [string, string]; before: Leg; after: Leg }
   | { kind: 'draft'; label: string; before: Draft; versions: number }
@@ -98,6 +100,10 @@ function parts(before: Trip, after: Trip, action: string, input: Record<string, 
   for (const was of before.activity_photos) {
     const now = activityPhoto(after, was.place, was.activity) ?? null;
     if (!same(bareActivity(was), bareActivity(now))) out.push({ kind: 'activity_photo', before: was, after: now });
+  }
+  for (const was of before.activity_clips ?? []) {
+    const now = activityClip(after, was.place, was.activity) ?? null;
+    if (!same(was, now)) out.push({ kind: 'activity_clip', before: was, after: now });
   }
   // Notes have no id, so the action says which one it was.
   if (action === 'note.update' || action === 'note.remove') {
@@ -223,6 +229,12 @@ function restore(trip: Trip, kept: Kept, part: Part, ids: Map<string, string>): 
       const current = activityPhoto(trip, place, activity) ?? null;
       trip.activity_photos = [...trip.activity_photos.filter((a) => a !== current), clone(part.before)];
       return !same(bareActivity(current), bareActivity(part.after)) && !same(bareActivity(current), bareActivity(part.before));
+    }
+    case 'activity_clip': {
+      const { place, activity, clip, seconds } = part.before;
+      const current = activityClip(trip, place, activity) ?? null;
+      setActivityClip(trip, place, activity, clip, seconds);
+      return !same(current, part.after) && !same(current, part.before);
     }
     case 'option_name': {
       const found = option(part.label);

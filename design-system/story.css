@@ -107,6 +107,9 @@
 .hp-highlight { position: relative; overflow: hidden; margin: -1.6em -2.2em 0; padding: 1.6em 2.2em; }
 .hp-highlight__photo,
 .hp-highlight__none { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Its clip (specs/0016) lies over the photo and under the card, and fades away to leave the photo. */
+.hp-highlight__clip { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--motion-duration-story) var(--motion-easing-standard); }
+.hp-highlight__clip.is-playing { opacity: 1; }
 .hp-highlight__none { display: flex; align-items: center; justify-content: center; background: var(--color-surface-selected); }
 .hp-highlight__none .hp-icon { width: 30vmin; height: 30vmin; color: var(--color-surface-raised); }
 .hp-highlight__card { position: relative; align-self: flex-start; max-width: 68%; margin-top: auto; padding: 0.4em 0.9em 0.6em; border-radius: var(--radius-lg); background: var(--color-surface-raised); }

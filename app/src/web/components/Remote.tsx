@@ -91,7 +91,9 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     // The first press after the TV has gone black brings back what was there, and goes no further.
     if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current);
     // A press while the TV is still moving ends the movement and goes no further (SHOW-19).
-    if (by === 1 && here.current && Date.now() - movedAt.current < MOVING_MS) {
+    const screen = here.current && story?.screens[here.current.screen];
+    const moving = screen && screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000 : MOVING_MS;
+    if (by === 1 && here.current && Date.now() - movedAt.current < moving) {
       movedAt.current = 0;
       finishes.current += 1;
       return show(here.current, finishes.current);

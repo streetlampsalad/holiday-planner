@@ -21,6 +21,7 @@ export class Store {
     this.db.exec('CREATE TABLE IF NOT EXISTS kept (id TEXT PRIMARY KEY, trip TEXT NOT NULL, data TEXT NOT NULL) STRICT');
     this.db.exec('CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT');
     this.db.exec('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, bytes BLOB NOT NULL) STRICT');
+    this.db.exec('CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, bytes BLOB NOT NULL) STRICT');
     this.db.exec('CREATE TABLE IF NOT EXISTS photo_looks (key TEXT PRIMARY KEY, at INTEGER NOT NULL) STRICT');
   }
 
@@ -43,6 +44,23 @@ export class Store {
   image(id: string): Buffer | undefined {
     const row = this.db.prepare('SELECT bytes FROM images WHERE id = ?').get(id);
     return row ? Buffer.from(row.bytes as Uint8Array) : undefined;
+  }
+
+  /** Keeps a highlight's video and gives its id (specs/0016). */
+  addClip(bytes: Buffer): string {
+    const id = createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+    this.db.prepare('INSERT OR IGNORE INTO clips (id, bytes) VALUES (?, ?)').run(id, bytes);
+    return id;
+  }
+
+  clip(id: string): Buffer | undefined {
+    const row = this.db.prepare('SELECT bytes FROM clips WHERE id = ?').get(id);
+    return row ? Buffer.from(row.bytes as Uint8Array) : undefined;
+  }
+
+  /** Drops the videos that no trip, and nothing that can be put back, still names. */
+  sweepClips(): void {
+    this.db.exec("DELETE FROM clips WHERE NOT EXISTS (SELECT 1 FROM trips WHERE instr(trips.data, clips.id)) AND NOT EXISTS (SELECT 1 FROM kept WHERE instr(kept.data, clips.id))");
   }
 
   /** When a photo was last looked for, so that what has none is not looked up again and again. */

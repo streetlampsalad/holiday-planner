@@ -1,6 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { execFileSync } from 'node:child_process';
+import { createRecorderServer } from '../../src/recorder/server.ts';
+import { trimClip } from '../../src/recorder/trim.ts';
 import { expect, fixture, test } from './fixtures.ts';
 import type { Page } from '@playwright/test';
+
+// A video added by hand is shortened by the real recorder service.
+const PORT = 8291 + Number(process.env.TEST_PARALLEL_INDEX ?? 0) * 100;
+test.use({ recorder: `http://127.0.0.1:${PORT}` });
+const recorder = createRecorderServer(() => Promise.reject(new Error('No videos are made in this test')), trimClip);
+test.beforeAll(async () => new Promise<void>((done) => recorder.listen(PORT, '127.0.0.1', done)));
+test.afterAll(() => {
+  recorder.closeAllConnections();
+  recorder.close();
+});
+/** One second of moving test picture. */
+const video = () => execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=10', '-t', '1', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', '-']);
 
 const dialog = (page: Page) => page.getByRole('dialog');
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -77,6 +92,14 @@ test('ACT-2: every action that has a screen can be done by hand', async ({ page,
   await expect(page.getByLabel('Day for Fish market')).toHaveValue('2');
   await press(page, 'Half a day more for Fish market');
   await expect(page.getByLabel('Time needed for Fish market')).toHaveText('1.5 days');
+  // A highlight's video, put on and taken off where its photo is changed (CLIP-2).
+  await press(page, 'Highlight Fish market');
+  await press(page, 'Add a photo of Fish market');
+  await dialog(page).locator('input[accept="video/*"]').setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: video() });
+  await saved('activity.set_clip');
+  await dialog(page).getByRole('button', { name: 'Remove video' }).click();
+  await saved('activity.remove_clip');
+  await submit(page, 'Close');
   await press(page, 'Add a note');
   await fill(page, 'Note', 'Go early');
   await submit(page, 'Save');

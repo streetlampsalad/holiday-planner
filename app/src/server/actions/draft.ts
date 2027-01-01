@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { dayInStay } from '../../core/activities.ts';
 import { splitProblem, summarise } from '../../core/calc.ts';
+import { keepClip } from '../../core/clips.ts';
 import { keepPhoto } from '../../core/photos.ts';
 import { brokenTickets, chain, relink } from '../../core/chain.ts';
 import { STYLE_NAMES } from '../../core/estimates.ts';
@@ -346,6 +347,7 @@ export const draftActions: Record<string, DraftAction> = {
     const item = at(stop.activities ?? [], input.activity, 'activity');
     if (input.name) {
       keepPhoto(trip, { place: stop.place, name: item.name }, { place: stop.place, name: input.name });
+      keepClip(trip, { place: stop.place, name: item.name }, { place: stop.place, name: input.name });
       item.name = input.name;
     }
     if (input.day !== undefined) {
@@ -367,6 +369,7 @@ export const draftActions: Record<string, DraftAction> = {
     const item = at(stop.activities ?? [], input.activity, 'activity');
     stop.activities!.splice(input.activity - 1, 1);
     keepPhoto(trip, { place: stop.place, name: item.name }, { place: target.place, name: item.name });
+    keepClip(trip, { place: stop.place, name: item.name }, { place: target.place, name: item.name });
     (target.activities ??= []).push({ ...item, day: null });
     return `Moved ${item.name} to ${nameOf(trip, target.place)}`;
   }),

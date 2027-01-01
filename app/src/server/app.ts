@@ -10,7 +10,8 @@ import { Unreachable, type PhotoSource } from './photos/wikimedia.ts';
 import { exportTrip } from './exchange.ts';
 import { searchPlaces } from './places.ts';
 import { changePresentCode, presentCode, tvCode } from './present-app.ts';
-import { priced, pricedTrip, readBody, send, sendPicture, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import { priced, pricedTrip, readBody, readVideoBody, send, sendPicture, serveClip, serveFile, serveOutline, servePhoto, serveStory } from './serve.ts';
+import type { TrimClip } from './recorder.ts';
 import { createCaster, LAST as CAST_USED, type Screens } from './caster.ts';
 import { createVideos, type MakeVideo } from './videos.ts';
 import { cast, createShows, setShow } from './show.ts';
@@ -36,6 +37,8 @@ export interface Settings {
   restMs?: number;
   /** What makes the 4K videos, and where they are kept (SHOW-20). Without it the TV draws the page. */
   videos?: { record: MakeVideo; dir: string; appUrl: string; build: string };
+  /** What shortens an added video (specs/0016). Without it none can be added. */
+  trimClip?: TrimClip;
   /** How the lookups ask their sources; tests give their own. */
   net?: Net;
   /** Where photos are looked up. Null when that is turned off (PIC-6). */
@@ -137,7 +140,15 @@ export function createApp(store: Store, settings: Settings) {
     // This computer as the remote for the TV (SHOW-12).
     if (req.method === 'POST' && first === 'show' && !second) return setShow(req, res, store, shows);
     if (first === 'cast' && !second && (req.method === 'GET' || req.method === 'POST')) return cast(req, res, caster);
+    // The video itself, which activity.set_clip then puts on a highlight (specs/0016).
+    if (req.method === 'POST' && first === 'clips' && !second) {
+      if (!settings.trimClip) throw new ActionError('Videos cannot be added without the part of the app that handles them', 409);
+      const start = Math.max(0, Number(url.searchParams.get('start')) || 0);
+      const added = await readVideoBody(req, 400 * 1024 * 1024);
+      return send(res, 200, { clip: store.addClip(await settings.trimClip(added, start)) });
+    }
     if (req.method !== 'GET') throw new ActionError('Data changes only through /api/actions', 405);
+    if (first === 'clips' && second && !third) return serveClip(req, res, store, second);
     if (first === 'show') return second === 'events' ? void shows.watch(req, res) : send(res, 200, shows.state);
     if (first === 'present' && !second) return send(res, 200, sharing());
 
@@ -234,6 +245,7 @@ export function createApp(store: Store, settings: Settings) {
       }
     })();
   });
+  store.sweepClips();
   server.on('listening', () => photos?.look());
   server.on('close', () => {
     photos?.stop();

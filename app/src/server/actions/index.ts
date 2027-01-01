@@ -1,4 +1,5 @@
 // Every change to data is one of these actions (specs/0006). Screens and assistants use the same.
+import { mp4Seconds } from '../../core/clips.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { clone, type Actor, type Trip } from '../../core/types.ts';
@@ -138,7 +139,7 @@ export async function runLookup(store: Store, action: string, input: unknown, re
 export function runAction(store: Store, action: string, input: unknown, request: Request = {}, gathered?: unknown): Result {
   const data = read(action, input);
   if (isLookup(action) && gathered === undefined) throw new Error(`${action} has to ask its source first`);
-  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date(), rates: store.rates() };
+  const ctx: Ctx = { actor: request.actor ?? 'user', request_id: request.request_id, conversation: request.conversation, replace_typed: request.replace_typed, now: new Date(), rates: store.rates(), clip: (id) => { const video = store.clip(id); return video && { seconds: mp4Seconds(video) }; } };
 
   return store.transaction(() => {
     if (action === 'trip.create') {

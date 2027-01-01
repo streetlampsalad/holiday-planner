@@ -140,6 +140,9 @@ test('AI-11: every action outside a draft that removes or replaces something can
   await app.act('place.add', { trip: id, name: 'Siena', lat: 43.32, lon: 11.33 });
   await app.act('place.set_photo', { trip: id, place: 'siena', mime: 'image/jpeg', data_base64: picture('one') });
   await app.act('activity.set_photo', { trip: id, place: 'florence', activity: 'Uffizi', mime: 'image/jpeg', data_base64: picture('three') });
+  // Two kept videos, so that one can replace the other.
+  const [first, second] = [app.store.addClip(Buffer.from('one')), app.store.addClip(Buffer.from('two'))];
+  await app.act('activity.set_clip', { trip: id, place: 'florence', activity: 'Uffizi', clip: first });
   await app.act('conversation.add', { trip: id, title: 'Chat', text: 'Hello' });
   await app.act('feedback.add', { trip: id, traveller: 'Traveller B', on: { kind: 'trip' }, note: 'More time in Italy?' });
   await app.act('option.choose', { trip: id, option: 'A' });
@@ -163,6 +166,8 @@ test('AI-11: every action outside a draft that removes or replaces something can
     'place.remove': { place: 'siena' },
     'activity.set_photo': { place: 'florence', activity: 'Uffizi', mime: 'image/jpeg', data_base64: picture('four') },
     'activity.remove_photo': { place: 'florence', activity: 'Uffizi' },
+    'activity.set_clip': { place: 'florence', activity: 'Uffizi', clip: second },
+    'activity.remove_clip': { place: 'florence', activity: 'Uffizi' },
     'transport.update': { transport: way, split_percent: [60, 40] },
     'transport.remove': { transport: way },
     'note.update': { note: 1, text: 'Book later' },

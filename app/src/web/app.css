@@ -93,6 +93,8 @@
 .dialog-body .hp-field { width: 100%; }
 
 /* The file box is out of sight, so its label shows the focus ring. */
+.clip-preview { display: block; width: 100%; max-height: calc(var(--size-photo-banner) * 2); border-radius: var(--radius-md); background: var(--color-surface-subtle); }
+.clip-start { max-width: 10em; }
 .file-button { position: relative; }
 .file-button:focus-within { outline: var(--size-focus-width) solid var(--color-focus); outline-offset: var(--size-focus-offset); }
 
