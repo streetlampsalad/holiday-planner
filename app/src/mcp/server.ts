@@ -31,7 +31,7 @@ Starting a trip from a rough idea (how long, where, what they want to do): nothi
 
 const DESCRIPTIONS: Record<string, string> = {
   'trip.create': 'Start a new trip (give a name), with option A as an empty draft. "data" instead imports a trip export file.',
-  'trip.update': 'Change a trip: name, where it leaves from ("home"), currency, start date, longest length in nights, travellers, usual cost split.',
+  'trip.update': 'Change a trip: name, where it leaves from ("home"), currency, start date, longest length in nights, travellers, usual cost split, and the look and colour set of its presentation (colours null means the suggested set).',
   'trip.archive': 'Put a trip away without deleting it.',
   'trip.restore': 'Bring an archived trip back.',
   'trip.delete': 'Delete a trip and all its versions, at once. The user can put it back in the planner.',

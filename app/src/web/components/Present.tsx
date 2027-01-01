@@ -1,6 +1,9 @@
 // Presenting a trip on this screen (specs/0009): choose what to show, then run it full screen.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { COLOUR_SETS, DEFAULT_LOOK, LOOKS } from '../../core/themes.ts';
+import type { Story } from '../../server/story.ts';
 import type { TripView } from '../../server/views.ts';
+import { act, useData } from '../api.ts';
 import { FormDialog, type Values } from './Form.tsx';
 import { OtherDevice } from './OtherDevice.tsx';
 import { Presenting, type Choice } from './Presenting.tsx';
@@ -21,6 +24,15 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
     chosen: trip.chosen === o.label && i === 0,
   })));
   const first = saved.find((v) => v.chosen) ?? saved[0];
+  // The colour set that suits where the trip goes, to name it in the list (LOOK-4).
+  const { data: story } = useData<Story>(asking && first ? `/api/versions/${encodeURIComponent(first.value)}/story` : null, trip.id);
+  const suggested = COLOUR_SETS.find((c) => c.id === story?.theme.suggested)?.name;
+  /** What is picked is kept with the trip (LOOK-3), and is there before anything is shown. */
+  const keeping = useRef<Promise<unknown>>(Promise.resolve());
+  const keep = (input: object) => {
+    keeping.current = keeping.current.then(() => act('trip.update', { trip: trip.id, ...input }));
+    return keeping.current;
+  };
   const unsaved = trip.options.filter((o) => o.has_draft && o.versions.length).map((o) => o.label);
   return (
     <>
@@ -35,13 +47,19 @@ export function PresentButton({ trip, onLeave }: { trip: TripView; onLeave(): vo
             { key: 'version', label: 'Version to show', type: 'select', options: saved, value: first.value },
             ...(saved.length > 1 ? [{ key: 'others', label: 'Compare with, up to three', type: 'checks' as const, options: saved }] : []),
             { key: 'costs', label: 'Show costs', type: 'checkbox', value: true },
+            { key: 'look', label: 'Look', type: 'select', options: LOOKS.map((l) => ({ value: l.id, label: l.name })), value: trip.look ?? DEFAULT_LOOK, onChange: (look) => void keep({ look }) },
+            {
+              key: 'colours', label: 'Colours', type: 'select', value: trip.colours ?? '', onChange: (colours) => void keep({ colours: colours || null }),
+              options: [{ value: '', label: suggested ? `Suggested: ${suggested}` : 'Suggested for this trip' }, ...COLOUR_SETS.map((c) => ({ value: c.id, label: c.name }))],
+            },
           ],
-          extra: (v) => <OtherDevice choice={choiceOf(v)} onRemote={() => { setAsking(false); setRemote(choiceOf(v)); }} />,
-          run: (v) => {
+          extra: (v) => <OtherDevice choice={choiceOf(v)} onRemote={() => void keeping.current.then(() => { setAsking(false); setRemote(choiceOf(v)); })} />,
+          run: async (v) => {
             const { version, others, costs } = choiceOf(v);
             if (others.length > 3) throw new Error('Compare with three other versions at most');
             // Asked for here, while the browser still counts this as the person's own click (SHOW-11).
             void document.documentElement.requestFullscreen?.().catch(() => {});
+            await keeping.current;
             setShowing({ version, others, costs });
           },
         }} />

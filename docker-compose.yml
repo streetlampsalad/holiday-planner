@@ -87,6 +87,8 @@ services:
       context: .
       target: verify
     network_mode: none
+    # Docker's usual 64 MB of shared memory is too little for the TV test's old browser, which then hangs.
+    shm_size: 512mb
     profiles: [verify]
 
 volumes:

@@ -2,6 +2,7 @@
 // both use it, so it knows a trip only through its story.
 import { useEffect, useRef, useState } from 'react';
 import '../../../../design-system/story.css';
+import '../../../../design-system/looks.css';
 import type { Feedback } from '../../core/types.ts';
 import type { Outline } from '../../present/map.ts';
 import { createPresentation, type Position, type Presentation } from '../../present/render.ts';

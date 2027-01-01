@@ -1,8 +1,9 @@
-// Draws a presentation from its story data (specs/0009). Plain DOM with no framework, so the same
+// Draws a presentation from its story data (specs/0009), in the trip's look and colours (specs/0017). Plain DOM with no framework, so the same
 // code can draw on a TV's old browser: no newer methods such as replaceChildren or flatMap.
+import { airportCode } from '../core/airports.ts';
 import { REACTIONS } from '../core/feedback.ts';
 import type { PointProps } from '../core/mapdata.ts';
-import type { ComparisonScreen, Figures, HighlightScreen, HighlightsScreen, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
+import type { ComparisonScreen, CoverScreen, Figures, HighlightScreen, HighlightsScreen, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
 import { boundsOf, drawMap, svg, type Box, type Outline } from './map.ts';
 import { legsOf, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
@@ -82,6 +83,18 @@ export function createPresentation(container: HTMLElement, story: Story, options
   let redrawRoute: (() => void) | undefined;
   let root = el('div', 'hp-story');
   container.appendChild(root);
+  let theme = story.theme;
+  /** The stylesheet draws from these two (LOOK-1, LOOK-2). */
+  const dress = () => {
+    root.setAttribute('data-look', theme.look);
+    root.setAttribute('data-colours', theme.colours);
+  };
+  dress();
+  /** A city's airport code, which only the boarding pass shows (LOOK-1). */
+  const code = (place: string, className = 'hp-story__code') => {
+    const known = theme.look === 'pass' ? airportCode(place) : undefined;
+    return known ? el('span', className, ` ${known}`) : null;
+  };
   /** The screen before, in view under the new one until that is ready to fade in over it. */
   let before: HTMLElement | undefined;
   let draws = 0;
@@ -140,6 +153,48 @@ export function createPresentation(container: HTMLElement, story: Story, options
     // How you get here is drawn when the screen says so.
     within(map, 'g[data-leg]').filter((g) => mine(Number(g.getAttribute('data-leg')))).forEach((g) => from(1, g));
     box.appendChild(map);
+  }
+
+  /** Up to three photos of the trip for the cover: places' first, then highlights' (LOOK-1). */
+  function coverPhotos(): Tile[] {
+    const names = screens.map((s) => (s.screen === 'stop' ? s.place : '')).filter(Boolean);
+    const places: Tile[] = story.stops.map((stop, i) => ({ place: stop.place, photo: Boolean(stop.photo), alt: names[i], name: names[i] }));
+    const highlighted: Tile[] = screens.map((s) => (s.screen === 'highlight' ? { place: s.at, activity: s.title, photo: Boolean(s.photo), alt: s.title, name: s.title } : { place: '', photo: false, alt: '' }));
+    return places.concat(highlighted).filter((tile) => tile.photo).slice(0, 3);
+  }
+
+  /** The two ends of the journey out, as a ticket has them. */
+  function ends() {
+    const home = points.filter((f) => (f.properties as PointProps).kind === 'home')[0];
+    const first = screens.filter((s) => s.screen === 'stop')[0] as StopScreen | undefined;
+    if (!home || !first) return null;
+    const end = (label: string, place: string) => el('div', 'hp-ticket__end', el('span', '', label), el('strong', '', code(place, '') ? airportCode(place)! : place));
+    return el('div', 'hp-ticket__ends', end('From', (home.properties as PointProps).name), icon('plane'), end('To', first.place));
+  }
+
+  /** A round stamp with when, and how many are going. */
+  function stamp(screen: CoverScreen) {
+    const month = screen.start && new Intl.DateTimeFormat('en-AU', { month: 'short', timeZone: 'UTC' }).format(new Date(`${screen.start}T00:00:00Z`));
+    return el('div', 'hp-stamp',
+      month ? el('span', '', month) : null,
+      month ? el('strong', '', screen.start!.slice(0, 4)) : el('strong', '', String(story.travellers.length)),
+      el('span', '', month ? `${story.travellers.length} seats` : 'seats'));
+  }
+
+  function cover(screen: CoverScreen, box: HTMLElement) {
+    const tiles = coverPhotos();
+    const words = el('div', 'hp-cover__words',
+      theme.look === 'pass' ? ends() : null,
+      el('h1', 'hp-story__title', screen.name),
+      screen.start && screen.home_arrive ? el('p', 'hp-story__lead', span(screen.start, screen.home_arrive, true)) : null,
+      el('div', 'hp-story__stats', stat(String(screen.nights_away), 'nights away'), stat(String(screen.places), screen.places === 1 ? 'place' : 'places')),
+      theme.look === 'postcards' ? stamp(screen) : null);
+    box.className += tiles.length ? ' hp-cover' : ' hp-story__screen--centred hp-cover hp-cover--plain';
+    box.appendChild(words);
+    if (!tiles.length) return;
+    const photos = el('ul', `hp-cover__photos hp-cover__photos--${tiles.length}`, ...tiles.map((tile) =>
+      el('li', 'hp-photo', photograph(tile), theme.look === 'postcards' ? el('strong', '', tile.alt) : null)));
+    box.appendChild(photos);
   }
 
   function figures(screen: Figures, estimates = 0, estimatedTime = 0): HTMLElement[] {
@@ -301,7 +356,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const tiles = pictures.slice(0, IN_A_COLLAGE).map((p) => ({ place: p.place, activity: p.activity, photo: true, alt: p.activity ?? screen.place, name: p.activity, highlight: p.highlight }));
     return from(2, el('div', 'hp-board',
       el('div', 'hp-board__head',
-        el('h2', 'hp-story__title', screen.place),
+        el('h2', 'hp-story__title', screen.place, code(screen.place)),
         el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
         more > 0 ? el('p', 'hp-story__quiet', `and ${more} more`) : null),
       collage(tiles)));
@@ -310,10 +365,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
   function content(screen: Screen, box: HTMLElement): (() => void) | undefined {
     const add = (...children: Child[]) => children.forEach((c) => c && box.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
     if (screen.screen === 'cover') {
-      box.className += ' hp-story__screen--centred';
-      add(el('h1', 'hp-story__title', screen.name),
-        screen.start && screen.home_arrive ? el('p', 'hp-story__lead', span(screen.start, screen.home_arrive, true)) : null,
-        el('div', 'hp-story__stats', stat(String(screen.nights_away), 'nights away'), stat(String(screen.places), screen.places === 1 ? 'place' : 'places')));
+      cover(screen, box);
     } else if (screen.screen === 'route') {
       const visual = el('div', 'hp-story__visual');
       visual.style.flex = '1';
@@ -327,7 +379,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
       const free = screen.free_days ?? 0;
       const words = el('div', 'hp-story__words',
         el('p', 'hp-story__quiet', `Stop ${screen.number} of ${story.stops.length}`),
-        el('h1', 'hp-story__title', screen.place),
+        el('h1', 'hp-story__title', screen.place, code(screen.place)),
         el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
         list,
         screen.segments.length > 0 && from(1, el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`)),
@@ -484,6 +536,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
       before.classList.add('is-before');
       before.setAttribute('aria-hidden', 'true');
       root = el('div', 'hp-story is-coming');
+      dress();
       container.insertBefore(root, before);
     } else root.textContent = '';
     const box = el('div', 'hp-story__screen');
@@ -592,7 +645,10 @@ export function createPresentation(container: HTMLElement, story: Story, options
     /** Takes newer data for the same screens, such as after feedback was given. */
     update(next: Story) {
       screens = next.screens;
-      if (screens[current].screen === 'wrap_up') draw();
+      const redressed = next.theme.look !== theme.look || next.theme.colours !== theme.colours;
+      theme = next.theme;
+      dress();
+      if (redressed || screens[current].screen === 'wrap_up') draw();
     },
     destroy() {
       stopPlaying();

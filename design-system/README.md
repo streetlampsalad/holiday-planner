@@ -33,7 +33,7 @@ The one reference for how the app looks and feels. Open `reference.html` in a br
 | `components.css` | The elements, as plain CSS classes. No framework needed |
 | `reference.html`, `reference.css`, `example/` | The visual reference. Its trip and prices are made up |
 
-Load order: `fonts.css`, `tokens.css`, `icons.css`, `components.css`, then `story.css` for presentation screens.
+Load order: `fonts.css`, `tokens.css`, `icons.css`, `components.css`, then `story.css` for presentation screens and `looks.css`, which draws them in the trip's look and colour set ([LOOK-1](../specs/0017-themes.md)).
 
 ## Transport modes
 

@@ -12,6 +12,8 @@ export interface Field {
   options?: { value: string; label: string }[];
   value?: Value;
   required?: boolean;
+  /** Told as soon as the person changes it, for a choice that is kept whatever they do next. */
+  onChange?(value: Value): void;
   /** Only shown when this returns true. */
   when?(values: Values): boolean;
   /** A starting value that follows the other fields until the person types their own. */
@@ -37,6 +39,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose(): void 
   const [busy, setBusy] = useState(false);
   const set = (key: string, value: Value) => {
     changed.add(key);
+    fields.find((f) => f.key === key)?.onChange?.(value);
     setValues((v) => {
       const next = { ...v, [key]: value };
       for (const f of fields) if (f.suggest && !changed.has(f.key)) next[f.key] = f.suggest(next);

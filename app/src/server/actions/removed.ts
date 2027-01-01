@@ -13,7 +13,7 @@ import { draftActions } from './draft.ts';
 import { changeCurrency, keepCurrencies, setHome } from './trip.ts';
 import { describe, undone } from './words.ts';
 
-const SETTINGS = ['name', 'home', 'currency', 'start_date', 'length_limit_nights', 'travellers', 'split_percent', 'archived', 'chosen'] as const;
+const SETTINGS = ['name', 'home', 'currency', 'start_date', 'length_limit_nights', 'travellers', 'split_percent', 'archived', 'chosen', 'look', 'colours'] as const;
 type Setting = (typeof SETTINGS)[number];
 const LISTS = ['places', 'shortlist', 'conversations', 'feedback', 'conditions', 'dates', 'fares'] as const;
 /** Lists whose ids name what they are, so one put back takes the place of one added since. */
