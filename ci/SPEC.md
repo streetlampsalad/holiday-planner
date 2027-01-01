@@ -88,3 +88,13 @@ The token is stored only as a GitHub Actions repository secret. It is never writ
 repository, a pull request or a chat.
 
 - **Accept (person):** the owner adds it in the repository's settings.
+
+### CI-8 `main` is protected
+
+A repository ruleset lets `main` change only through a pull request, with no approval needed. It
+requires the checks `CI`, `Can Claude review?` and `Claude review`, blocks force pushes and
+deletion, and has no bypass. It has no code scanning, code quality or code coverage rule. The last
+two need a repository owned by an organization. Renaming a CI job means updating the ruleset.
+
+- **Accept:** `gh api repos/streetlampsalad/holiday-planner/rules/branches/main` lists these rules
+  and no `code_scanning`, `code_quality` or `code_coverage` rule.
