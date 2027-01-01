@@ -41,7 +41,9 @@ test('FX-6: a version saved at older rates says what exchange rates did', async 
   file.options[0].versions[0].saved_rates = fixture('three-countries.expected.json').saved_rates;
   const id = await app.load(file);
   await page.goto(`${app.url}/#/trip/${id}`);
-  await expect(page.getByTestId('rate-change').first()).toHaveText('Exchange rates have made it $222.25 dearer since 1 Oct');
+  // The year is said once it is no longer the one the rates are from.
+  const year = new Date().getFullYear() === 2026 ? '' : ' 2026';
+  await expect(page.getByTestId('rate-change').first()).toHaveText(`Exchange rates have made it $222.25 dearer since 1 Oct${year}`);
 });
 
 test.describe('with no exchange rates', () => {
