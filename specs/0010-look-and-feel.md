@@ -2,8 +2,6 @@
 
 Status: Approved
 
-Not built yet: UX-13, UX-14
-
 ## Goal
 
 The screens feel modern and simple to use: the thing being decided is easy to see, and everything
