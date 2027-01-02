@@ -47,24 +47,27 @@ export function kilometres([aLon, aLat]: Position, [bLon, bLat]: Position): numb
   return 12742 * Math.asin(Math.min(1, Math.sqrt(half)));
 }
 
+/** One list of many. The TV's browser has no flatMap. */
+const joined = <T>(lists: T[][]): T[] => ([] as T[]).concat(...lists);
+
 /** Points along a path, close enough together that none of it is missed. */
-const along = (path: Position[]): Position[] => path.flatMap((a, i) => {
+const along = (path: Position[]): Position[] => joined(path.map((a, i) => {
   const b = path[i + 1] ?? a;
   return Array.from({ length: 16 }, (_, k): Position => [a[0] + ((b[0] - a[0]) * k) / 16, a[1] + ((b[1] - a[1]) * k) / 16]);
-});
+}));
 
 /** One place, however many turns of the globe its longitude has run through. */
 const key = ([lon, lat]: Position) => `${nearLon(lon, 0).toFixed(3)} ${lat.toFixed(3)}`;
 
 export function routeOf({ map, screens }: Pick<Story, 'map' | 'screens'>): Route {
-  const lines = map.features.flatMap((f) => {
+  const lines = joined(map.features.map((f) => {
     if (f.geometry.type !== 'LineString') return [];
     const path = f.geometry.coordinates;
     const ends = [path[0], path[path.length - 1]];
     return [{ ...(f.properties as LineProps), path, ends: ends.map(key), long: kilometres(ends[0], ends[1]) > LONG_HAUL_KM }];
-  });
-  const points = map.features.flatMap((f) => (f.geometry.type === 'Point' ? [{ ...(f.properties as PointProps), at: f.geometry.coordinates }] : []));
-  const nights = new Map(screens.flatMap((s) => (s.screen === 'stop' ? [[s.number, s.nights] as const] : [])));
+  }));
+  const points = joined(map.features.map((f) => (f.geometry.type === 'Point' ? [{ ...(f.properties as PointProps), at: f.geometry.coordinates }] : [])));
+  const nights = new Map(joined(screens.map((s): [number, number][] => (s.screen === 'stop' ? [[s.number, s.nights]] : []))));
 
   // Places joined by parts that are not long hauls are one region.
   const parents = new Map<string, string>();
@@ -92,8 +95,8 @@ export function routeOf({ map, screens }: Pick<Story, 'map' | 'screens'>): Route
       const paths = lines.filter((l) => !l.long && root(l.ends[0]) === id).map((l) => l.path);
       regionAt.set(id, regions.length);
       regions.push({
-        box: boundsOf(positions.concat(...paths)),
-        covered: positions.concat(...paths.map(along)),
+        box: boundsOf(positions.concat(joined(paths))),
+        covered: positions.concat(joined(paths.map(along))),
         nights: stops.reduce((sum, p) => sum + stayed(p), 0),
         names: stops.reduce((most, p) => (stayed(p) > stayed(most) ? p : most)).place,
       });
