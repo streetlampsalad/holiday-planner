@@ -30,10 +30,8 @@ async function toSalzburg(page: Page, app: TestApp, id: string) {
   await page.getByRole('button', { name: 'Start presenting' }).click();
   const title = page.locator('.hp-story:not(.is-before) h1');
   await expect(title).toHaveText('Europe 2026');
-  for (let i = 0; i < 40 && (await title.textContent()) !== 'Salzburg'; i += 1) {
-    await settled(page);
-    await next(page);
-  }
+  // A press during a movement ends it, so pressing on is enough.
+  for (let i = 0; i < 80 && (await title.textContent()) !== 'Salzburg'; i += 1) await next(page);
   await expect(title).toHaveText('Salzburg');
   await settled(page);
 }
@@ -57,29 +55,32 @@ const problems = (page: Page) => page.evaluate(() => {
   return found;
 });
 
-test('SHOW-19: a stop shows its title, then how to get there, then its collage, and back returns', async ({ page, app }) => {
+test('SHOW-19: a stop comes up with all its words, its leg draws, and one press brings its collage', async ({ page, app }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await toSalzburg(page, app, await withPhotos(app));
   const { title, travel, place, activity } = parts(page);
   const shown = async () => [await travel.isVisible(), await place.isVisible(), await activity.isVisible()];
   await expect(title).toBeVisible();
-  expect(await shown()).toEqual([false, false, false]);
-  await expect(page.locator('.hp-story__visual g[data-leg][data-step]').first()).toBeHidden();
-  for (const expected of [[true, false, false], [true, true, true]]) {
-    await next(page);
-    await settled(page);
-    await expect(title).toHaveText('Salzburg');
-    expect(await shown()).toEqual(expected);
-    expect(await problems(page)).toEqual([]);
-  }
+  expect(await shown()).toEqual([true, false, false]);
+  await expect(page.getByText(ACTIVITY).first()).toBeVisible();
+  expect(await problems(page)).toEqual([]);
+  await next(page);
+  await settled(page);
+  await expect(title).toHaveText('Salzburg');
+  expect(await shown()).toEqual([true, true, true]);
+  expect(await problems(page)).toEqual([]);
   await expect(page.locator('.hp-photo strong')).toHaveText(ACTIVITY);
   await back(page);
   expect(await shown()).toEqual([true, false, false]);
-  // On past the last step is the next stop's title, and back from there is Salzburg as it ended.
+  // On past the last step is the next stop, and back from there is Salzburg as it ended.
   await next(page);
   await settled(page);
   await next(page);
   await expect(title).toHaveText('Cinque Terre');
+  // The leg there draws with nothing pressed.
+  await expect.poll(() => page.locator('.hp-story:not(.is-before) .hp-story__pen').count()).toBeGreaterThan(0);
+  await settled(page);
+  await expect(page.locator('.hp-story__pen')).toHaveCount(0);
   await back(page);
   await expect(title).toHaveText('Salzburg');
   await expect(activity).toBeVisible();
@@ -87,30 +88,34 @@ test('SHOW-19: a stop shows its title, then how to get there, then its collage, 
 
 test('SHOW-19: movements last no more than 2 seconds, and next during one goes to its end', async ({ page, app }) => {
   await toSalzburg(page, app, await withPhotos(app));
-  const { travel, place } = parts(page);
+  const { title, place } = parts(page);
+  const ends = () => page.evaluate(() => document.getAnimations().map((a) => a.effect!.getComputedTiming().endTime as number));
   await next(page);
-  const ends = await page.evaluate(() => document.getAnimations().map((a) => a.effect!.getComputedTiming().endTime as number));
-  expect(ends.length).toBeGreaterThan(0);
-  expect(Math.max(...ends)).toBeLessThanOrEqual(2000);
-  // The second press lands while the first is still moving.
+  const collage = await ends();
+  expect(collage.length).toBeGreaterThan(0);
+  expect(Math.max(...collage)).toBeLessThanOrEqual(2000);
+  await settled(page);
+  await next(page);
+  await expect(title).toHaveText('Cinque Terre');
+  await expect.poll(() => page.locator('.hp-story:not(.is-before) .hp-story__pen').count()).toBeGreaterThan(0);
+  expect(Math.max(...await ends())).toBeLessThanOrEqual(2000);
+  // The press lands while the leg is still being drawn.
   await next(page);
   await expect(page.locator('.hp-story.is-moving')).toHaveCount(0);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  await expect(travel).toBeVisible();
-  await expect(place).toBeHidden();
-  await next(page);
-  await expect(place).toBeVisible();
+  await expect(title).toHaveText('Cinque Terre');
+  await expect(place).toHaveCount(0);
 });
 
 test('SHOW-19: with reduced motion, each press shows its step complete at once', async ({ page, app }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await toSalzburg(page, app, await withPhotos(app));
   const { travel, place, activity } = parts(page);
-  for (const parts of [[travel], [place, activity]]) {
-    await next(page);
-    for (const part of parts) await expect(part).toBeVisible();
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-  }
+  await expect(travel).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await next(page);
+  for (const part of [place, activity]) await expect(part).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
 /** Europe, with a photo of Salzburg and `count` things to do there with photos, the last a highlight. */
@@ -129,8 +134,6 @@ test('SHOW-24: one press fills the screen with the place and what is there, the 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await toSalzburg(page, app, await withCollage(app, 2));
   const tiles = page.locator('.hp-board .hp-photo');
-  await next(page);
-  await settled(page);
   await expect(tiles.first()).toBeHidden();
   await next(page);
   await settled(page);
@@ -152,7 +155,6 @@ test('SHOW-24: with 12 photos, 9 are shown and the rest are counted, at TV and p
   await page.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await toSalzburg(page, app, await withCollage(app, 11));
-  await next(page);
   await next(page);
   await expect(page.locator('.hp-board .hp-photo')).toHaveCount(9);
   await expect(page.locator('.hp-board')).toContainText('and 3 more');
@@ -184,10 +186,8 @@ async function intoSalzburgWithSlowPhotos(page: Page, app: TestApp) {
   await page.getByRole('button', { name: 'Start presenting' }).click();
   const title = page.locator('.hp-story:not(.is-before) h1');
   await expect(title).toHaveText('Europe 2026');
-  for (let i = 0; i < 40 && (await title.textContent()) !== 'Salzburg'; i += 1) {
-    await settled(page);
-    await next(page);
-  }
+  // A press during a movement ends it, so pressing on is enough.
+  for (let i = 0; i < 80 && (await title.textContent()) !== 'Salzburg'; i += 1) await next(page);
   await expect(title).toHaveText('Salzburg');
   return release;
 }

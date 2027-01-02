@@ -44,7 +44,6 @@ test('SHOW-5: a photo from a Commons page is shown without its credit, and a pla
   await app.post('place.set_photo', { trip: id, place: 'salzburg', link: 'https://commons.wikimedia.org/wiki/File:Castle_1.jpg' });
   await presentSalzburg(page, app.url, id);
   await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
   await expect(page.locator('.hp-board .hp-photo img')).toBeVisible();
   await expect(page.locator('.hp-story:not(.is-before)')).not.toContainText('Ann Example');
   // It is kept all the same.

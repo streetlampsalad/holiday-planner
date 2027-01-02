@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { legsOf, MOVING_MS } from '../../src/present/steps.ts';
+import { routeOf } from '../../src/present/route.ts';
 import { createRecorder } from '../../src/recorder/record.ts';
 import { picture } from '../fixtures.ts';
 import { expect, fixture, test } from './fixtures.ts';
@@ -40,8 +40,8 @@ test('SHOW-20, SHOW-21: a step of each kind of screen is a 4K video, at most 2 s
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(() => window.hpRecording);
-    // The cover, the first leg of the route, the way to a stop, its photo and its highlight.
-    for (const [screen, step] of [[0, 0], [1, 1], [salzburg, 1], [salzburg, 2], [salzburg + 1, 0]]) {
+    // The cover, the way to a stop, its photos and its highlight.
+    for (const [screen, step] of [[0, 0], [salzburg, 0], [salzburg, 1], [salzburg + 1, 0]]) {
       const name = `screen ${screen}, step ${step}`;
       const video = join(dir, `${screen}-${step}.mp4`);
       const made = await recorder.record({ url, stamp: 'one', screen, step });
@@ -74,29 +74,29 @@ test('SHOW-20, SHOW-21: a step of each kind of screen is a 4K video, at most 2 s
   }
 });
 
-test('SHOW-3: the video of the whole route lasts as long as its legs, and ends on the finished route', async ({ app, browser }) => {
+test('SHOW-3: the video of the route lasts as long as its drawing, and ends on the finished screen', async ({ app, browser }) => {
   test.setTimeout(240_000);
   const id = await app.load('europe-2026.json');
   const { code } = (await app.get('/api/present')) as { code: string };
   const url = `${app.presenting}/record?code=${code}#${id}.A.2?`;
   const story = await app.get(`/api/versions/${id}.A.2/story`);
-  const legs = legsOf(story);
+  const { total } = routeOf(story);
 
   const dir = mkdtempSync(join(tmpdir(), 'hp-record-'));
   const recorder = createRecorder();
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
   try {
     const video = join(dir, 'route.mp4');
-    writeFileSync(video, (await recorder.record({ url, stamp: 'one', screen: 1, step: legs, through: true })).video);
+    writeFileSync(video, (await recorder.record({ url, stamp: 'one', screen: 1, step: 0, long: true })).video);
     const { streams, format } = probe(video);
     expect(streams[0]).toEqual({ codec_name: 'h264', width: 3840, height: 2160, pix_fmt: 'yuv420p' });
-    // Each leg as long as it is alone, and the last picture held for a moment.
-    expect(Math.abs(Number(format.duration) - (legs * MOVING_MS) / 1000 - 0.1)).toBeLessThan(0.1);
+    // As long as the drawing, and the last picture held for a moment.
+    expect(Math.abs(Number(format.duration) - total / 1000 - 0.1)).toBeLessThan(0.1);
 
     const page = await context.newPage();
     await page.goto(url);
     await page.waitForFunction(() => window.hpRecording);
-    await page.evaluate(([s, t]) => window.hpRecording!.move(s, t), [1, legs]);
+    await page.evaluate(([s, t]) => window.hpRecording!.move(s, t), [1, 0]);
     await page.evaluate(() => window.hpRecording!.settle());
     const still = join(dir, 'route.png');
     await page.screenshot({ path: still });

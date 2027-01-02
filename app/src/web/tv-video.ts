@@ -1,14 +1,11 @@
 // The 4K videos over the TV page (specs/0009, SHOW-20). The page underneath is drawn as ever, so
 // there is always something to show when a video is not made yet or will not play. Chromium 68.
-import { MOVING_MS } from '../present/steps.ts';
 import type { ShowState } from '../server/show.ts';
 
 /** A video that is not up by now leaves the step to the page. */
 const SLOW_MS = 2000;
-/** The whole route is a bigger video, and drawing it live instead is the thing to avoid (SHOW-3). */
-const WHOLE_MS = 6000;
-/** How long one leg lasts in that video (specs/0009, SHOW-19). */
-const LEG_S = MOVING_MS / 1000;
+/** The route's is a bigger video, and drawing it live instead is the thing to avoid (SHOW-3). */
+const ROUTE_MS = 6000;
 
 export function createPlayer(root: HTMLElement) {
   // One video is seen while the other fetches the step likely to come next.
@@ -64,8 +61,8 @@ export function createPlayer(root: HTMLElement) {
 
   const isUp = (src: string) => [front, back].some((v) => v.getAttribute('src') === src && v.classList.contains('is-up'));
 
-  /** Brings up a video, from `from` seconds into it. */
-  function play(full: string, backwards: boolean, from: number, wait: number): void {
+  /** Brings up a video. */
+  function play(full: string, backwards: boolean, wait: number): void {
     attach();
     const src = sized(full);
     const next = back.getAttribute('src') === src ? back : front.getAttribute('src') === src ? front : back;
@@ -77,7 +74,7 @@ export function createPlayer(root: HTMLElement) {
       if (!small) {
         small = true;
         settled();
-        play(full, backwards, from, wait);
+        play(full, backwards, wait);
         return;
       }
       bare();
@@ -117,7 +114,7 @@ export function createPlayer(root: HTMLElement) {
       if (chosen !== src) return;
       // Going back, a step is shown as it ended.
       next.addEventListener(backwards ? 'seeked' : 'playing', up);
-      next.currentTime = backwards ? next.duration : from;
+      next.currentTime = backwards ? next.duration : 0;
       if (backwards) return;
       const playing = next.play();
       if (playing) playing.catch(failed);
@@ -136,15 +133,14 @@ export function createPlayer(root: HTMLElement) {
       drop();
     },
     /** Told what the remote says, and how to draw the page for it. */
-    follow(state: ShowState, screen: number, step: number, draw: (still: boolean) => void) {
+    follow(state: ShowState, screen: number, step: number, route: boolean, draw: (still: boolean) => void) {
       page = draw;
-      const route = state.show!.play;
-      const here = `${state.show!.version} ${screen} ${step} ${route ? route.count : ''}`;
+      const here = `${state.show!.version} ${screen} ${step} ${state.show!.replay ?? ''}`;
       if (here !== place) {
         const backwards = place !== '' && (screen < order[0] || (screen === order[0] && step < order[1]));
         place = here;
         order = [screen, step];
-        if (state.video) play(state.video, backwards, route ? route.from * LEG_S : 0, route ? WHOLE_MS : SLOW_MS);
+        if (state.video) play(state.video, backwards, route ? ROUTE_MS : SLOW_MS);
         else bare();
       } else if (!chosen) {
         // A video that arrives later is not started over a step already seen.

@@ -11,6 +11,22 @@ import { picture } from '../fixtures.ts';
 
 export const fixture = (file: string) => JSON.parse(readFileSync(new URL(`../../../specs/fixtures/${file}`, import.meta.url), 'utf8'));
 
+/** A made-up trip from Melbourne round four places in Japan and home again (SHOW-3). */
+export function japanTrip() {
+  const trip = fixture('europe-2026.json');
+  const places: [string, string, number, number][] = [
+    ['melbourne', 'Melbourne', -37.81, 144.96], ['tokyo', 'Tokyo', 35.68, 139.69], ['kyoto', 'Kyoto', 35.01, 135.77],
+    ['osaka', 'Osaka', 34.69, 135.5], ['hiroshima', 'Hiroshima', 34.39, 132.46],
+  ];
+  const leg = (from: string, to: string, mode: string) => ({ transit_nights: 0, duration_minutes: mode === 'flight' ? 600 : 90, price_per_person: 100, segments: [{ mode, from, to }] });
+  const version = {
+    ...trip.options[0].versions[0], number: 1, tickets: [], cost_items: [],
+    stops: [['tokyo', 4], ['kyoto', 3], ['osaka', 2], ['hiroshima', 2]].map(([place, nights]) => ({ place, nights, nightly_rate: 200 })),
+    legs: [leg('melbourne', 'tokyo', 'flight'), leg('tokyo', 'kyoto', 'train'), leg('kyoto', 'osaka', 'train'), leg('osaka', 'hiroshima', 'train'), leg('hiroshima', 'melbourne', 'flight')],
+  };
+  return { ...trip, name: 'Japan', home: 'melbourne', places: places.map(([id, name, lat, lon]) => ({ id, name, lat, lon })), options: [{ label: 'A', name: 'Japan', versions: [version] }] };
+}
+
 export interface TestApp {
   url: string;
   /** The presenting port of the same app (SHOW-7). */

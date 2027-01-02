@@ -36,8 +36,8 @@ interface Step {
   key: string;
   screen: number;
   step: number;
-  /** The whole route being drawn, up to this step (SHOW-3). */
-  through?: boolean;
+  /** The route being drawn, which takes longer than other movements (SHOW-3). */
+  long?: boolean;
 }
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 32);
@@ -74,11 +74,8 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
               : [];
       const map = screen.screen === 'stop' || screen.screen === 'route' ? told.map : undefined;
       const shows = [build, told.theme.look, told.theme.colours, screen, index, told.screens.length, told.currency, told.travellers, map, here, images, told.stops.length];
-      const count = stepsOf(told, screen);
-      const each: Step[] = Array.from({ length: count + 1 }, (_, step) => ({ key: hash([...shows, step]), screen: index, step }));
-      // The whole route comes second, so that it is ready early.
-      if (screen.screen === 'route' && count) each.splice(1, 0, { key: hash([...shows, 'through']), screen: index, step: count, through: true });
-      return each;
+      const long = screen.screen === 'route' ? { long: true } : {};
+      return Array.from({ length: stepsOf(told, screen) + 1 }, (_, step): Step => ({ key: hash([...shows, step]), screen: index, step, ...long }));
     });
   }
 
@@ -89,7 +86,7 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
       const next = waiting.shift()!;
       if (existsSync(fileOf(next.key))) continue;
       try {
-        const { video, hd } = await record({ url: next.url, stamp: next.stamp, screen: next.screen, step: next.step, ...(next.through ? { through: true } : {}) });
+        const { video, hd } = await record({ url: next.url, stamp: next.stamp, screen: next.screen, step: next.step, ...(next.long ? { long: true } : {}) });
         if (stopped) break;
         const keep = (name: string, bytes: Buffer) => {
           writeFileSync(`${fileOf(name)}.part`, bytes);
@@ -127,15 +124,11 @@ export function createVideos(store: Store, { dir, record, pageFor, build, ready 
      * how many of the presentation's are made. */
     keysFor(show: Show): { video?: string; next?: string; ready: { made: number; of: number } } {
       const all = steps(show);
-      const single = all.filter((s) => !s.through);
-      const at = single.findIndex((s) => s.screen === show.screen && s.step === show.step);
-      const whole = all.find((s) => s.through && s.screen === show.screen);
+      const at = all.findIndex((s) => s.screen === show.screen && s.step === show.step);
       const made = (found: Step | undefined) => (found && !unplayable.has(found.key) && existsSync(fileOf(found.key)) ? found.key : undefined);
       const ready = { made: all.filter(made).length, of: all.length };
       if (at < 0) return { ready };
-      // On arriving at the route, playing it is the likely press, so that video is fetched ahead.
-      const next = (show.step === 0 && !show.play && made(whole)) || made(single[at + 1]);
-      return { video: made(show.play ? whole : single[at]), next, ready };
+      return { video: made(all[at]), next: made(all[at + 1]), ready };
     },
     read: (key: string) => (NAME.test(key) && existsSync(fileOf(key)) ? readFileSync(fileOf(key)) : undefined),
     cannotPlay(name: string) {

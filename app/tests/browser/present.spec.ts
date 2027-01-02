@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Page } from '@playwright/test';
-import { expect, fixture, test, type TestApp } from './fixtures.ts';
+import { routeOf, ROUTE_MOST_MS } from '../../src/present/route.ts';
+import { expect, fixture, japanTrip, test, type TestApp } from './fixtures.ts';
 
 // A presentation needs no WebGL, and the software graphics the other tests turn on for the map
 // make drawing it so slow that these tests time out.
@@ -13,7 +14,11 @@ async function start(page: Page, app: TestApp, id: string) {
   await expect(screen(page, 'cover')).toBeVisible();
 }
 const screen = (page: Page, name: string) => page.locator(`.hp-story:not(.is-before) [data-screen="${name}"]`);
-const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__visual > svg g[data-leg]:not(.is-waiting)').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
+/** The legs the route's maps hold, and how many pens are still drawing them. */
+const legsDrawn = async (page: Page) => [...new Set(await screen(page, 'route').locator('.hp-story__view g[data-leg]').evaluateAll((all) => all.map((g) => g.getAttribute('data-leg'))))];
+const pens = (page: Page) => page.locator('.hp-story:not(.is-before) .hp-story__pen');
+/** How much of each of the route's maps is seen, the whole journey's first. */
+const seen = (page: Page) => page.locator('.hp-story:not(.is-before) .hp-story__view').evaluateAll((all) => all.map((v) => Number(getComputedStyle(v).opacity)));
 const next = (page: Page) => page.keyboard.press('ArrowRight');
 /** Waits for a movement to end, so that the next press moves on (SHOW-19). */
 const settled = (page: Page) => expect(page.locator('.hp-story.is-moving')).toHaveCount(0);
@@ -37,27 +42,90 @@ test('SHOW-1: the app says unsaved changes are left out, and shows the saved fig
   await expect(screen(page, 'numbers')).toContainText('$34,533.31');
 });
 
-test('SHOW-3: the route draws one leg at a time, in the mode styles', async ({ page, app }) => {
+test('SHOW-3: the route draws itself as it comes up, and one press leaves it', async ({ page, app }) => {
   await start(page, app, await app.load('europe-2026.json'));
   await settled(page);
   await next(page);
   await expect(screen(page, 'route')).toBeVisible();
-  expect(await legsDrawn(page)).toEqual([]);
-  for (let press = 0; press < 2; press += 1) {
-    await settled(page);
-    await next(page);
-  }
-  expect(await legsDrawn(page)).toEqual(['1', '2']);
+  await expect.poll(() => pens(page).count()).toBeGreaterThan(0);
   await expect(screen(page, 'route').locator('g[data-leg="1"]').first()).toHaveClass('hp-mode--flight');
-  await page.getByRole('button', { name: 'Play the route' }).click();
-  await expect.poll(async () => (await legsDrawn(page)).length, { timeout: 20_000 }).toBe(9);
+  // Nothing is pressed, and every leg ends up drawn.
+  await expect(page.locator('.hp-story.is-moving')).toHaveCount(0, { timeout: ROUTE_MOST_MS + 3000 });
+  await expect(pens(page)).toHaveCount(0);
+  expect(await legsDrawn(page)).toHaveLength(9);
+  // "Play the route again" draws it from the start, and next during that goes to its end.
+  await page.getByRole('button', { name: 'Play the route again' }).click();
+  await expect.poll(() => pens(page).count()).toBeGreaterThan(0);
+  await next(page);
+  await expect(page.locator('.hp-story.is-moving')).toHaveCount(0, { timeout: 1000 });
+  await expect(screen(page, 'route')).toBeVisible();
+  await next(page);
+  await expect(page.locator('.hp-story:not(.is-before) [data-screen="stop"]')).toBeVisible();
+  // Going back, the route is shown finished.
+  await settled(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(screen(page, 'route')).toBeVisible();
+  await expect(pens(page)).toHaveCount(0);
 });
 
-test('SHOW-3: with reduced motion, every leg is shown at once', async ({ page, app }) => {
+test('SHOW-3: the camera shows the flights on the whole journey and Japan close up, and ends close up', async ({ page, app }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.addInitScript(() => { Element.prototype.requestFullscreen = async () => {}; });
+  const id = await app.load(japanTrip());
+  const route = routeOf(await app.get(`/api/versions/${id}.A.1/story`));
+  expect(route.regions).toHaveLength(1);
+  await start(page, app, id);
+  await settled(page);
+  await next(page);
+  await expect.poll(() => pens(page).count()).toBeGreaterThan(0);
+  /** Holds every movement at one instant of the drawing. */
+  const at = async (time: number) => {
+    await page.evaluate((ms) => document.getAnimations().forEach((movement) => {
+      movement.pause();
+      movement.currentTime = ms;
+    }), time);
+    return seen(page);
+  };
+  const middle = (i: number) => route.draws[i].start + route.draws[i].length / 2;
+  expect(await at(middle(0))).toEqual([1, 0]);
+  expect((await at(middle(2)))[1]).toBe(1);
+  expect(await at(middle(route.draws.length - 1))).toEqual([1, 0]);
+  expect(await at(route.total)).toEqual([0, 1]);
+  await next(page);
+  await expect(page.locator('.hp-story.is-moving')).toHaveCount(0);
+  expect(await seen(page)).toEqual([0, 1]);
+
+  // Close up, the places of Japan fill the map, and the whole journey is in a corner.
+  const { pins, map } = await page.locator('.hp-story:not(.is-before) .hp-story__view:not(.is-away)').evaluate((view) => {
+    const boxes = [...view.querySelectorAll('circle.hp-story__dot:not(.hp-story__dot--pass)')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+    const inside = view.getBoundingClientRect();
+    const onMap = boxes.filter((r) => r.left >= inside.left && r.right <= inside.right && r.top >= inside.top && r.bottom <= inside.bottom);
+    return {
+      pins: { width: Math.max(...onMap.map((r) => r.right)) - Math.min(...onMap.map((r) => r.left)), height: Math.max(...onMap.map((r) => r.bottom)) - Math.min(...onMap.map((r) => r.top)), count: onMap.length },
+      map: { width: inside.width, height: inside.height },
+    };
+  });
+  expect(pins.count).toBe(4);
+  expect(Math.max(pins.width / map.width, pins.height / map.height)).toBeGreaterThan(0.5);
+  await expect(page.locator('.hp-story:not(.is-before) .hp-story__inset')).toBeVisible();
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/japan-rest.png` });
+    await page.getByRole('button', { name: 'Play the route again' }).click();
+    await expect.poll(() => pens(page).count()).toBeGreaterThan(0);
+    for (const [name, time] of [['out', middle(0) + 500], ['zoom', route.moves[0].start + route.moves[0].length * 0.5], ['japan', middle(3)]] as const) {
+      await at(time);
+      await page.screenshot({ path: `${process.env.SHOTS}/japan-${name}.png` });
+    }
+  }
+});
+
+test('SHOW-3: with reduced motion, every leg is shown at once on the finished map', async ({ page, app }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page, app, await app.load('europe-2026.json'));
   await next(page);
   expect(await legsDrawn(page)).toHaveLength(9);
+  await expect(pens(page)).toHaveCount(0);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
 test('SHOW-4: the Salzburg screen says how long, when and how to get there, without the stop notes', async ({ page, app }) => {
