@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Feedback } from '../../core/types.ts';
 import { routeOf } from '../../present/route.ts';
-import { ARRIVING_MS, moved, screenTitle, type At } from '../../present/steps.ts';
+import { ARRIVING_MS, moved, MOVING_MS, screenTitle, type At } from '../../present/steps.ts';
 import type { ShowState } from '../../server/show.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
@@ -94,7 +94,8 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     const screen = here.current && story?.screens[here.current.screen];
     const moving = !screen ? 0
       : screen.screen === 'route' ? routeOf(story!).total
-        : screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000 : ARRIVING_MS;
+        : screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000
+          : screen.screen === 'stop' && here.current!.step === 0 ? ARRIVING_MS : MOVING_MS;
     if (by === 1 && here.current && Date.now() - movedAt.current < moving) {
       movedAt.current = 0;
       finishes.current += 1;
