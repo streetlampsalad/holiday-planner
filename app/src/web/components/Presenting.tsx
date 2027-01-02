@@ -116,7 +116,7 @@ export function Presenting({ choice, feedback, onLeave }: { choice: Choice; feed
       <div className="present__stage" ref={stage}>{error && <p className="present__error">{error}</p>}</div>
       <div className="present__controls">
         <IconButton icon="x" label="Leave the presentation" onClick={onLeave} />
-        {position && position.kind === 'route' && position.steps > 0 && <button type="button" className="hp-button hp-button--compact" onClick={() => presentation.current?.play()}>Play the route</button>}
+        {position && position.kind === 'route' && <button type="button" className="hp-button hp-button--compact" onClick={() => presentation.current?.replay()}>Play the route again</button>}
         <span className="grow" />
         {story && subjects.length > 0 && (
           <button type="button" className="hp-button" aria-expanded={reacting} onClick={() => setReacting(!reacting)}>

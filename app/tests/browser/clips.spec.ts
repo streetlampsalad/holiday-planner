@@ -116,10 +116,8 @@ async function toHighlight(page: Page, app: TestApp, id: string) {
   await page.getByRole('button', { name: 'Present', exact: true }).click();
   await page.getByRole('button', { name: 'Start presenting' }).click();
   await expect(page.locator('.hp-story [data-screen="cover"]')).toBeVisible();
-  for (let presses = 0; presses < 40 && !(await highlight(page).count()); presses += 1) {
-    await still(page);
-    await page.keyboard.press('ArrowRight');
-  }
+  // A press during a movement ends it, so pressing on is enough.
+  for (let presses = 0; presses < 80 && !(await highlight(page).count()); presses += 1) await page.keyboard.press('ArrowRight');
   await expect(highlight(page)).toBeVisible();
 }
 

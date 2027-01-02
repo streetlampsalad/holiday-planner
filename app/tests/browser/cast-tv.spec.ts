@@ -2,7 +2,7 @@
 // SHOW-20). The casting itself is tested against stand-in devices in tests/api/casting.test.ts.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { MOVING_MS } from '../../src/present/steps.ts';
+import { ARRIVING_MS } from '../../src/present/steps.ts';
 import { expect, test } from './fixtures.ts';
 
 const clip = readFileSync(new URL('../fixtures/tiny.webm', import.meta.url));
@@ -87,7 +87,7 @@ test('SHOW-20: next on the remote plays the video of the next step on the TV', a
   const press = async () => {
     await expect(tv.locator('video[src]:not(.is-up)')).not.toHaveCount(0);
     await next.click();
-    await page.waitForTimeout(MOVING_MS);
+    await page.waitForTimeout(ARRIVING_MS);
   };
   // The first screen went up before any video was made, so it is the page, and stays so.
   await press();
@@ -95,6 +95,8 @@ test('SHOW-20: next on the remote plays the video of the next step on the TV', a
   await expect.poll(async () => (await at()).ended).toBe(true);
   const first = await at();
   expect(first.width).toBe(64);
+  // The route takes longer to draw than the stand-in's video lasts, so one press goes to its end.
+  await next.click();
   await press();
   await expect.poll(async () => (await at()).src).not.toBe(first.src);
   await expect.poll(async () => (await at()).ended).toBe(true);

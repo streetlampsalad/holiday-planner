@@ -2,7 +2,8 @@
 // shows the presentation; this page says which screen is up.
 import { useEffect, useRef, useState } from 'react';
 import type { Feedback } from '../../core/types.ts';
-import { legsOf, moved, MOVING_MS, screenTitle, type At } from '../../present/steps.ts';
+import { routeOf } from '../../present/route.ts';
+import { ARRIVING_MS, moved, MOVING_MS, screenTitle, type At } from '../../present/steps.ts';
 import type { ShowState } from '../../server/show.ts';
 import type { Story } from '../../server/story.ts';
 import { get } from '../api.ts';
@@ -36,8 +37,8 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
   const [ready, setReady] = useState<ShowState['ready']>();
   const [traveller, setTraveller] = useState('');
   const [history, setHistory] = useState(feedback);
-  /** The play of the route that is on, sent along until the presentation moves (SHOW-3). */
-  const playing = useRef<{ from: number; count: number }>(undefined);
+  /** The last "Play the route again", sent along until the presentation moves (SHOW-3). */
+  const replayed = useRef<number>(undefined);
   const here = useRef<At | null>(null);
   here.current = at;
   /** When next last moved the TV on, and how many movements have been ended early. */
@@ -47,12 +48,12 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
   const toldAt = useRef(Date.now());
   const rest = useRef(Infinity);
 
-  const show = (to: At, finish?: number, play?: { from: number; count: number }) => {
+  const show = (to: At, finish?: number, replay?: number) => {
     here.current = to;
-    playing.current = play;
+    replayed.current = replay;
     toldAt.current = Date.now();
     setAt(to);
-    tell({ ...choice, ...to, ...(finish ? { finish } : {}), ...(play ? { play } : {}) }).then((state) => {
+    tell({ ...choice, ...to, ...(finish ? { finish } : {}), ...(replay ? { replay } : {}) }).then((state) => {
       setError('');
       setLive(Boolean(state.live));
       setReady(state.ready);
@@ -88,14 +89,17 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
 
   const press = (by: 1 | -1) => {
     // The first press after the TV has gone black brings back what was there, and goes no further.
-    if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current, undefined, playing.current);
+    if (here.current && Date.now() - toldAt.current >= rest.current) return show(here.current, undefined, replayed.current);
     // A press while the TV is still moving ends the movement and goes no further (SHOW-19).
     const screen = here.current && story?.screens[here.current.screen];
-    const moving = screen && screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000 : MOVING_MS;
+    const moving = !screen ? 0
+      : screen.screen === 'route' ? routeOf(story!).total
+        : screen.screen === 'highlight' && screen.clip_seconds ? screen.clip_seconds * 1000
+          : screen.screen === 'stop' && here.current!.step === 0 ? ARRIVING_MS : MOVING_MS;
     if (by === 1 && here.current && Date.now() - movedAt.current < moving) {
       movedAt.current = 0;
       finishes.current += 1;
-      return show(here.current, finishes.current, playing.current);
+      return show(here.current, finishes.current, replayed.current);
     }
     const to = story && here.current && moved(story, here.current, by);
     if (!to) return;
@@ -114,13 +118,10 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
     return () => document.removeEventListener('keydown', key);
   });
 
-  // One message: the TV draws the rest of the route on its own (SHOW-3).
-  const play = () => {
-    const legs = legsOf(story!);
-    const from = at!.step >= legs ? 0 : at!.step;
-    // A press before the last leg is drawn goes to the end of it (SHOW-19).
-    movedAt.current = Date.now() + (legs - from - 1) * MOVING_MS;
-    show({ screen: at!.screen, step: legs }, undefined, { from, count: Date.now() });
+  // One message: the TV draws the route again on its own (SHOW-3).
+  const replay = () => {
+    movedAt.current = Date.now();
+    show(at!, undefined, Date.now());
   };
   const stop = () => {
     void tell(null).then(onLeave, (e: Error) => setError(e.message));
@@ -148,7 +149,7 @@ export function Remote({ choice, feedback, onLeave, handoff }: { choice: Choice;
           <h1 data-testid="remote-screen">{screenTitle(screen)}</h1>
           <p className="hp-muted">Screen {at.screen + 1} of {story.screens.length}</p>
           {live && <p className="hp-caption" role="status">The 4K video of this step is not ready, so the TV shows the page.{ready && ` ${ready.made} of ${ready.of} videos are ready.`}</p>}
-          {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={play}>Play the route</button></div>}
+          {screen.screen === 'route' && <div><button type="button" className="hp-button" onClick={replay}>Play the route again</button></div>}
           <div className="remote__buttons">
             <button type="button" className="hp-button" disabled={!moved(story, at, -1)} onClick={() => press(-1)}>Back</button>
             <button type="button" className="hp-button hp-button--primary" disabled={!moved(story, at, 1)} onClick={() => press(1)}>Next</button>

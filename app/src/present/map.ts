@@ -126,22 +126,27 @@ export interface MapChoices {
   labels?: boolean;
   /** The height of that writing, in the picture's own units. */
   text?: number;
+  /** Only these places are named and numbered, and none over another. */
+  named?: Set<string>;
 }
 
-export function drawMap({ data, outline, width, box, minSpan, leg, labels = true, text = 20 }: MapChoices): SVGElement {
+export function drawMap({ data, outline, width, box, minSpan, leg, labels = true, text = 20, named: only }: MapChoices): SVGElement {
   const project = fit(box, width, minSpan);
   const root = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, class: 'hp-story__map', preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Map of the route' });
   root.appendChild(land(outline, project, width));
+  // The route and its places, apart from the land, so that a camera can leave them out for a moment.
+  const marks = svg('g', { class: 'hp-story__marks' });
+  root.appendChild(marks);
   for (const feature of data.features) {
     if (feature.geometry.type !== 'LineString') continue;
     const props = feature.properties as LineProps;
     const style = leg(props.leg);
     if (!style) continue;
     const d = linePath(feature.geometry.coordinates.map(([lon, lat]) => project(lon, lat)), width);
-    const group = svg('g', { class: `hp-mode--${props.mode}`, 'data-leg': props.leg });
+    const group = svg('g', { class: `hp-mode--${props.mode}`, 'data-leg': props.leg, 'data-segment': props.segment });
     if (style === 'mode') group.appendChild(svg('path', { d, class: 'hp-line-casing' }));
     group.appendChild(svg('path', { d, class: style === 'mode' ? 'hp-line' : 'hp-line hp-line--unchanged' }));
-    root.appendChild(group);
+    marks.appendChild(group);
   }
 
   const taken: Box[] = [];
@@ -152,9 +157,10 @@ export function drawMap({ data, outline, width, box, minSpan, leg, labels = true
   for (const feature of points) {
     const props = feature.properties as PointProps;
     const [px, py] = project(...(feature.geometry.coordinates as [number, number]));
-    const radius = (props.kind === 'stop' ? 14 : props.kind === 'home' ? 9 : 5) * (labels ? grown : 1);
-    root.appendChild(svg('circle', { cx: px, cy: py, r: radius, class: props.kind === 'pass' ? 'hp-story__dot hp-story__dot--pass' : 'hp-story__dot' }));
-    if (labels && props.number !== null) root.appendChild(svg('text', { x: px, y: py, class: 'hp-story__number', 'font-size': text }, String(props.number)));
+    // A place the map does not name has a small pin, so that those close together stay apart.
+    const radius = (props.kind === 'stop' && (!only || only.has(props.place)) ? 14 : props.kind === 'pass' ? 5 : 9) * (labels ? grown : 1);
+    marks.appendChild(svg('circle', { cx: px, cy: py, r: radius, class: props.kind === 'pass' ? 'hp-story__dot hp-story__dot--pass' : 'hp-story__dot' }));
+    if (labels && props.number !== null && (!only || only.has(props.place))) marks.appendChild(svg('text', { x: px, y: py, class: 'hp-story__number', 'font-size': text }, String(props.number)));
     taken.push([px - radius, py - radius, px + radius, py + radius]);
   }
   if (!labels) return root;
@@ -166,7 +172,7 @@ export function drawMap({ data, outline, width, box, minSpan, leg, labels = true
   };
   for (const feature of points.slice().sort((a, b) => about(a) - about(b))) {
     const props = feature.properties as PointProps;
-    if (props.kind === 'pass' || named.has(props.place)) continue;
+    if (named.has(props.place) || (only ? !only.has(props.place) : props.kind === 'pass')) continue;
     named.add(props.place);
     const [px, py] = project(...(feature.geometry.coordinates as [number, number]));
     const [w, h] = [props.name.length * 11 * grown, 22 * grown];
@@ -175,10 +181,10 @@ export function drawMap({ data, outline, width, box, minSpan, leg, labels = true
     const places: [number, number][] = [[px + beside, py - h / 2], [px - beside - w, py - h / 2], [px - w / 2, py + below], [px - w / 2, py - below - h]];
     const free = places.find(([a, b]) => a >= 0 && a + w <= width && b >= 0 && b + h <= HEIGHT && clear([a, b, a + w, b + h]));
     // With no room, a name the map is not about is left out rather than written over another.
-    if (!free && about(feature)) continue;
+    if (!free && (only || about(feature))) continue;
     const [lx, ly] = free ?? places[0];
     taken.push([lx, ly, lx + w, ly + h]);
-    root.appendChild(svg('text', { x: lx, y: ly + h * 0.8, class: 'hp-story__label', 'font-size': text }, props.name));
+    marks.appendChild(svg('text', { x: lx, y: ly + h * 0.8, class: 'hp-story__label', 'font-size': text }, props.name));
   }
   return root;
 }

@@ -6,7 +6,9 @@ import type { PointProps } from '../core/mapdata.ts';
 import type { ComparisonScreen, CoverScreen, Figures, HighlightScreen, HighlightsScreen, NumbersScreen, Screen, StopScreen, Story } from '../server/story.ts';
 import { duration, MODE_ICONS, MODE_NAMES, money, nights, plural } from '../web/format.ts';
 import { boundsOf, drawMap, svg, type Box, type Outline } from './map.ts';
-import { legsOf, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
+import { ARRIVING_MS, ENTERING_MS, moved, MOVING_MS, picturesOf, stepsOf } from './steps.ts';
+import { camera, CLOSE_SPAN, freeCorner, marks, placed } from './camera.ts';
+import { routeOf, type View } from './route.ts';
 
 export interface PresentationOptions {
   outline: Outline;
@@ -72,15 +74,15 @@ const stat = (value: string, label: string) => el('div', 'hp-story__stat', el('s
 
 export function createPresentation(container: HTMLElement, story: Story, options: PresentationOptions) {
   let screens: Screen[] = story.screens;
-  const legs = legsOf(story);
   let current = 0;
   let step = 0;
-  let timer: number | undefined;
   let settling: number | undefined;
+  /** How long the movement of the screen being drawn lasts. */
+  let lasts = MOVING_MS;
+  /** What is moving the route's maps and their corner, kept so that it can be ended. */
+  let cameras: Animation[] = [];
   /** The screen being drawn is one to play a clip on. */
   let clipDue = false;
-  /** The route screen is up: its steps bring legs onto a map that is drawn once (SHOW-3). */
-  let onRoute = false;
   let root = el('div', 'hp-story');
   container.appendChild(root);
   let theme = story.theme;
@@ -97,6 +99,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
   };
   /** The screen before, in view under the new one until that is ready to fade in over it. */
   let before: HTMLElement | undefined;
+  let leaving: number | undefined;
   let draws = 0;
   /** The video playing over a highlight's photo (specs/0016). */
   let playing: HTMLVideoElement | undefined;
@@ -119,20 +122,48 @@ export function createPresentation(container: HTMLElement, story: Story, options
   /** The writing on a map in that box, big enough once the map is at the box's size. */
   const textOf = (box: HTMLElement) => Math.max(20, Math.ceil((600 * smallest()) / (box.clientHeight || 600)));
 
-  function routeMap(box: HTMLElement) {
+  /** The whole route, on one map or on the maps a camera would move between (SHOW-3). */
+  function routeMap(box: HTMLElement, animate: boolean) {
+    const route = routeOf(story);
+    const width = widthOf(box);
     const all = boundsOf(([] as [number, number][]).concat(...story.map.features.map((f) => (f.geometry.type === 'Point' ? [at(f)] : (f.geometry.coordinates as [number, number][])))));
-    const stops = boundsOf(points.filter((f) => (f.properties as PointProps).kind !== 'home').map(at));
-    // Home is often far from everywhere else: then the stops fill the map, and a corner shows it all.
-    const far = stops[0] !== Infinity && all[2] - all[0] > 2.5 * Math.max(stops[2] - stops[0], 6);
     const drawn = () => 'mode' as const;
     box.textContent = '';
-    box.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(box), box: far ? stops : all, leg: drawn, text: textOf(box) }));
-    if (far) {
-      const inset = el('div', 'hp-story__inset');
+    const home = points.map((f) => f.properties as PointProps).filter((p) => p.kind === 'home').map((p) => p.place);
+    const seen: View[] = [route.first, route.rest].concat(route.moves.map((m) => m.to));
+    // The map of the whole journey goes under the close-ups.
+    const views: View[] = ([null] as View[]).concat(route.regions.map((_, i) => i)).filter((view) => seen.indexOf(view) >= 0);
+    const layers = views.map((view) => {
+      const layer = el('div', view === route.rest ? 'hp-story__view' : 'hp-story__view is-away');
+      box.appendChild(layer);
+      const frame = view === null ? all : route.regions[view].box;
+      // Far out, places are too close together to name them all.
+      const named = view === null && route.regions.length ? new Set(home.concat(route.regions.map((r) => r.names))) : undefined;
+      layer.appendChild(drawMap({ data: story.map, outline: options.outline, width, box: frame, leg: drawn, text: textOf(box), named, minSpan: view === null ? undefined : CLOSE_SPAN }));
+      return { view, layer };
+    });
+    const corner = route.rest === null ? undefined : freeCorner(route.regions[route.rest], width);
+    let inset: HTMLElement | undefined;
+    if (corner !== undefined) {
+      inset = el('div', `hp-story__inset${corner}`);
       box.appendChild(inset);
       inset.appendChild(drawMap({ data: story.map, outline: options.outline, width: widthOf(inset), box: all, leg: drawn, labels: false }));
     }
-    within(box, 'g[data-leg]').forEach((g) => from(Number(g.getAttribute('data-leg')), g));
+    if (!animate) return route.total;
+
+    for (const { layer } of layers) {
+      trace(within(layer, 'g[data-leg]'), (group) => route.draws.filter((d) =>
+        String(d.leg) === group.getAttribute('data-leg') && String(d.segment) === group.getAttribute('data-segment'))[0]);
+    }
+    if (route.moves.length) {
+      for (const { view, layer } of layers) {
+        cameras.push(layer.animate(camera(route, view, (region) => placed(all, route.regions[region].box, width)), { duration: route.total, fill: 'both' }));
+        if (view === null) cameras.push(layer.querySelector('.hp-story__marks')!.animate(marks(route), { duration: route.total, fill: 'both' }));
+      }
+    }
+    // The whole journey comes into its corner once the drawing is done.
+    if (inset) cameras.push(inset.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, 1 - ENTERING_MS / route.total) }, { opacity: 1, offset: 1 }], { duration: route.total, fill: 'both' }));
+    return route.total;
   }
 
   function stopMap(box: HTMLElement, screen: StopScreen) {
@@ -152,9 +183,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
       data: story.map, outline: options.outline, width: widthOf(box), box: near, text: textOf(box),
       leg: (number) => (mine(number) && lines.length ? 'mode' : 'faint'),
     });
-    // How you get here is drawn when the screen says so.
-    within(map, 'g[data-leg]').filter((g) => mine(Number(g.getAttribute('data-leg')))).forEach((g) => from(1, g));
     box.appendChild(map);
+    return within(map, 'g[data-leg]').filter((g) => mine(Number(g.getAttribute('data-leg'))));
   }
 
   /** Up to three photos of the trip for the cover: places' first, then highlights' (LOOK-1). */
@@ -356,7 +386,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     if (!pictures.length) return null;
     const more = pictures.length - IN_A_COLLAGE;
     const tiles = pictures.slice(0, IN_A_COLLAGE).map((p) => ({ place: p.place, activity: p.activity, photo: true, alt: p.activity ?? screen.place, name: p.activity, highlight: p.highlight }));
-    return from(2, el('div', 'hp-board',
+    return from(1, el('div', 'hp-board',
       el('div', 'hp-board__head',
         el('h2', 'hp-story__title', screen.place, code(screen.place)),
         el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
@@ -364,7 +394,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
       collage(tiles)));
   }
 
-  function content(screen: Screen, box: HTMLElement): (() => void) | undefined {
+  /** Draws the screen's words, and gives back what draws its picture once they have their size. */
+  function content(screen: Screen, box: HTMLElement): ((animate: boolean) => void) | undefined {
     const add = (...children: Child[]) => children.forEach((c) => c && box.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
     if (screen.screen === 'cover') {
       cover(screen, box);
@@ -372,11 +403,13 @@ export function createPresentation(container: HTMLElement, story: Story, options
       const visual = el('div', 'hp-story__visual');
       visual.style.flex = '1';
       add(el('h1', 'hp-story__title', 'The route'), visual);
-      onRoute = true;
-      return () => routeMap(visual);
+      return (animate) => {
+        const total = routeMap(visual, animate);
+        if (animate) lasts = total;
+      };
     } else if (screen.screen === 'stop') {
       const visual = el('div', 'hp-story__visual');
-      const list = from(1, el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`))));
+      const list = el('ul', 'hp-story__list', ...screen.segments.map((s) => el('li', '', icon(MODE_ICONS[s.mode]), `${MODE_NAMES[s.mode]} from ${s.from} to ${s.to}`)));
       const activities = screen.activities;
       const free = screen.free_days ?? 0;
       const words = el('div', 'hp-story__words',
@@ -384,17 +417,21 @@ export function createPresentation(container: HTMLElement, story: Story, options
         el('h1', 'hp-story__title', screen.place, code(screen.place)),
         el('p', 'hp-story__lead', [nights(screen.nights), screen.arrive && screen.depart ? span(screen.arrive, screen.depart) : ''].filter(Boolean).join(', ')),
         list,
-        screen.segments.length > 0 && from(1, el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`)),
-        activities && from(1, el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do')),
-        activities && from(1, el('ul', 'hp-story__list', ...activities.map((a) =>
-          el('li', a.highlight ? 'is-highlight' : '', a.highlight && icon('star-filled'), a.days ? `${a.name} (${days(a.days)})` : a.name)))));
+        screen.segments.length > 0 && el('p', 'hp-story__quiet', screen.travel_minutes === null ? 'Travel time unknown' : `${duration(screen.travel_minutes, screen.estimated)} getting there`),
+        activities && el('p', 'hp-story__lead', free > 0 ? `To do, with ${days(free)} free` : free < 0 ? `To do, ${days(-free)} more than there is` : 'To do'),
+        activities && el('ul', 'hp-story__list', ...activities.map((a) =>
+          el('li', a.highlight ? 'is-highlight' : '', a.highlight && icon('star-filled'), a.days ? `${a.name} (${days(a.days)})` : a.name))));
       add(el('div', 'hp-story__split', words, visual));
       // The collage goes over all of it, so it is the story's own child and not the screen's.
       const all = board(screen);
       if (all) root.appendChild(all);
-      return () => {
+      return (animate) => {
         visual.textContent = '';
-        stopMap(visual, screen);
+        const legs = stopMap(visual, screen);
+        if (!animate || !legs.length) return;
+        // How you get here draws once the screen is in view.
+        trace(legs, (_, i) => ({ start: ENTERING_MS + (i * MOVING_MS) / legs.length, length: MOVING_MS / legs.length }));
+        lasts = ARRIVING_MS;
       };
     } else if (screen.screen === 'highlight') {
       highlight(screen, box);
@@ -468,8 +505,8 @@ export function createPresentation(container: HTMLElement, story: Story, options
     });
   }
 
-  /** Draws legs along their length, one after another, by uncovering each with a line of its own. */
-  function trace(groups: Element[]) {
+  /** Draws lines along their length, each when it is due, by uncovering it with a line of its own. */
+  function trace(groups: Element[], due: (group: Element, i: number) => { start: number; length: number }) {
     groups.forEach((group, i) => {
       const line = group.querySelector('.hp-line') as SVGPathElement | null;
       const length = line ? Math.ceil(line.getTotalLength()) : 0;
@@ -479,11 +516,11 @@ export function createPresentation(container: HTMLElement, story: Story, options
       const map = line.ownerSVGElement!.viewBox.baseVal;
       const mask = svg('mask', { id, class: 'hp-story__mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: map.width, height: map.height });
       const pen = svg('path', { d: line.getAttribute('d')!, class: 'hp-story__pen' }) as SVGPathElement;
-      const each = MOVING_MS / groups.length;
+      const when = due(group, i);
       pen.style.strokeDasharray = `${length}`;
       pen.style.strokeDashoffset = `${length}`;
-      pen.style.animationDuration = `${each}ms`;
-      pen.style.animationDelay = `${i * each}ms`;
+      pen.style.animationDuration = `${when.length}ms`;
+      pen.style.animationDelay = `${when.start}ms`;
       mask.appendChild(pen);
       group.parentNode!.insertBefore(mask, group);
       group.setAttribute('mask', `url(#${id})`);
@@ -493,6 +530,9 @@ export function createPresentation(container: HTMLElement, story: Story, options
   /** Ends any movement: everything is as it will stay. */
   function settle() {
     window.clearTimeout(settling);
+    window.clearTimeout(leaving);
+    cameras.forEach((movement) => movement.cancel());
+    cameras = [];
     root.classList.remove('is-moving', 'is-coming', 'is-over');
     if (before) {
       container.removeChild(before);
@@ -506,7 +546,16 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   function moving() {
     root.classList.add('is-moving');
-    if (!options.held) settling = window.setTimeout(settle, MOVING_MS);
+    if (options.held) return;
+    settling = window.setTimeout(settle, lasts);
+    // A long drawing does not keep the screen before under it.
+    if (before && lasts > MOVING_MS) {
+      leaving = window.setTimeout(() => {
+        if (before) container.removeChild(before);
+        before = undefined;
+        root.classList.remove('is-over');
+      }, MOVING_MS);
+    }
   }
 
   /** Starts the movement once the new screen's photos are there, or it has waited long enough. */
@@ -530,7 +579,9 @@ export function createPresentation(container: HTMLElement, story: Story, options
     endClip();
     clipDue = entering && onwards && !options.reducedMotion && !options.held;
     draws += 1;
-    onRoute = false;
+    lasts = MOVING_MS;
+    // Going back, a screen is shown as it ended.
+    const animate = entering && onwards && !options.reducedMotion;
     // A page drawn live keeps the screen before in view while the new one gets ready (SHOW-19).
     const waits = entering && !options.reducedMotion && !options.held && root.firstChild !== null;
     if (waits) {
@@ -551,7 +602,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     // What a later step brings is laid out from the start, so that nothing jumps when it comes.
     fitScreen();
     // The map is drawn once the words have their final size, so it knows the room it has.
-    picture?.();
+    picture?.(animate);
     loadPhotos();
     showStep(false);
     if (entering && !options.reducedMotion) {
@@ -575,10 +626,7 @@ export function createPresentation(container: HTMLElement, story: Story, options
     step = to;
     showStep(forward);
     if (forward) {
-      // The leg this step brings: the next of the route, or the way to this stop.
-      trace(onRoute
-        ? within(root, `.hp-story__visual > svg g[data-leg="${step}"]`)
-        : within(root, 'g[data-leg].is-new'));
+      lasts = MOVING_MS;
       moving();
     }
     options.onChange?.(position());
@@ -589,19 +637,14 @@ export function createPresentation(container: HTMLElement, story: Story, options
     const another = screen !== current;
     const onwards = screen > current;
     current = screen;
-    const to = options.reducedMotion && screens[current].screen === 'route' ? legs : Math.max(0, Math.min(at, stepsHere()));
+    const to = Math.max(0, Math.min(at, stepsHere()));
     if (!another) return toStep(to);
     step = to;
     draw(true, onwards);
   }
 
-  function stopPlaying() {
-    window.clearInterval(timer);
-    timer = undefined;
-  }
-
   function move(by: 1 | -1) {
-    const to = moved(story, { screen: current, step }, by, options.reducedMotion);
+    const to = moved(story, { screen: current, step }, by);
     if (to) show(to.screen, to.step);
   }
 
@@ -611,7 +654,6 @@ export function createPresentation(container: HTMLElement, story: Story, options
 
   return {
     next() {
-      stopPlaying();
       // A press during a movement or a clip ends it and goes no further (SHOW-19, CLIP-4).
       if (root.classList.contains('is-moving') || playing) {
         settle();
@@ -624,23 +666,15 @@ export function createPresentation(container: HTMLElement, story: Story, options
       endClip();
     },
     back() {
-      stopPlaying();
       move(-1);
     },
-    /** Draws the rest of the route one leg at a time (SHOW-3). */
-    play() {
-      stopPlaying();
-      if (screens[current].screen !== 'route' || !legs) return;
-      if (step >= legs) toStep(0);
-      timer = window.setInterval(() => {
-        toStep(step + 1);
-        if (step >= legs) stopPlaying();
-      }, MOVING_MS);
+    /** Draws the route again from its start (SHOW-3). */
+    replay() {
+      if (screens[current].screen === 'route') draw(true);
     },
     position,
     /** Shows a given screen, as the TV does when the remote says so (SHOW-12). */
     goTo(screen: number, at: number) {
-      stopPlaying();
       show(Math.max(0, Math.min(screen, screens.length - 1)), at);
     },
     /** Takes newer data for the same screens, such as after feedback was given. */
@@ -652,7 +686,6 @@ export function createPresentation(container: HTMLElement, story: Story, options
       if (redressed || screens[current].screen === 'wrap_up') draw();
     },
     destroy() {
-      stopPlaying();
       settle();
       endClip();
       window.removeEventListener('resize', resized);

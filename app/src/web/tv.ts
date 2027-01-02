@@ -70,8 +70,10 @@ function told(state: ShowState) {
   pictures = what;
 }
 
-/** The play of the route that the page has drawn, or is drawing (SHOW-3). */
-let played = 0;
+/** The last "Play the route again" that the page has acted on (SHOW-3). */
+let replayed = 0;
+/** Which kind each screen of the presentation that is up is. */
+let kinds: string[] = [];
 
 async function follow(state: ShowState) {
   const show = state.show;
@@ -81,6 +83,7 @@ async function follow(state: ShowState) {
   let fresh = false;
   if (path !== shown || state.rev !== revision) {
     const story = await get<Story>(path);
+    kinds = story.screens.map((s) => s.screen);
     if (!outline) outline = await get<Outline>('/data/outline.geojson');
     if (presentation && path === shown) {
       presentation.update(story);
@@ -111,26 +114,21 @@ async function follow(state: ShowState) {
     // Under a video nothing of the page is seen, so its clip is not played as well.
     if (state.video) up.finish();
   }
-  player.follow(state, show.screen, show.step, (still) => {
+  const route = kinds[show.screen] === 'route';
+  player.follow(state, show.screen, show.step, route, (still) => {
     // A video may end after the presentation it covered has gone.
     if (presentation !== up) return;
-    const route = show.play;
-    if (route && !still) {
-      // With no video of it, the page draws the route itself, once for each press (SHOW-3).
-      if (played === route.count) return;
-      played = route.count;
-      up.goTo(show.screen, route.from);
-      up.finish();
-      up.play();
-      return;
-    }
-    if (route) played = route.count;
+    // With no video, the page draws the route again itself, once for each press (SHOW-3).
+    const again = (show.replay ?? 0) !== replayed && Boolean(show.replay);
+    replayed = show.replay ?? 0;
+    const there = up.position().screen === show.screen;
     go();
     if (still) up.finish();
+    else if (again && there) up.replay();
   });
   if (ending) {
     // A press while the route plays goes to its end (SHOW-19).
-    if (show.play) go();
+    if (route) go();
     up.finish();
     player.finish();
   }

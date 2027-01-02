@@ -75,7 +75,6 @@ test('SHOW-21: each highlight fills a screen of its own, readable at TV and phon
   // The stop: the highlight first and starred, and its photo in the collage too (SHOW-24).
   const stop = screen(page, 'stop');
   await expect(stop.locator('li.is-highlight')).toContainText('The Sound of Music tour');
-  await next(page);
   await expect(stop.locator('li.is-highlight .hp-icon--star-filled')).toBeVisible();
   await next(page);
   await expect(page.locator('.hp-board .hp-photo img[alt^="The Sound"]')).toBeVisible();

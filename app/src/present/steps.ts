@@ -1,18 +1,17 @@
 // Where a presentation is and where next and back lead. The presentation and the phone remote share it.
 import type { Screen, StopScreen, Story } from '../server/story.ts';
 
-/** The longest any movement lasts. Next during one goes to its end (SHOW-19). */
+/** The longest any movement but the route's lasts. Next during one goes to its end (SHOW-19). */
 export const MOVING_MS = 1200;
+/** A screen fades in before anything is drawn on it. */
+export const ENTERING_MS = 600;
+/** A stop arriving: it fades in, and then its leg draws. */
+export const ARRIVING_MS = ENTERING_MS + MOVING_MS;
 
 export interface At {
   screen: number;
-  /** Steps taken on this screen after its title: legs drawn on the route, parts shown of a stop. */
+  /** Steps taken on this screen since it came up. */
   step: number;
-}
-
-export function legsOf(story: Story): number {
-  const route = story.screens.filter((s) => s.screen === 'route')[0];
-  return story.map.features.length && route && route.screen === 'route' ? route.legs.length : 0;
 }
 
 export interface Picture {
@@ -30,21 +29,18 @@ export function picturesOf(story: Story, screen: StopScreen): Picture[] {
 
 /** How many presses of next a screen takes before the following one (SHOW-19). */
 export function stepsOf(story: Story, screen: Screen): number {
-  if (screen.screen === 'route') return legsOf(story);
-  // How you get there, then the collage where there are photos.
-  return screen.screen === 'stop' ? (picturesOf(story, screen).length ? 2 : 1) : 0;
+  // The collage, where there are photos. Everything else comes by itself.
+  return screen.screen === 'stop' && picturesOf(story, screen).length ? 1 : 0;
 }
 
 /** One press of next or back; null at either end. */
-export function moved(story: Story, at: At, by: 1 | -1, reducedMotion = false): At | null {
-  // With reduced motion the route is shown finished (SHOW-3).
-  const finished = (screen: Screen) => reducedMotion && screen.screen === 'route';
+export function moved(story: Story, at: At, by: 1 | -1): At | null {
   const here = story.screens[at.screen];
-  if (!finished(here) && (by === 1 ? at.step < stepsOf(story, here) : at.step > 0)) return { screen: at.screen, step: at.step + by };
+  if (by === 1 ? at.step < stepsOf(story, here) : at.step > 0) return { screen: at.screen, step: at.step + by };
   const to = at.screen + by;
   if (to < 0 || to >= story.screens.length) return null;
-  // Going forward a screen starts at its title; going back, it is as it ended.
-  return { screen: to, step: by === -1 || finished(story.screens[to]) ? stepsOf(story, story.screens[to]) : 0 };
+  // Going forward a screen starts at its first step; going back, it is as it ended.
+  return { screen: to, step: by === -1 ? stepsOf(story, story.screens[to]) : 0 };
 }
 
 export function screenTitle(screen: Screen): string {
