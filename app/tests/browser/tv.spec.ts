@@ -318,6 +318,7 @@ test('SHOW-3: with no video of the route, the TV draws it itself, and again on o
   await expect.poll(() => pens.count()).toBeGreaterThan(0);
   await expect(pens).toHaveCount(0, { timeout: ROUTE_MOST_MS + 3000 });
   await watch(tv);
+  await expect.poll(() => seenOn(tv)).toEqual(['still']);
   const told = messages();
   await phone.getByRole('button', { name: 'Play the route again' }).click();
   await expect.poll(async () => (await seenOn(tv)).includes('drawing')).toBe(true);
