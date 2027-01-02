@@ -48,24 +48,43 @@ Tests check the data rather than pixels.
 
 ### SHOW-3 The route draws itself [Proposed]
 
-The route screen draws the legs one at a time in travel order, in the mode styles of
-[0005](0005-map.md). The presenter can step through them or let them play. A device that asks for
-reduced motion shows the finished route.
+The route screen draws the whole route by itself as it comes up, leg by leg in travel order, in the
+mode styles of [0005](0005-map.md). It takes no presses.
 
-Played from the phone, the legs draw one after another to the end on one message to the TV, which
-does the rest on its own, so that a slow TV may start late but never stops part way or jumps over
-legs. Where videos are made (SHOW-20), one video holds the whole route being drawn, and is played
-from the leg the presentation is at. Without it the TV page draws the legs itself. Adding a leg does
-not draw the map again.
+A journey too big to be read on one map is shown as a camera would show it. A part of a journey of
+more than 3,000 km is a long haul, and places joined by shorter parts make a region. Long hauls are
+drawn on a map of the whole journey. The map then zooms into the region that has been reached, whose
+own parts are drawn there at a size that can be read, and zooms out again for the next long haul, such
+as the flight home. Every region where a night is spent has its close-up, in travel order. The screen
+ends on the close-up of the region with the most nights, with the whole journey in a corner that
+covers none of the route there, left out where no corner is free. The map of the whole journey names
+home and one place in each region, so that names are not written over one another. A journey with no
+long haul is drawn on one map.
 
-- **Accept:** on Europe version 2, stepping twice shows exactly the first two legs.
-- **Accept:** with reduced motion, every leg is shown at once.
-- **Accept:** on a TV page whose videos each take 1.5 seconds to arrive, playing the route brings up
-  one video, of the whole route, and the remote sends nothing after the press.
-- **Accept:** with no video of the whole route, playing the route makes the TV page draw every leg in
-  turn, with nothing more sent to it.
-- **Accept:** the recorder's video of the whole route lasts as long as its legs drawn one after
-  another, and ends on the finished route.
+The whole drawing lasts no more than 15 seconds, and next during it goes to its end. Going back to the
+route shows it finished. "Play the route again", on the presenting computer and on the phone, draws it
+from the start, on one message to the TV. Where videos are made (SHOW-20), one video holds the whole
+drawing. Without it the TV page draws it itself. A device that asks for reduced motion shows the
+finished map at once.
+
+- **Accept:** on Europe version 2, the route screen has no steps: one press of next after its drawing
+  goes to the first stop.
+- **Accept:** for a made-up trip from Melbourne to Tokyo, Kyoto, Osaka and Hiroshima and back, the
+  drawing is the flight out on the map of the whole journey, the parts in Japan on a close-up of
+  Japan, then the flight home on the map of the whole journey, and it lasts no more than 15 seconds.
+- **Accept:** in a browser at 1920×1080, that trip's route screen ends with its places in Japan
+  spread over at least half of the map's width or height, and the whole journey in a corner.
+- **Accept:** a made-up trip with nights in two regions more than 3,000 km apart gets a close-up of
+  each, in travel order. A trip whose parts are all shorter has one map.
+- **Accept:** with reduced motion, every leg is shown at once on the finished map.
+- **Accept:** on a TV page whose videos each take 1.5 seconds to arrive, coming to the route brings up
+  one video, of the whole drawing, and "Play the route again" plays it from its start, with one message
+  from the remote.
+- **Accept:** with no video of the route, the TV page draws it itself.
+- **Accept:** the recorder's video of the route screen lasts as long as the drawing, and ends on the
+  finished screen.
+- **Accept (person):** the owner watches the route of a real trip from the couch and can follow every
+  part of it.
 
 ### SHOW-4 A screen for each stop [Decided]
 
@@ -292,16 +311,18 @@ shows what fits and says how many more there are.
 
 ### SHOW-19 Movement, and screens in steps [Decided]
 
-The presentation moves. A screen is built up in steps, one for each press of next. A stop shows its
-title, then how you get there, with that leg drawing on the map, then its collage (SHOW-24), whose
-photos come in one after another on that one press. After the last step,
-next goes to the following screen, and the change between the two is animated. Back goes to the step
-before, as it ended. A movement lasts no more than 2 seconds, apart from the route played to its end
+The presentation moves, and needs few presses. A screen comes up with all its words, and its movement
+follows by itself: a stop shows its title, how you get there and what there is to do at once, and the
+leg that gets you there then draws on the map. One press then brings its collage (SHOW-24), whose
+photos come in one after another. The route screen draws the whole route by itself (SHOW-3). After the
+last step, next goes to the following screen, and the change between the two is animated. Back goes to
+the step before, as it ended. A movement lasts no more than 2 seconds, apart from the route's
 (SHOW-3), and next during one goes to its end. A device that asks for reduced motion shows each step
 complete at once. Every step meets SHOW-6 and SHOW-18.
 
-- **Accept:** on Europe version 2, the Salzburg screen shows its title, then how to get there, then its
-  collage, one press each, and back returns to the step before.
+- **Accept:** on Europe version 2, the Salzburg screen comes up with its title and how to get there
+  together, draws that leg with nothing pressed, and brings its collage on one press. Back returns to
+  the step before.
 - **Accept:** with reduced motion, each press shows its step complete at once.
 - **Accept:** a page drawn live keeps the screen before in view until the new screen's photos have
   loaded, or 2 seconds have passed, and then fades the new one in over it.
@@ -324,7 +345,7 @@ screen for long, the TV page, playing video or live, goes black after 5 minutes 
 the next press brings the step back.
 
 - **Accept:** for Europe version 2, every step of every screen gets a 3840×2160 video, at most 2
-  seconds long (the whole route's video of SHOW-3 apart), whose last picture looks the same as the page's picture of that step, allowing for
+  seconds long (the route screen's, of SHOW-3, apart), whose last picture looks the same as the page's picture of that step, allowing for
   what video compression loses.
 - **Accept:** a change to a trip that changes what one screen says makes that screen's videos again,
   and leaves the others.
@@ -397,14 +418,15 @@ else to press. The code can be put away.
 
 ### SHOW-24 A collage for each place [Decided]
 
-Why go there, at a glance. After how you get there, one press fills the screen with the place's name
+Why go there, at a glance. After the stop's words and its leg, one press fills the screen with the place's name
 and a collage of its photos: the place's own, larger than the rest, then one for each activity there
 that has a photo, highlights first, each with its name. It holds up to 9 photos; with more it shows the
 first 9 and says how many more there are. A stop without photos has no such step. The highlights'
 own screens (SHOW-21) follow.
 
-- **Accept:** on a stop with a place photo and two activity photos, one of them a highlight, the second
-  press shows all three, the place's the largest and the highlight next, and the third leaves the stop.
+- **Accept:** on a stop with a place photo and two activity photos, one of them a highlight, the first
+  press on the stop shows all three, the place's the largest and the highlight next, and the second
+  leaves the stop.
 - **Accept:** at 1920×1080, 1280×720 and 844×390, with 12 photos, 9 are shown with "and 3 more", and
   SHOW-6 and SHOW-18 hold.
 
